@@ -10,7 +10,8 @@ import { DELIVERY, DOORS, FLOOR_BOX, KIRO_SPOT, VIEW, VISIT_SPOT, roomBox, type 
 import { PALETTE } from '../town/palette'
 import { signalOf } from '../town/signal'
 import { ServiceTiles, SkyBackdrop } from './TownSky'
-import { TownBuilding, TownGround, TownHouses, TownTower, type TvState } from './TownBuildings'
+import { RadioTower } from './RadioTower'
+import { TownBuilding, TownGround, TownHouses, type TvState } from './TownBuildings'
 import type { Block } from '../useChannel'
 
 export { STATION_SIGN } from './TownBuildings'
@@ -135,7 +136,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
     >
       <SkyBackdrop />
       <TownGround />
-      <TownTower signal={signalOf(block)} />
+      <RadioTower signal={signalOf(block)} />
       <ServiceTiles tiles={tiles} selected={selected} onSelect={onSelect} />
       <TownBuilding id="agency" selected={selected} onSelect={onSelect} />
       <TownBuilding id="production" selected={selected} onSelect={onSelect} />

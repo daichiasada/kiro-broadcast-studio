@@ -195,3 +195,53 @@ test.describe('narrow', () => {
     }
   })
 })
+
+test('the tower signal follows the channel, with rings and one flicker at the drill start (R16.3 to R16.5)', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/')
+  const tower = page.locator('[data-tower]')
+  await expect(tower).toHaveAttribute('data-signal', 'off')
+  await expect(tower).toHaveAttribute('aria-label', 'Radio tower, off air')
+  await expect(page.locator('[data-ring]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ })).toBeVisible({ timeout: 45_000 })
+  await expect(tower).toHaveAttribute('data-signal', 'on')
+  await expect(tower).toHaveAttribute('aria-label', 'Radio tower, on air')
+  await expect(tower).not.toHaveAttribute('data-flicker', /.*/)
+  expect(await page.locator('[data-ring]').count()).toBeGreaterThan(0)
+  for (const id of ['home1', 'home2', 'home3']) expect(await page.locator(`[data-ring="${id}"]`).count()).toBeGreaterThan(0)
+
+  // Record data-flicker from the page, so a short flicker cannot be missed between polls.
+  await page.evaluate(() => {
+    const w = window as unknown as { __flicker: number[] }
+    w.__flicker = []
+    const el = document.querySelector('[data-tower]')!
+    new MutationObserver(() => w.__flicker.push(el.getAttribute('data-flicker') === 'true' ? 1 : -1)).observe(el, { attributes: true, attributeFilter: ['data-flicker'] })
+  })
+  await page.getByRole('button', { name: 'Run a breaking news drill' }).click()
+  await expect(tower).toHaveAttribute('data-signal', 'news', { timeout: 20_000 })
+  await expect(tower).toHaveAttribute('aria-label', 'Radio tower, breaking news')
+  await expect(tower).toHaveAttribute('data-flicker', 'true')
+  for (const id of ['home1', 'home2', 'home3']) await expect(page.locator(`[data-house="${id}"]`)).toContainText('NEWS')
+  await page.waitForTimeout(2_000)
+  await expect(tower).not.toHaveAttribute('data-flicker', /.*/)
+  // Exactly one flicker during the whole bulletin.
+  await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ })).toBeVisible({ timeout: 60_000 })
+  await expect(tower).toHaveAttribute('data-signal', 'on')
+  const log = await page.evaluate(() => (window as unknown as { __flicker: number[] }).__flicker)
+  expect(log.filter((v) => v > 0)).toHaveLength(1)
+  expect(log.filter((v) => v < 0)).toHaveLength(1)
+})
+
+test('reduced motion: rings are static and never flicker, the signal still changes (R16.5)', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(page.locator('[data-tower]')).toHaveAttribute('data-signal', 'on', { timeout: 45_000 })
+  const names = await page.locator('[data-ring]').evaluateAll((els) => els.map((e) => getComputedStyle(e).animationName))
+  expect(names.length).toBeGreaterThan(0)
+  expect(new Set(names)).toEqual(new Set(['none']))
+  await page.getByRole('button', { name: 'Run a breaking news drill' }).click()
+  await expect(page.locator('[data-tower]')).toHaveAttribute('data-signal', 'news', { timeout: 20_000 })
+  const flicker = await page.locator('[data-rings]').evaluate((e) => getComputedStyle(e).animationName)
+  expect(flicker).toBe('none')
+})
