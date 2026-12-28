@@ -1,110 +1,106 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { backend, fire } from './backend'
-import { formatTime, programAt, upcoming, type Program, PROGRAMS } from './programs'
-import type { KiroRuntime } from './state/kiroMachine'
+import { formatTime, type Program } from './programs'
 
-const CURSOR_KEY = 'kbs.programCursor'
-/** If a video never reports that it ended, move on this long after its real length. */
-const VIDEO_GRACE_MS = 20000
+const VIDEO_GRACE_MS = 20000 // if a video never reports that it ended, move on this long after its real length
 
 export type Block =
+  | { type: 'standby' }
   | { type: 'program'; program: Program; startedAt: number; endsAt: number }
   | { type: 'break' }
 
-type SetKiro = (slug: string, patch: Partial<KiroRuntime>) => void
+interface ProductionApi {
+  pick: () => Program | null
+  markAired: (p: Program) => number
+  sendReport: (p: Program, playNo: number) => void
+  /** Changes when a new program is delivered, so a stand-by channel can start. */
+  delivered: number
+}
 
 /**
- * The channel: program, then a commercial break (if a CM is waiting), then the next program.
+ * The channel: the station (Programming Kiro) picks a program from its library,
+ * then a commercial break (if a CM is waiting), then the next program.
+ * With no program delivered yet it shows a stand-by screen.
  * Programs play in real time. "Skip to the next break" ends the current program at once.
  */
 export function useChannel(
   enabled: boolean,
-  setKiro: SetKiro,
+  production: ProductionApi,
   playBreak: (onDone: () => void) => boolean,
+  say: (slug: string, text: string | null) => void,
 ) {
   const [block, setBlock] = useState<Block | null>(null)
-  const [cursor, setCursor] = useState(() => Number(localStorage.getItem(CURSOR_KEY) ?? 0) || 0)
   const [sceneIndex, setSceneIndex] = useState(0)
-  const [bubbles, setBubbles] = useState<Record<string, string>>({})
   const [now, setNow] = useState(() => Date.now())
   const timers = useRef<number[]>([])
-  const cursorRef = useRef(cursor)
   const blockRef = useRef<Block | null>(null)
-  const startedRef = useRef(false)
+  const blockPlay = useRef(1) // which airing the current program is
+  const prodRef = useRef(production)
+  prodRef.current = production
   const playBreakRef = useRef(playBreak)
   playBreakRef.current = playBreak
+  const sayRef = useRef(say)
+  sayRef.current = say
 
   const later = useCallback((ms: number, fn: () => void) => {
     timers.current.push(window.setTimeout(fn, ms))
-  }, [])
-  const clearProgramTimers = () => {
-    timers.current.forEach(clearTimeout)
-    timers.current = []
-  }
-  const say = useCallback((slug: string, text: string | null) => {
-    setBubbles((b) => {
-      const next = { ...b }
-      if (text) next[slug] = text
-      else delete next[slug]
-      return next
-    })
   }, [])
   const put = (b: Block | null) => {
     blockRef.current = b
     setBlock(b)
   }
 
-  // Both functions call each other, so they live in a ref.
-  const api = useRef<{ startProgram: () => void; endProgram: (id: string) => void }>({
-    startProgram: () => {},
-    endProgram: () => {},
-  })
+  const api = useRef<{ next: () => void; end: (id: string) => void }>({ next: () => {}, end: () => {} })
 
-  api.current.startProgram = () => {
-    const program = programAt(cursorRef.current)
-    cursorRef.current += 1
-    localStorage.setItem(CURSOR_KEY, String(cursorRef.current))
-    setCursor(cursorRef.current)
+  /** The station picks the next program. With none delivered, it stands by. */
+  api.current.next = () => {
+    const program = prodRef.current.pick()
+    if (!program) {
+      put({ type: 'standby' })
+      return
+    }
+    const playNo = prodRef.current.markAired(program)
     const startedAt = Date.now()
     const endsAt = startedAt + program.seconds * 1000 + (program.kind === 'video' ? VIDEO_GRACE_MS : 0)
     put({ type: 'program', program, startedAt, endsAt })
     setSceneIndex(0)
     setNow(startedAt)
 
-    say('master_control', `On air now: "${program.title}"`)
-    later(5000, () => say('master_control', null))
+    sayRef.current('producer', `I picked "${program.title}" for this slot.`)
+    later(5000, () => sayRef.current('producer', null))
+    sayRef.current('master_control', `On air now: "${program.title}"`)
+    later(5000, () => sayRef.current('master_control', null))
+
     if (program.kind === 'article') {
-      setKiro('program_creator', { state: 'work' })
-      say('program_creator', 'Welcome to the show! Today I will walk you through an official post.')
-      later(5000, () => say('program_creator', null))
-      later(5000, () => setKiro('program_creator', { state: 'idle' }))
-      // Scenes advance in real time.
       const n = program.scenes?.length ?? 0
       for (let i = 1; i < n; i++) later(i * (program.sceneSeconds ?? 0) * 1000, () => setSceneIndex(i))
-      later(program.seconds * 1000, () => api.current.endProgram(program.id))
+      later(program.seconds * 1000, () => api.current.end(program.id))
     } else {
-      // A video normally reports "ended" by itself. This timer is the fallback.
-      later(program.seconds * 1000 + VIDEO_GRACE_MS, () => api.current.endProgram(program.id))
+      later(program.seconds * 1000 + VIDEO_GRACE_MS, () => api.current.end(program.id)) // fallback timer
     }
-    fire(backend().from('events').insert({ type: 'program_aired', payload: { program: program.id, kind: program.kind, seconds: program.seconds } }))
+    // The report goes back when this airing ends, see end().
+    fire(backend().from('events').insert({ type: 'program_aired', payload: { program: program.id, kind: program.kind, seconds: program.seconds, play: playNo } }))
+    blockPlay.current = playNo
   }
-
-  api.current.endProgram = (id) => {
+  api.current.end = (id) => {
     const cur = blockRef.current
     if (!cur || cur.type !== 'program' || cur.program.id !== id) return // already ended or skipped
-    clearProgramTimers()
+    timers.current.forEach(clearTimeout)
+    timers.current = []
+    const program = cur.program
+    prodRef.current.sendReport(program, blockPlay.current)
     put({ type: 'break' })
     // A CM waits? Then the break runs. If not, straight to the next program.
-    const aired = playBreakRef.current(() => api.current.startProgram())
-    if (!aired) api.current.startProgram()
+    const aired = playBreakRef.current(() => api.current.next())
+    if (!aired) api.current.next()
   }
 
-  // Start the channel once the station is ready.
+  // Start once the station is ready, and again when a program arrives while standing by.
   useEffect(() => {
-    if (!enabled || startedRef.current) return
-    startedRef.current = true
-    api.current.startProgram()
-  }, [enabled])
+    if (!enabled) return
+    const cur = blockRef.current
+    if (!cur || cur.type === 'standby') api.current.next()
+  }, [enabled, production.delivered])
 
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
@@ -118,24 +114,15 @@ export function useChannel(
 
   const skipToBreak = useCallback(() => {
     const cur = blockRef.current
-    if (cur?.type === 'program') api.current.endProgram(cur.program.id)
+    if (cur?.type === 'program') api.current.end(cur.program.id)
   }, [])
 
   /** Called by the video player when YouTube says the video ended. */
-  const videoEnded = useCallback((id: string) => api.current.endProgram(id), [])
+  const videoEnded = useCallback((id: string) => api.current.end(id), [])
 
   // Shows the real length of the program, not the grace period added for videos.
   const remaining =
     block?.type === 'program' ? formatTime(block.program.seconds - (now - block.startedAt) / 1000) : null
 
-  return {
-    block,
-    sceneIndex,
-    guide: upcoming(cursor, Math.min(3, PROGRAMS.length)),
-    now,
-    remaining,
-    bubbles,
-    skipToBreak,
-    videoEnded,
-  }
+  return { block, sceneIndex, remaining, skipToBreak, videoEnded }
 }

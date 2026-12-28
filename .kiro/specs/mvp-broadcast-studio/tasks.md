@@ -27,6 +27,7 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
 - [ ] 3d. TV programs and channel (R12)
   - [x] 3d.1 Define programs (3 videos, 3 article programs, official sources only)
   - [x] 3d.2 Channel: program, break, program; skip to next break
+  - [x] 3d.4 Production company (R12): own building, autonomous research/plan/produce/deliver, station decides which program and when, stand-by screen, reports back
   - [ ] 3d.3 Before submission: re-check every program source and that each YouTube video still embeds
 - [x] 5. Resilience and polish (R7)
   - [x] 5.1 Wake-up/loading state and error handling.

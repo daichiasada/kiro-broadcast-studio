@@ -1,13 +1,15 @@
 # Kiro Broadcast Studio
 
-Cute Kiros live and work in a cross-section of a virtual broadcast station. Each floor stands for an IT layer
-(Business, Integration, Infrastructure & Ops). Click a Kiro to learn its role, or trigger an event and watch the team react.
+Cute Kiros run a small TV world: an ad agency makes commercials about the latest AWS and Kiro updates, a production company makes programs from official AWS and Kiro content, and a broadcast station only decides which program and which commercial airs, and when. Viewers watch at home. Each station floor stands for an IT layer (Business, Integration, Infrastructure & Ops). Click a Kiro to learn its role, or trigger an incident and watch the team react.
 Built for AWS "Amplify Your Ideas" (Personal Expression) on Amplify Gen 3.
 
 ## Try it
 No sign-up. Open the app and you are signed in as an automatic guest (a hidden account is created on first visit).
 Use "Start with a fresh station" at the bottom to reset.
 If the first load is slow, the backend is waking up (it sleeps when idle).
+
+## Content policy
+Programs and CM updates come from official AWS and Kiro sources only (aws.amazon.com, docs.aws.amazon.com, kiro.dev and the official Kiro videos). Videos are embedded unchanged with credit. Blog posts are retold in our own words with a link. See `app/shared/programs.json` and `app/shared/updates.json`.
 
 ## Stack
 React + Vite + Tailwind (SVG) / Amplify Gen 3 (PostgreSQL 17, managed Better Auth, Data API) / Node API (Hono) / Amazon Bedrock (Nova).

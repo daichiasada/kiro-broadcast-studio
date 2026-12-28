@@ -6,6 +6,7 @@ import { EventPanel } from './components/EventPanel'
 import { Station } from './components/Station'
 import { useChannel } from './useChannel'
 import { useCmPipeline } from './useCmPipeline'
+import { useProduction } from './useProduction'
 import { useEvents } from './useEvents'
 import { useStation } from './useStation'
 
@@ -13,7 +14,13 @@ export default function App() {
   const { station, status, error, retry, setKiro, setKiroIf } = useStation()
   const { bubbles, log, busy, run } = useEvents(setKiro, setKiroIf)
   const cm = useCmPipeline(setKiro, setKiroIf, run)
-  const channel = useChannel(status === 'ready', setKiro, cm.playBreak)
+  const prod = useProduction(status === 'ready', setKiro, setKiroIf)
+  const channel = useChannel(
+    status === 'ready',
+    { pick: prod.pick, markAired: prod.markAired, sendReport: prod.sendReport, delivered: prod.delivered },
+    cm.playBreak,
+    (slug, text) => prod.say(slug, text),
+  )
   const [selected, setSelected] = useState<string | null>(null)
 
   return (
@@ -32,7 +39,7 @@ export default function App() {
       )}
 
       <div className="grid w-full gap-4 md:grid-cols-[1fr_340px]">
-        <Station station={station} selected={selected} tv={cm.spot?.playing ? 'cm' : 'show'} tape={cm.job ? (cm.job.phase === 'creating' ? 'desk' : 'transit') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} bubbles={{ ...cm.bubbles, ...channel.bubbles, ...bubbles }} onSelect={setSelected} />
+        <Station station={station} selected={selected} tv={channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tape={cm.job ? (cm.job.phase === 'creating' ? 'desk' : 'transit') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={{ ...cm.bubbles, ...prod.bubbles, ...bubbles }} onSelect={setSelected} />
         <div className="flex flex-col gap-4">
           <CmPanel
             job={cm.job}
@@ -40,8 +47,11 @@ export default function App() {
             upNext={cm.upNext}
             spot={cm.spot}
             reports={cm.reports}
+            prodJob={prod.job}
+            programLibrary={prod.library}
+            programReports={prod.reports}
+            guide={prod.guide}
             block={channel.block}
-            guide={channel.guide}
             sceneIndex={channel.sceneIndex}
             remaining={channel.remaining}
             onSkip={channel.skipToBreak}

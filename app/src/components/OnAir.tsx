@@ -73,8 +73,29 @@ interface Props {
   onVideoEnded: (id: string) => void
 }
 
+/** Test pattern shown while the station has no program yet. */
+function StandBy() {
+  return (
+    <section className="w-full rounded-xl border border-gray-300 bg-white p-3 shadow-sm" aria-label="Stand by">
+      <div className="overflow-hidden rounded-lg" role="status">
+        <div
+          className="h-28"
+          style={{
+            background:
+              'linear-gradient(90deg,#c0c0c0 0 14.3%,#c0c000 0 28.6%,#00c0c0 0 42.9%,#00c000 0 57.2%,#c000c0 0 71.5%,#c00000 0 85.8%,#0000c0 0)',
+          }}
+          aria-hidden="true"
+        />
+        <div className="bg-gray-900 py-3 text-center text-sm font-bold tracking-widest text-white">PLEASE STAND BY</div>
+      </div>
+      <p className="mt-2 text-xs text-gray-600">The production company has not delivered a program yet. The station will start as soon as one arrives.</p>
+    </section>
+  )
+}
+
 /** The screen of the channel: a program, or the commercial break. */
 export function OnAir({ block, sceneIndex, remaining, spot, cmWaiting, onSkip, onVideoEnded }: Props) {
+  if (block?.type === 'standby') return <StandBy />
   if (!block || block.type === 'break' || (spot?.playing && block.type !== 'program')) {
     return (
       <div>
@@ -83,6 +104,7 @@ export function OnAir({ block, sceneIndex, remaining, spot, cmWaiting, onSkip, o
       </div>
     )
   }
+  if (block.type !== 'program') return null
   const { program } = block
   return (
     <section className="w-full rounded-xl border border-amber-300 bg-white p-3 shadow-sm" aria-label="Program on air">

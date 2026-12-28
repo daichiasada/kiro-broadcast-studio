@@ -34,7 +34,7 @@ User story: As a visitor, I see a cross-section of a broadcast station with 3-4 
 
 ## R9 Three buildings and the TV chain
 User story: As a visitor, I see who makes ads, who makes shows and who watches, so I understand how IT changes reach real viewers.
-- The system SHALL show three separate buildings: Ad Agency (CM Creator Kiro), Broadcast Station (existing Kiros plus Program Creator Kiro) and Viewers' Homes (an apartment-style building with three separate homes, each with its own Viewer Kiro and TV). The CM creator and the viewers SHALL NOT share a building.
+- The system SHALL show separate buildings: Ad Agency (CM Creator Kiro), Production Company (Program Creator Kiro), Broadcast Station (Programming, Gateway, Master Control and Ops Kiros) and Viewers' Homes (an apartment-style building with three separate homes, each with its own Viewer Kiro and TV). The CM creator and the viewers SHALL NOT share a building.
 - All characters SHALL be Kiros. The Kiro states SHALL include `happy` in addition to idle, move, work and alert.
 - WHEN an event is triggered THEN related Kiros in any building SHALL react and show a speech bubble. Kiros outside the AI-written set use fixed English lines.
 - State of all Kiros, including these, SHALL be persisted per guest (R5).
@@ -53,18 +53,22 @@ User story: As a visitor, I see how a commercial about the latest AWS and Kiro u
 
 ## R11 Roles
 User story: As a visitor, I can tell who does what, and which IT layer each role belongs to.
-- Inside the Broadcast Station: Programming Kiro (Business: decides what airs and when, reports to the agency), Program Creator Kiro (Business: makes shows, pauses for breaks), Gateway Kiro (Integration: receives files from outside, sends the signal out), Master Control Kiro (Infrastructure & Ops: plays the CM on air), Ops Kiro (Infrastructure & Ops: monitors, scales).
+- Inside the Broadcast Station: Programming Kiro (Business: decides which program and which CM airs and when, reports back to the agency and the production company), Gateway Kiro (Integration: receives CMs and programs from outside, sends the signal out), Master Control Kiro (Infrastructure & Ops: plays the CM on air), Ops Kiro (Infrastructure & Ops: monitors, scales).
 - Engineer Kiro SHALL live in "The Cloud", above and outside every building (layer Platform). Engineer builds and deploys the whole world and is not part of the broadcast chain.
 - Each role SHALL own one visible step of the CM flow or of an incident, with a speech bubble.
 - Scenes that share a Kiro (a CM on air during an incident) SHALL NOT undo each other's states.
 - No content-review ("kosa") step in the MVP.
 
-## R12 TV programs
-User story: As a visitor, I see that the station has real programs between the commercials, made from official AWS and Kiro content.
+## R12 TV programs made by a production company
+User story: As a visitor, I see that programs are made outside the station, and that the station only decides which program goes on air and when.
 - A TV program SHALL be 5 to 15 minutes long and play in real time. The channel SHALL alternate: program, commercial break, program, and so on.
-- There SHALL be two kinds of program. A video program embeds an official AWS or Kiro video unchanged, with credit and a link. An article program is a show in which Program Creator Kiro retells an official AWS or Kiro blog post in our own words, in scenes, with a link to the original. Nothing is copied word for word.
+- A Production Company building SHALL hold Program Creator Kiro. Program Creator Kiro SHALL research official AWS and Kiro content, plan the show (video or talk), make it, and deliver it to the station. The station SHALL NOT make programs.
+- Production SHALL run on its own, without a button: research, plan, produce, deliver (visible steps and speech bubbles). Delivered programs go into the station's program library. Gateway Kiro receives them (a reel visibly travels from the production company to the station).
+- There SHALL be two kinds of program. A video program embeds an official AWS or Kiro video unchanged, with credit and a link. A talk program retells an official AWS or Kiro blog post in our own words, in scenes, with a link to the original. Nothing is copied word for word.
 - Sources SHALL be official only: aws.amazon.com, docs.aws.amazon.com, kiro.dev and the official Kiro videos. Personal blogs and community posts SHALL NOT be used, for programs or for CM update items.
-- The visitor SHALL be able to skip to the next break ("Skip to the next break") so a demo does not need to wait. Skipping ends the current program early and goes to the commercial break, or to the next program when no CM is waiting.
-- Programming Kiro SHALL decide the order of programs, shown as a program guide (now on air, up next). Master Control Kiro SHALL announce the program that goes on air.
+- Programming Kiro SHALL decide which program airs and when: fewest airings first, a different kind from the last one when possible, oldest delivery on ties, and never the same program twice in a row when another is available. Programs MAY rerun without limit. The next programs SHALL be shown as a program guide.
+- WHILE no program has been delivered yet THEN the screens SHALL show a "PLEASE STAND BY" test pattern, and the channel SHALL start by itself when the first program arrives.
+- After a program airs, the station SHALL report back to the production company (envelope), and Program Creator Kiro SHALL acknowledge it.
+- The visitor SHALL be able to skip to the next break so a demo does not need to wait. Skipping ends the current program early and goes to the commercial break, or to the next program when no CM is waiting.
 - Videos start muted (browsers block sound on autoplay) and the visitor can unmute. If a video cannot play, the channel SHALL carry on with the next block.
-- Each program that goes on air SHALL be saved as an event (`program_aired`).
+- Program deliveries and each program that goes on air SHALL be saved as events (`program_delivered`, `program_aired`).

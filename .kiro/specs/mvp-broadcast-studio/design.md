@@ -25,9 +25,9 @@ Static catalog (Kiro roles, rooms, event definitions) lives in code, not DB. Fir
 |---|---|---|---|
 | The Cloud (outside) | Platform | Engineer | builds and deploys the whole world; no part in the broadcast chain |
 | Ad Agency | Business | CM Creator | gathers news, makes the CM, receives airing reports |
-| Station: Programming & Ops | Business | Programming (slug `producer`) | decides which CM airs and when; reports to the agency |
-| Station: Programming & Ops | Business | Program Creator | makes shows; pauses the show for a break |
-| Station: Integration Gateway | Integration | Gateway | receives the CM file; sends the signal out |
+| Production Company | Business | Program Creator | researches, plans, makes and delivers programs; receives program reports |
+| Station: Programming & Ops | Business | Programming (slug `producer`) | decides which program and which CM airs and when; reports back to agency and production company |
+| Station: Integration Gateway | Integration | Gateway | receives CM files and programs; sends the signal out |
 | Station: Master & Infrastructure | Infrastructure & Ops | Master Control | plays the CM on air at the scheduled time |
 | Station: Master & Infrastructure | Infrastructure & Ops | Ops | monitors, scales, handles incidents |
 | Viewers' Homes | Audience | Viewer x3 | watch; show the effect of CMs and incidents |
@@ -53,12 +53,14 @@ Library, next break and spot are in memory only (a reload drops them). Events ar
 `useEvents` resets only the Kiros an event touched, so incidents do not disturb a CM on air.
 Why curated and not live: external text in a prompt is an injection risk and a feed outage would break the demo. Next step (needs a decision): the server fetches fixed feed URLs, shows titles and links only, never sends them to the model.
 
-## Channel and programs (R12)
-`shared/programs.json` lists 3 videos (official Kiro YouTube, 7:40 to 13:21, embedded via youtube-nocookie) and 3 article programs (official AWS and Kiro blogs retold in scenes, 5:15 to 7:00). Sources are limited to official hosts and checked by a unit test.
-`src/useChannel.ts` runs the channel: program -> break (one CM from the library, if any) -> next program. Programs rotate in file order (video, article, video, ...), cursor in localStorage. A video ends on the player's "ended" message, with a timer fallback at length + 20 s. An article ends after its scenes (`sceneSeconds` each). "Skip to the next break" ends the current program at once.
-Kiro roles: Master Control announces the program on air; Program Creator introduces article programs as the anchor and pauses the show for a break; Programming Kiro announces the break and which CM goes on air.
-The channel starts when the station is ready, muted. Each program start is saved as `program_aired` (migration `allow_program_aired_event`).
-Embeds use `youtube-nocookie.com` with `rel=0`. If a video fails to load, the channel moves on.
+## Production company, channel and programs (R12)
+Layout (top to bottom): sky with the Engineer; row of Ad Agency and Production Company; Broadcast Station (3 floors); Viewers' Homes (3 rooms). Labels between buildings show the flows: CM material, program reel, airing reports, broadcast signal.
+`shared/programs.json` is the production company's catalogue: 3 videos (official Kiro YouTube, 7:40 to 13:21, embedded via youtube-nocookie) and 3 talk programs (official AWS and Kiro blogs retold in scenes, 5:15 to 7:00). Hosts are limited to official ones and checked by a unit test. "Research" is a simulation over this curated catalogue in the MVP.
+`src/useProduction.ts` runs the production company on its own: research (3 s), plan (2 s), produce (video 2 s, talk 4 s), deliver (3 s, reel animation, Gateway receives), then pause 25 s and start the next, until the catalogue is delivered. Order starts at a cursor kept in localStorage. Delivered programs form the program library (`plays` count). After each airing the station sends a report back (envelope).
+`src/programScheduler.ts` (pure, unit-tested): `pickProgram` and `planNext`: fewest plays first, then a different kind from the last one, then oldest delivery, never the program that just aired when another exists. No retirement: programs rerun.
+`src/useChannel.ts`: program -> break (one CM, if any) -> next program, picking from the library. With an empty library it shows PLEASE STAND BY and starts when the first program arrives. A video ends on the player's "ended" message, with a timer fallback at length + 20 s. A talk ends after its scenes. "Skip to the next break" ends the current program at once.
+Kiro roles on air: Programming Kiro announces its pick; Master Control announces the program on air; Program Creator is happy when the show airs and receives the report.
+Each delivery is saved as `program_delivered` and each airing as `program_aired` (migrations `allow_program_aired_event`, `allow_program_delivered_event`). Embeds use `youtube-nocookie.com` with `rel=0`. If a video fails to load, the channel moves on.
 
 ## Events
 - `Add CM Slot`: Programming works, Gateway works, Ops idles. 
