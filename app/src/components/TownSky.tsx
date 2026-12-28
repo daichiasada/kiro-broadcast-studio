@@ -21,7 +21,7 @@ export function SkyBackdrop() {
 const TILE_W = 168
 const TILE_H = 56
 const TILE_Y = 116
-const TILE_GAP = 3
+const TILE_GAP = 2
 
 /** The seven service tiles in one row (R14). Text only, no service icons. */
 export function ServiceTiles({ tiles, selected, onSelect }: { tiles: Tile[]; selected: string | null; onSelect: (id: string) => void }) {
@@ -51,8 +51,8 @@ export function ServiceTiles({ tiles, selected, onSelect }: { tiles: Tile[]; sel
           >
             <rect x={x} y={TILE_Y} width={TILE_W} height={TILE_H} rx="8" fill={PALETTE.cardFill} stroke={isSel ? PALETTE.focus : color} strokeWidth={isSel ? 4 : 3} />
             <circle cx={x + 14} cy={TILE_Y + TILE_H / 2} r="6" fill={color} className={t.state === 'alert' ? 'beacon-alert' : undefined} />
-            <text x={x + 26} y={TILE_Y + 23} fontSize="16" fontWeight="700" fill={PALETTE.text}>{t.name}</text>
-            <text x={x + 26} y={TILE_Y + 46} fontSize="16" fill={PALETTE.text}>{t.sub}</text>
+            <text x={x + 22} y={TILE_Y + 23} fontSize="16" fontWeight="700" fill={PALETTE.text}>{t.name}</text>
+            <text x={x + 22} y={TILE_Y + 46} fontSize="16" fill={PALETTE.text}>{t.sub}</text>
           </g>
         )
       })}

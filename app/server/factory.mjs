@@ -53,8 +53,10 @@ export function deriveFactoryState({ prs, issues, runs, now }) {
 class RateLimited extends Error {}
 
 /** Fetches with a time limit and caches the answer. On a rate limit it serves the last good value, marked stale. */
-export function createFactoryReader({ fetchImpl = fetch, now = Date.now, ttlMs = 300_000, timeoutMs = 5000, repo = FACTORY_REPO, token = process.env.GITHUB_TOKEN } = {}) {
+export function createFactoryReader({ fetchImpl = fetch, now = Date.now, ttlMs = 300_000, timeoutMs = 5000, failureMs = 30_000, repo = FACTORY_REPO, token = process.env.GITHUB_TOKEN } = {}) {
   let cache = null
+  let failure = null
+  let failedAt = 0
   const get = async (path) => {
     const headers = { accept: 'application/vnd.github+json', 'user-agent': 'kiro-broadcast-studio' }
     if (token) headers.authorization = `Bearer ${token}`
@@ -63,8 +65,8 @@ export function createFactoryReader({ fetchImpl = fetch, now = Date.now, ttlMs =
     if (!res.ok) throw new Error(`github answered ${res.status}`)
     return res.json()
   }
-  return async function readFactory() {
-    if (cache && now() - cache.at < ttlMs) return cache.value
+  let inflight = null
+  const refresh = async () => {
     try {
       const [prs, issues, runs] = await Promise.all([
         get('/pulls?state=open&per_page=100'),
@@ -74,13 +76,24 @@ export function createFactoryReader({ fetchImpl = fetch, now = Date.now, ttlMs =
       const t = now()
       const value = { ...deriveFactoryState({ prs, issues, runs: runs?.workflow_runs, now: t }), fetchedAt: t, stale: false }
       cache = { at: t, value }
+      failure = null
       return value
     } catch (e) {
-      if (e instanceof RateLimited && cache) {
-        cache = { at: now(), value: { ...cache.value, stale: true } } // wait a full TTL before asking again
+      if (cache) {
+        cache = { at: now(), value: { ...cache.value, stale: true } } // any failure: serve the last good value and wait a full TTL
         return cache.value
       }
+      failedAt = now() // nothing cached: remember the failure briefly so an outage is not hammered
+      failure = e
       throw e
     }
+  }
+  return async function readFactory() {
+    if (cache && now() - cache.at < ttlMs) return cache.value
+    if (!cache && failure && now() - failedAt < failureMs) throw failure
+    inflight ??= refresh().finally(() => {
+      inflight = null
+    })
+    return inflight
   }
 }

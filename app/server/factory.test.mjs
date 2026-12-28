@@ -88,6 +88,39 @@ describe('createFactoryReader', () => {
     const bad = async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('bad') } })
     await expect(createFactoryReader({ fetchImpl: bad, token: '' })()).rejects.toThrow()
   })
+  it('serves the stale value on 500, timeout and bad JSON when a value is cached', async () => {
+    for (const fail of [async () => body(500), async () => { throw new DOMException('t', 'TimeoutError') }, async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('bad') } })]) {
+      let t = NOW
+      let down = false
+      const read = createFactoryReader({ fetchImpl: async (u) => (down ? fail(u) : okFetch([])(u)), now: () => t, token: '' })
+      await read()
+      down = true
+      t += 301_000
+      expect(await read()).toMatchObject({ state: 'working', stale: true })
+    }
+  })
+  it('shares one refresh between concurrent callers', async () => {
+    const log = []
+    const read = createFactoryReader({ fetchImpl: okFetch(log), token: '' })
+    const [a, b, c] = await Promise.all([read(), read(), read()])
+    expect(log).toHaveLength(3)
+    expect(b).toBe(a)
+    expect(c).toBe(a)
+  })
+  it('backs off after a failure with nothing cached, then retries', async () => {
+    let t = NOW
+    let calls = 0
+    let down = true
+    const fetchImpl = async (u) => { calls++; return down ? body(500) : okFetch([])(u) }
+    const read = createFactoryReader({ fetchImpl, now: () => t, token: '' })
+    await expect(read()).rejects.toThrow(/500/)
+    const after = calls
+    await expect(read()).rejects.toThrow(/500/)
+    expect(calls).toBe(after)
+    down = false
+    t += 31_000
+    expect(await read()).toMatchObject({ state: 'working', stale: false })
+  })
   it('sends the token only when one is given', async () => {
     const seen = []
     const fetchImpl = async (url, init) => { seen.push(init.headers.authorization); return okFetch([])(url) }
