@@ -35,6 +35,24 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [ ] 3e.3 Before submission: check the feed URL still works and the bulletin shows nothing from other Regions
 - [x] 3f. The Cloud as an AWS service map (R14)
 - [x] 3g. CM agent: periodic trigger, Bedrock script, 15 s and 30 s versions (R10)
+- [ ] 3h. Kiro personas (R15). Order: 3h.1 first; then 3h.2 and 3h.4 in parallel (no shared files); then 3h.3; then 3h.5.
+  - [ ] 3h.1 Persona data (R15.1-R15.4, R15.18 helper). INDEPENDENT (no prerequisite).
+    Files: `src/persona.ts` (types, `PROP_IDS`, `HABIT_IDS`, `personaLine`), `persona` on every `KiroDef` in `catalog.ts` (props, accents and habits from the design table, 3+ small-talk lines each), `src/persona.test.ts`.
+    Tests: every Kiro has a persona with 1-2 props from `PROP_IDS`; accents match `#rrggbb` and are unique; lines are 12 words or fewer, printable ASCII, no digits, no `http`, no hype words; `personaLine` gives one sentence pair for every Kiro.
+    Done when: `npm run check` passes and the reader test on all small-talk lines is recorded in the review notes (edu-writing-style).
+  - [ ] 3h.2 Character renderer and prop registry (R15.2, R15.3, R15.5-R15.8). Needs 3h.1.
+    Files: `components/kiroProps.tsx` (`PROP_REGISTRY` for all 15 props), `components/kiroExpressions.ts` (`eyeShape`, `habitPose`), `components/KiroFigure.tsx`, `KiroCharacter.tsx` (pastel ghost removed, `data-kiro`, figure inside `.kiro-body`), `Station.tsx` passes `slug` and `persona` (blinking false, no habit yet). Tests: `kiroExpressions.test.ts`, `KiroFigure.test.tsx` (`renderToStaticMarkup`: every registry prop gives `data-prop`; body fill `#ffffff` and eyes `#000000` for every accent; same props give the same markup; no `class=`).
+    Done when: `npm run check` and the existing `npm run e2e` pass; a browser screenshot of the whole station is in the review notes.
+  - [ ] 3h.3 Alive behaviour (R15.9-R15.17). Needs 3h.2.
+    Files: `src/ambient.ts` + `ambient.test.ts` (interval bounds, `pickAmbient`: none when `quiet`, none when an ambient bubble is shown, only idle Kiros without a bubble, no repeated line; `bubbleFor`; import check of R15.17), `src/useReducedMotion.ts`, `src/useAlive.ts`, wiring in `App.tsx` (`quiet` window, `channel.emergencyActive` in `useChannel.ts` if needed) and `Station.tsx` (`data-ambient`, `aria-live="off"`).
+    Done when: `npm run check` and the existing `npm run e2e` pass; a manual check with reduced motion on (macOS setting) is recorded.
+  - [ ] 3h.4 Info panel persona line and trademark footer (R15.18, R15.19). Needs 3h.1 only; can run in parallel with 3h.2 and 3h.3.
+    Files: `InfoPanel.tsx` (persona line under the role), `src/brand.ts` (`KIRO_TRADEMARK_NOTICE`), footer in `App.tsx`, `src/brand.test.ts` (string equals the one in `media/src/brand/KiroLogo.tsx`).
+    Done when: `npm run check` and the existing `npm run e2e` pass.
+  - [ ] 3h.5 E2E for personas (R15.5-R15.7, R15.9-R15.11, R15.13, R15.14, R15.16, R15.18, R15.19). Needs 3h.2, 3h.3 and 3h.4.
+    File: `e2e/characters.spec.ts`. Checks: every persona prop as `[data-kiro] [data-prop]`; `Gateway Spike` gives Gateway `data-eyes="wide"`; Tab to a Kiro and Enter opens the panel with the persona line; a blink, a habit and exactly one ambient bubble appear within 40 s; no `[data-ambient]` at any poll (every 250 ms) during the whole drill; reduced motion: no blink or habit for 40 s, one ambient bubble still appears, `.kiro-body` has `animation-name: none`; ambient bubble has `aria-live="off"`; footer shows the notice. Use `{ force: true }` when clicking Kiros (lessons.md). If real-time waits make the run too slow, use Playwright `page.clock` instead of longer timeouts.
+    Done when: `npm run e2e` passes locally twice in a row (flake check).
+  - [ ] 3h.6 Open question for the owner, NOT scheduled: a visible "Pause animations" control. `edu-accessibility.md` (WCAG 2.2.2) asks for one beyond the OS setting, and habits add more automatic motion. It is new scope, so it needs the owner's OK before a requirement is written.
 - [x] 5. Resilience and polish (R7)
   - [x] 5.1 Wake-up/loading state and error handling.
   - [x] 5.2 Accessibility: keyboard focus on Kiros, reduced motion.

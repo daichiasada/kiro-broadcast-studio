@@ -74,6 +74,42 @@ Alert look: red frame pulsing at 1 Hz at most, static under `prefers-reduced-mot
 `useEvents` exposes `lastSource` (bedrock or fallback) for the Bedrock tile.
 Not listed on purpose: anything the app does not use (for example Lambda, S3). Add a tile only when the code uses the service.
 
+## Kiro personas (R15)
+Files and functions:
+- `src/persona.ts` (types and pure helpers, no React): `PropId`, `HabitId`, `Persona { props: PropId[]; accent: string; habit: HabitId; smallTalk: string[] }`, `PROP_IDS`, `HABIT_IDS`, `personaLine(def)`. `KiroDef` in `catalog.ts` gets a required `persona` field, so a new Kiro without one fails the typecheck. `KiroDef.color` stays; the art no longer reads it.
+- `src/components/kiroProps.tsx`: `PROP_REGISTRY: Record<PropId, PropDef>`, `PropDef { id; phrase ("wears a headset"); anchor: keyof GHOST_ANCHORS; offset: [dx, dy]; layer: 'back' | 'front'; draw(accent, pose) }`. Each prop draws `<g data-prop={id} aria-hidden="true">`, accent fill, outline `#1f2937`.
+- `src/components/kiroExpressions.ts` (pure): `eyeShape(state, blinking)` returns `normal | focused | happy | wide | closed` plus the ellipse or arc for each eye, derived from `GHOST_EYES`; `habitPose(habit, t)` returns `{ eyeDx, eyeDy, props: Partial<Record<PropId, { dx, dy, rot }>> }` for `t` in 0..1, neutral at 0 and 1.
+- `src/components/KiroFigure.tsx` (pure art, Remotion-safe): props `{ persona, state, blinking, habit?, habitT?, selected? }`. Draw order: shadow, back props, `GHOST_BODY` (fill `#ffffff`, stroke `#1f2937` 2, or `#4c1d95` 4 when selected), eyes (`#000000`), front props. Attributes `data-eyes`, `data-habit`. Inline SVG attributes only; imports only `kiroGhost.ts`, `kiroProps.tsx`, `kiroExpressions.ts` and types.
+- `src/components/KiroCharacter.tsx` keeps the button wrapper, `aria-label`, `kiro kiro-<state>` classes, the `.kiro-body` motion group and the state badges, and puts `KiroFigure` inside `.kiro-body`. New props: `slug` (rendered as `data-kiro`), `persona`, `blinking`, `habit`, `habitT`. Station passes them from `KIROS` and `useAlive`.
+- `src/ambient.ts` (pure, unit-tested): `nextBlinkMs(rng)` 2500..6000, `nextHabitMs(rng)` 10000..25000, `nextAmbientMs(rng)` 12000..25000, `pickAmbient({ kiros, bubbles, states, quiet, lastLine }, rng)` returning `{ slug, line } | null`, `bubbleFor(slug, bubbles, ambient)` (event bubble wins).
+- `src/useReducedMotion.ts`: `matchMedia('(prefers-reduced-motion: reduce)')` with a change listener.
+- `src/useAlive.ts`: `useAlive({ ready, states, bubbles, quiet, reducedMotion })` returns `{ blinking: Record<slug, boolean>, habit: { slug, id, t } | null, ambient: { slug, line } | null }`. Only timers in one list cleared on unmount; it never calls `setKiro` and never writes to the backend.
+- `App.tsx`: `quiet` is true from `channel.interrupt` until 5 s after `onEnd` (the all-clear bubble). If `useChannel` does not expose that window today, add `channel.emergencyActive` there. Ambient bubbles render in the existing `foreignObject` with `data-ambient="true"`, `aria-live="off"` and no `role`.
+- `InfoPanel.tsx` adds `personaLine(k)` under the role. `src/brand.ts` holds `KIRO_TRADEMARK_NOTICE` for the footer.
+
+Personas (accent on props only; habit runs only when idle):
+| Kiro (slug) | Props | Accent | Habit |
+|---|---|---|---|
+| Programming (`producer`) | clipboard, glasses | `#7c3aed` | `check-clipboard`: looks down at the clipboard |
+| Gateway (`gateway`) | antenna, parcel | `#0891b2` | `tune-antenna`: antenna sways, eyes look up |
+| Ops (`ops`) | magnifier | `#15803d` | `look-around`: eyes glance left, then right |
+| Master Control (`master_control`) | headset | `#ea580c` | `adjust-headset`: the mic tilts and settles |
+| Engineer (`engineer`) | safety helmet, wrench | `#2563eb` | `turn-wrench`: a quarter turn and back |
+| CM Creator (`cm_creator`) | beret, paint brush | `#e11d48` | `brush-stroke`: one stroke in the air |
+| Program Creator (`program_creator`) | director's cap, film clapper | `#c026d3` | `clap`: the clapper closes once |
+| Viewer (`viewer1`) | popcorn | `#dc2626` | `munch`: the bucket lifts to the face |
+| Viewer (`viewer2`) | remote control | `#4f46e5` | `click-remote`: the remote points at the TV |
+| Viewer (`viewer3`) | cushion | `#d97706` | `hug-cushion`: the cushion squeezes |
+Ops gets only the magnifier so it does not wear the same hat as Engineer. Example small-talk lines (final lines pass the reader test): Master Control "Feed looks steady. I like steady."; Viewer 1 "More popcorn before the next show."
+
+Trade-offs chosen:
+- One pure `KiroFigure` driven by `habitT`, instead of CSS keyframes for habits. Remotion can then render any frame from the same code, and the app and the videos cannot drift apart. Cost: the app steps `habitT` every 100 ms for 1.2 s, and each blink re-renders the station twice (about five renders per second for 10 Kiros). One habit at a time world-wide keeps it small. If profiling shows jank, move the alive state into a context read only by `KiroCharacter`; do not switch to CSS.
+- Accent colours are free to be light, and a dark `#1f2937` outline on every prop gives the 3:1 shape contrast (WCAG 1.4.11) instead of forcing dark accents. The persona line in the info panel gives the same information as text.
+- Personas sit in `catalog.ts` next to the slug, so data and slug cannot drift. The types live in `persona.ts`, which has no React or hook imports, so `media/` can import it later.
+- Ambient bubbles are kept apart from `bubbles` (a separate `ambient` value), so the existing `say(slug, null)` timers never clear or overwrite them by accident, and an event bubble always wins.
+- Ambient bubbles are not announced to screen readers: they are chatter, and a live region every 12 to 25 s would drown out real events.
+Not in scope: `media/` importing the figure (later task; check that `media` React 19 and the app React version both render it), a pause control for idle motion (see open question in tasks).
+
 ## Events
 - `Add CM Slot`: Programming works, Gateway works, Ops idles. 
 - `Gateway Spike`: Gateway alert, Ops moves to Gateway room and works, Programming watches. Master Control stands by on the backup feed.
@@ -86,6 +122,7 @@ Connected as an Amplify integration pinned to one Nova model. Prompt: system pro
 
 ## Animation
 Kiro state machine in `src/state/`. SVG sprites with CSS transforms for move and work loops. Respect `prefers-reduced-motion`.
+Character art is `KiroFigure` (R15): CSS motion stays on the `.kiro-body` wrapper only; blinks and habits come in as props.
 
 ## Sleep handling
 Backend sleeps after 5 min idle and is paused after 7 days idle on free plan. UI shows a "Waking up the studio..." state on first request with retry. Before judging, check the app and run `aws amplifygen3 backend resume` if paused. Add a README note.
