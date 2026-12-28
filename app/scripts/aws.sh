@@ -4,7 +4,10 @@
 #          ./scripts/aws.sh aws amplifygen3 create --name kiro-broadcast-studio --region ap-northeast-1
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ ! -f .env ]; then echo "app/.env not found. Copy .env.example to .env and fill it in." >&2; exit 1; fi
-set -a; . ./.env; set +a
+if [ -f .env ]; then
+  set -a; . ./.env; set +a
+else
+  echo "aws.sh: app/.env not found, running without AWS credentials (fine for docs-only MCP; AWS calls will fail)." >&2
+fi
 export AWS_PAGER=""
 exec "$@"

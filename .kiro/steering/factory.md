@@ -25,7 +25,14 @@ The human sets direction and owns outcomes. Agents build, verify and report. Bou
 5. Commit with a clear message (one task per commit). The pre-commit hook scans for secrets.
 6. Report: what changed, which checks ran and their results, what is not verified. Facts, not impressions.
 
+## Where the factory runs
+- Locally: `./factory.sh` (lead in this terminal session, agents headless with the V3 engine, local Docker stack for e2e).
+- On GitHub: open an issue from the "Factory task" template and add the `kiro` label (or comment `/kiro`). The Kiro Agent GitHub App runs a Kiro cloud session that clones the repo (it loads `.kiro/` and `AGENTS.md`), works on a branch and opens a PR. `/kiro all` on a PR addresses review comments; failed checks are picked up too.
+- Every PR: CI runs `npm run check`, the guard self-test and a full-history secret scan. Amplify deploys the PR to the `preview` environment and posts the URL. Run e2e on it with the `e2e-preview` workflow (or `E2E_BASE_URL=<url> npm run e2e`).
+- `main` is protected: changes only through PRs with green CI. Merging to `main` deploys to production.
+
 ## Gates (a human must approve)
+- Merging a PR into `main` (it deploys to production).
 - New or changed requirements (scope).
 - `amplifygen3 deploy --env production`, rollbacks of production, promote.
 - Anything that costs money beyond the free plan, IAM or account changes, connecting new integrations.

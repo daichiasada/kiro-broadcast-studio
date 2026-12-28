@@ -1,0 +1,35 @@
+name: Factory task
+description: Ask the software factory to build, fix or change one thing. Add the "kiro" label (or comment /kiro) to start the Kiro agent.
+labels: ["factory"]
+body:
+  - type: textarea
+    id: intent
+    attributes:
+      label: Intent
+      description: What should change, and why. One task per issue.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How we will know it is done. Prefer WHEN ... THEN the system SHALL ... and how to check it (unit test, e2e, browser).
+      placeholder: |
+        - WHEN ... THEN the system SHALL ... (check: e2e)
+    validations:
+      required: true
+  - type: input
+    id: spec
+    attributes:
+      label: Spec reference
+      description: Requirement or task id if it exists (for example R15, 3h.3, backlog A5). Leave empty for new work.
+  - type: checkboxes
+    id: gates
+    attributes:
+      label: Gates this touches (the owner decides)
+      options:
+        - label: New or changed requirement (scope)
+        - label: Paid AWS API, new integration, IAM or account change
+        - label: Database migration
+        - label: Agents, hooks, settings or CI workflows
+        - label: Brand (logos, public images)

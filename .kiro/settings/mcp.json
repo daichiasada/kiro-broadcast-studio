@@ -9,7 +9,8 @@
         "--read-only",
         "--metadata",
         "AWS_REGION=ap-northeast-1",
-        "--disable-telemetry"
+        "--disable-telemetry",
+        "--skip-auth"
       ],
       "timeout": 120000,
       "autoApprove": [
