@@ -2,11 +2,11 @@
 
 Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video and article.
 
-- [ ] 1. Setup
-  - [ ] 1.1 Install/upgrade AWS CLI v2, confirm `aws amplifygen3 --help` works. Configure credentials.
-  - [ ] 1.2 Run `aws agent-toolkit add-skill --skill-name aws-amplify`. Save proof for submission.
-  - [ ] 1.3 `npm create vite@latest app -- --template react-ts`, add Tailwind, Vitest.
-  - [ ] 1.4 `aws amplifygen3 local init --type fullstack`. Set region ap-northeast-1. Commit.
+- [x] 1. Setup
+  - [x] 1.1 Install/upgrade AWS CLI v2, confirm `aws amplifygen3 --help` works. Configure credentials.
+  - [x] 1.2 Run `aws agent-toolkit add-skill --skill-name aws-amplify`. Save proof for submission.
+  - [x] 1.3 `npm create vite@latest app -- --template react-ts`, add Tailwind, Vitest.
+  - [x] 1.4 `aws amplifygen3 local init --type fullstack`. Set region ap-northeast-1. Commit.
 - [ ] 2. Database and auth (R5, R6)
   - [ ] 2.1 Migration: `kiros`, `events`, `kiro_logs` with RLS and grants.
   - [ ] 2.2 Guest bootstrap module (`src/guest.ts`) per design.md.
