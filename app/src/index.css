@@ -1,1 +1,24 @@
 @import "tailwindcss";
+
+.kiro { cursor: pointer; outline: none; }
+.kiro:focus-visible .kiro-body { filter: drop-shadow(0 0 4px #7c3aed); }
+.kiro-pos { transition: transform 0.9s ease-in-out; }
+.kiro-body { transform-box: fill-box; transform-origin: 50% 100%; }
+.kiro-idle .kiro-body { animation: bob 3s ease-in-out infinite; }
+.kiro-move .kiro-body { animation: hop 0.5s ease-in-out infinite; }
+.kiro-work .kiro-body { animation: wiggle 0.8s ease-in-out infinite; }
+.kiro-alert .kiro-body { animation: shake 0.3s linear infinite; }
+.kiro-gear { transform-box: fill-box; transform-origin: center; animation: spin 2s linear infinite; }
+.bubble {
+  background: #fff; border: 2px solid #6d28d9; border-radius: 12px; padding: 4px 8px;
+  font-size: 12px; line-height: 1.25; color: #1f2937; text-align: center;
+}
+@keyframes bob { 50% { transform: translateY(-4px); } }
+@keyframes hop { 50% { transform: translateY(-12px); } }
+@keyframes wiggle { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .kiro-body, .kiro-gear { animation: none !important; }
+  .kiro-pos { transition: none; }
+}

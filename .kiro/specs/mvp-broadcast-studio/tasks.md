@@ -11,11 +11,11 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [x] 2.1 Migration: `kiros`, `events`, `kiro_logs` with RLS and grants.
   - [x] 2.2 Guest bootstrap module (`src/guest.ts`) per design.md.
   - [x] 2.3 RLS test script: own=1, other=0, anon=0.
-- [ ] 3. Station UI (R1, R2, R3)
-  - [ ] 3.1 SVG cross-section with 3 rooms and layer labels.
-  - [ ] 3.2 KiroCharacter component and state machine (idle/move/work/alert).
-  - [ ] 3.3 Click-to-info panel.
-  - [ ] 3.4 Seed Kiros per guest and load state from DB.
+- [x] 3. Station UI (R1, R2, R3)
+  - [x] 3.1 SVG cross-section with 3 rooms and layer labels.
+  - [x] 3.2 KiroCharacter component and state machine (idle/move/work/alert).
+  - [x] 3.3 Click-to-info panel.
+  - [x] 3.4 Seed Kiros per guest and load state from DB.
 - [ ] 4. Events and Bedrock (R4)
   - [ ] 4.1 Event panel with `Add CM Slot`, `Gateway Spike`.
   - [ ] 4.2 Node API `/api/react` with JWT forwarding.
