@@ -39,13 +39,12 @@ Run `./factory.sh` from the repo root to work with the factory lead agent, or `.
 Keep AWS keys in `app/.env` (copy `app/.env.example`). The file is ignored by Git and a pre-commit check blocks commits that contain an AWS key. Run AWS commands through `app/scripts/aws.sh`, for example `./scripts/aws.sh aws sts get-caller-identity`. Prefer short-lived credentials (`aws login`) when you can.
 
 ## Deploy
-```bash
-aws login
-cd app
-aws amplifygen3 create --name kiro-broadcast-studio --region ap-northeast-1
-aws amplifygen3 deploy
-```
-See `.kiro/specs/mvp-broadcast-studio/` for requirements, design and tasks.
+Amplify is connected to this GitHub repository (root directory `app/`):
+- Every pull request deploys to the `preview` environment, and Amplify posts the URL on the PR.
+- Merging into `main` deploys to `production`.
+- `main` is protected: pull requests only, CI (`npm run check`, guard test, secret scan) must pass, and the owner reviews.
+- Amplify's Git deployments read `migrations/` from the repository root, so `migrations/` mirrors `app/migrations/` (`cd app && npm run migrations:sync`; `npm run check` fails if they differ).
+Manual deploy from a laptop still works for preview: `cd app && ./scripts/aws.sh aws amplifygen3 deploy --env preview`.
 
 ## Trademarks
 Kiro and the Kiro logo are trademarks of Amazon.com, Inc. or its affiliates. Kiro Broadcast Studio is an independent project and is not endorsed by Amazon. The Kiro logo is not stored in this repository; `media/scripts/fetch-brand.mjs` downloads it from the official Kiro repository.
