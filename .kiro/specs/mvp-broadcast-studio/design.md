@@ -27,8 +27,8 @@ Static catalog (Kiro roles, rooms, event definitions) lives in code, not DB. Fir
 | Ad Agency | Business | CM Creator | gathers news, makes the CM, receives airing reports |
 | Production Company | Business | Program Creator | researches, plans, makes and delivers programs; receives program reports |
 | Station: Programming & Ops | Business | Programming (slug `producer`) | decides which program and which CM airs and when; reports back to agency and production company |
-| Station: Integration Gateway | Integration | Gateway | receives CM files and programs; sends the signal out |
-| Station: Master & Infrastructure | Infrastructure & Ops | Master Control | plays the CM on air at the scheduled time |
+| Station: Integration Gateway | Integration | Gateway | receives CM files, programs and outside alerts (AWS Health); sends the signal out |
+| Station: Master & Infrastructure | Infrastructure & Ops | Master Control | plays programs and CMs on air; orders emergency news flashes |
 | Station: Master & Infrastructure | Infrastructure & Ops | Ops | monitors, scales, handles incidents |
 | Viewers' Homes | Audience | Viewer x3 | watch; show the effect of CMs and incidents |
 Slugs are unchanged where a Kiro was renamed (`producer`), so existing guest rows keep working. `engineer` moves to room `cloud`: on load, rows whose room differs from home are reset to home.
@@ -65,7 +65,7 @@ Each delivery is saved as `program_delivered` and each airing as `program_aired`
 ## Breaking news (R13)
 `server/health.mjs` fetches `https://health.aws.amazon.com/public/currentevents` (public JSON, UTF-16 with a BOM; the same data the AWS Health Dashboard shows without sign-in). It decodes, limits size (2 MB) and time (5 s), keeps at most 50 events, and maps each to `{id, regionCode, regionName, service, serviceName, summary, headline, message, level, startedAt}` with control characters stripped and lengths capped. `GET /api/health` needs a signed-in guest, caches 60 s and returns that list. Risk: the endpoint is the dashboard's own, not a documented API. On failure the beacon shows offline and the drill still works.
 `src/useHealth.ts` polls every 60 s. A new open event whose Region is `ap-northeast-1` calls the channel's `interrupt`. `HOME_REGION` is the Region the app runs in.
-`useChannel.interrupt` stops the current block (program: `cancelAired` undoes the play count; break: `cancelBreak` stops the spot), shows block `news` (3 scenes of 10 s), calls the Kiro reactions, then `next()` picks the next program as usual. Events from other Regions only feed the beacon and a short list.
+`useChannel.interrupt` first runs the order chain on a timeline that regular timers cannot cancel: t=0 Gateway receives the alert (`onAlert`), t=1.5 s Master Control orders the flash (`onOrder`), t=3.2 s the cut happens. While the order is pending, a second alert is ignored. The cut stops the current block (program: `cancelAired` undoes the play count; break: `cancelBreak` stops the spot), shows block `news` (3 scenes of 10 s), calls `onStart` (Programming follows the order, Ops checks impact, viewers react). At the end `onEnd` has Master Control announce all clear and hand the channel back, and `next()` picks the next program as usual. Events from other Regions only feed the beacon and a short list.
 Why not Bedrock: the news text comes from outside, so it never goes into a prompt. Kiro lines are fixed.
 Alert look: red frame pulsing at 1 Hz at most, static under `prefers-reduced-motion`. Saved as `news_flash` (migration `allow_news_flash_event`).
 

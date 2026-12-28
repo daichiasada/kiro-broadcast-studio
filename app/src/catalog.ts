@@ -50,7 +50,7 @@ export const KIROS: KiroDef[] = [
   {
     slug: 'gateway', name: 'Gateway Kiro', role: 'Receives files, sends the signal', layer: 'Integration',
     homeRoom: 'gateway', homeX: 620, color: '#6ec6ff',
-    blurb: 'Receives files from outside, such as commercials from the ad agency and programs from the production company, and sends the broadcast signal out to the homes. Works at the integration layer, where systems talk to each other.',
+    blurb: 'Receives files from outside, such as commercials from the ad agency and programs from the production company, passes alerts from outside, such as AWS Health, to Master Control, and sends the broadcast signal out to the homes. Works at the integration layer, where systems talk to each other.',
   },
   {
     slug: 'ops', name: 'Ops Kiro', role: 'Monitoring and scaling', layer: 'Infrastructure & Ops',
@@ -58,9 +58,9 @@ export const KIROS: KiroDef[] = [
     blurb: 'Watches dashboards, scales capacity and handles alerts when something goes wrong. Works at the infrastructure and operations layer.',
   },
   {
-    slug: 'master_control', name: 'Master Control Kiro', role: 'Plays the broadcast on air', layer: 'Infrastructure & Ops',
+    slug: 'master_control', name: 'Master Control Kiro', role: 'Plays the broadcast, orders emergency news', layer: 'Infrastructure & Ops',
     homeRoom: 'infra', homeX: 620, color: '#ffb86b',
-    blurb: 'Presses play at the scheduled time and keeps the on-air feed running. Works at the infrastructure and operations layer.',
+    blurb: 'Presses play at the scheduled time and keeps the on-air feed running. When an emergency alert arrives, such as one from AWS Health, this Kiro gives the order to cut to the news flash and later hands the channel back. Works at the infrastructure and operations layer.',
   },
   {
     slug: 'engineer', name: 'Engineer Kiro', role: 'Builds this whole world', layer: 'Platform',

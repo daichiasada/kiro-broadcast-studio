@@ -17,12 +17,11 @@ export default function App() {
   const { bubbles, log, busy, run } = useEvents(setKiro, setKiroIf)
   const cm = useCmPipeline(setKiro, setKiroIf, run)
   const prod = useProduction(status === 'ready', setKiro, setKiroIf)
-  // Emergency news: the Kiros react when the broadcast is cut.
+  // Emergency news. Order: Gateway receives the alert, Master Control orders the flash, the station cuts.
   const startNews = (_e: HealthEvent) => {
     const say = prod.say
-    setKiro('gateway', { state: 'alert' }); say('gateway', 'Alert from AWS Health received!')
-    setKiro('producer', { state: 'alert' }); say('producer', 'Cancelling the show. Going to emergency news!')
-    setKiro('master_control', { state: 'work' }); say('master_control', 'Cutting to the emergency feed.')
+    setKiro('master_control', { state: 'work' }); say('master_control', 'The emergency feed is on air.')
+    setKiro('producer', { state: 'alert' }); say('producer', "Understood. Stopping the show on Master Control's order.")
     setKiro('ops', { state: 'alert' }); say('ops', 'Checking whether our own systems are affected.')
     setKiro('program_creator', { state: 'alert' })
     for (const v of ['viewer1', 'viewer2', 'viewer3']) setKiro(v, { state: 'alert' })
@@ -33,21 +32,29 @@ export default function App() {
       for (const k of ['gateway', 'producer', 'master_control', 'ops', 'viewer1', 'viewer3', 'engineer']) say(k, null)
     }, 8000)
   }
+  const alertNews = (_e: HealthEvent) => {
+    setKiro('gateway', { state: 'alert' })
+    prod.say('gateway', 'Alert from AWS Health received! Passing it to Master Control.')
+  }
+  const orderNews = (_e: HealthEvent) => {
+    setKiro('master_control', { state: 'alert' })
+    prod.say('master_control', 'EMERGENCY! Cut to the news flash now!')
+  }
   const endNews = (_e: HealthEvent) => {
     for (const k of ['gateway', 'producer', 'ops', 'program_creator', 'viewer1', 'viewer2', 'viewer3']) setKiroIf(k, 'alert', { state: 'idle' })
     setKiroIf('master_control', 'work', { state: 'idle' })
-    prod.say('producer', 'All clear. Back to the regular programs.')
-    window.setTimeout(() => prod.say('producer', null), 5000)
+    prod.say('master_control', 'All clear. Handing the channel back to Programming.')
+    window.setTimeout(() => prod.say('master_control', null), 5000)
   }
   const channel = useChannel(
     status === 'ready',
     { pick: prod.pick, markAired: prod.markAired, cancelAired: prod.cancelAired, sendReport: prod.sendReport, delivered: prod.delivered },
     cm.playBreak,
     (slug, text) => prod.say(slug, text),
-    { cancelBreak: cm.cancelBreak, onStart: startNews, onEnd: endNews },
+    { cancelBreak: cm.cancelBreak, onAlert: alertNews, onOrder: orderNews, onStart: startNews, onEnd: endNews },
   )
   const health = useHealth(status === 'ready', (e) => channel.interrupt(e))
-  const drillOn = channel.block?.type === 'news' && !!channel.block.event.drill
+  const drillOn = !!channel.newsEvent?.drill
   const beacon = beaconOf(health.status, health.events, drillOn)
   const [selected, setSelected] = useState<string | null>(null)
 
@@ -88,7 +95,7 @@ export default function App() {
           <InfoPanel slug={selected} onClose={() => setSelected(null)} />
         </div>
       </div>
-      <EventPanel busy={busy} agencyBusy={!!cm.job} newsOn={channel.block?.type === 'news'} health={{ ...beacon, events: health.events }} onDrill={() => channel.interrupt(DRILL_EVENT)} disabled={status !== 'ready'} log={log} onRun={(t) => void run(t)} onRequestCm={cm.requestCm} />
+      <EventPanel busy={busy} agencyBusy={!!cm.job} newsOn={!!channel.newsEvent} health={{ ...beacon, events: health.events }} onDrill={() => channel.interrupt(DRILL_EVENT)} disabled={status !== 'ready'} log={log} onRun={(t) => void run(t)} onRequestCm={cm.requestCm} />
       <footer className="pb-4 text-xs text-gray-500">
         You are playing as an automatic guest. No sign-up needed.{' '}
         <button

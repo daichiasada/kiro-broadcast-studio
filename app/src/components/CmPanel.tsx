@@ -88,7 +88,9 @@ export function CmPanel(p: Props) {
         <p className="mt-1 text-sm text-gray-800">
           <span className="font-medium">Now:</span>{' '}
           {p.block?.type === 'standby'
-            ? 'Stand by (no program yet)'
+            ? p.block.resuming
+              ? 'Stand by (resuming after the news)'
+              : 'Stand by (no program yet)'
             : p.block?.type === 'news'
               ? 'Breaking news (the regular broadcast is cut)'
               : nowProgram

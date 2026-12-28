@@ -104,7 +104,7 @@ interface Props {
 }
 
 /** Test pattern shown while the station has no program yet. */
-function StandBy() {
+function StandBy({ resuming }: { resuming?: boolean }) {
   return (
     <section className="w-full rounded-xl border border-gray-300 bg-white p-3 shadow-sm" aria-label="Stand by">
       <div className="overflow-hidden rounded-lg" role="status">
@@ -118,14 +118,18 @@ function StandBy() {
         />
         <div className="bg-gray-900 py-3 text-center text-sm font-bold tracking-widest text-white">PLEASE STAND BY</div>
       </div>
-      <p className="mt-2 text-xs text-gray-600">The production company has not delivered a program yet. The station will start as soon as one arrives.</p>
+      <p className="mt-2 text-xs text-gray-600">
+        {resuming
+          ? 'The news flash is over. The regular broadcast resumes in a moment.'
+          : 'The production company has not delivered a program yet. The station will start as soon as one arrives.'}
+      </p>
     </section>
   )
 }
 
 /** The screen of the channel: a program, or the commercial break. */
 export function OnAir({ block, sceneIndex, remaining, spot, cmWaiting, onSkip, onVideoEnded }: Props) {
-  if (block?.type === 'standby') return <StandBy />
+  if (block?.type === 'standby') return <StandBy resuming={block.resuming} />
   if (block?.type === 'news') return <NewsScreen block={block} sceneIndex={sceneIndex} />
   if (!block || block.type === 'break' || (spot?.playing && block.type !== 'program')) {
     return (
