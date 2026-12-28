@@ -11,6 +11,8 @@ This repo is run as a software factory. Before any work, read `.kiro/steering/fa
 - Never touch `.kiro/hooks/`, `.kiro/agents/`, `.kiro/settings/`, `.github/` or `migrations/` unless the issue asks for it explicitly. Those PRs need extra owner review.
 - In the PR description: what changed, the commands you ran with their real results, what is not verified, and which gates (if any) the PR touches.
 - **Language for the owner (日本語と英語の併記):** Everything the owner reads on GitHub (issue titles and bodies, PR titles and descriptions, comments) is written in Japanese and English side by side. The app, its UI text, and code comments stay English only. オーナーが読むGitHub上の文章(Issue、PR、コメント)は日本語と英語を併記する。アプリ本体とUI文言は英語のみ。
+- **Status (進行状況):** When you start work on an issue, add the label `in progress` to it. When the PR is open, keep the label until the PR is merged or closed; then remove it. 作業を始めたIssueには `in progress` ラベルを付け、PRがマージまたはクローズされたら外す。
+- **Owner decision (判断待ち):** When an issue needs a decision or review from the owner (open questions, spec approval, PR review), replace `in progress` with `in review` and say in a comment what the owner must decide. When the owner has answered, switch back to `in progress`. オーナーの判断やレビューが必要なIssueは `in review` に変え、何を判断してほしいかをコメントに書く。回答後は `in progress` に戻す。
 
 ## Never
 - Read or print secrets. There is no `.env` in the cloud; do not try to create one.
