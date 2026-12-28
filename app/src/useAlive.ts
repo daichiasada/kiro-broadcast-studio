@@ -10,6 +10,24 @@ import {
 
 export interface HabitPlay { slug: string; id: HabitId; t: number }
 
+/** A list of pending timeouts. Fired ones leave the list, so it does not grow while the page stays open. */
+function timerList() {
+  const ids = new Set<number>()
+  return {
+    later(ms: number, fn: () => void) {
+      const id = window.setTimeout(() => {
+        ids.delete(id)
+        fn()
+      }, ms)
+      ids.add(id)
+    },
+    clear() {
+      ids.forEach(clearTimeout)
+      ids.clear()
+    },
+  }
+}
+
 interface Input {
   ready: boolean
   states: Record<string, KiroState>
@@ -33,21 +51,19 @@ export function useAlive({ ready, states, bubbles, quiet, reducedMotion }: Input
   // Blinks: each Kiro has its own timer chain. Not in the happy state, not with reduced motion.
   useEffect(() => {
     if (!ready || reducedMotion) return
-    const timers: number[] = []
+    const timers = timerList()
     const loop = (slug: string) => {
-      timers.push(
-        window.setTimeout(() => {
-          if (live.current.states[slug] !== 'happy') {
-            setBlinking((b) => ({ ...b, [slug]: true }))
-            timers.push(window.setTimeout(() => setBlinking((b) => ({ ...b, [slug]: false })), BLINK_HOLD_MS))
-          }
-          loop(slug)
-        }, nextBlinkMs(Math.random)),
-      )
+      timers.later(nextBlinkMs(Math.random), () => {
+        if (live.current.states[slug] !== 'happy') {
+          setBlinking((b) => ({ ...b, [slug]: true }))
+          timers.later(BLINK_HOLD_MS, () => setBlinking((b) => ({ ...b, [slug]: false })))
+        }
+        loop(slug)
+      })
     }
     for (const k of KIROS) loop(k.slug)
     return () => {
-      timers.forEach(clearTimeout)
+      timers.clear()
       setBlinking({})
     }
   }, [ready, reducedMotion])
@@ -55,32 +71,30 @@ export function useAlive({ ready, states, bubbles, quiet, reducedMotion }: Input
   // Habits: one at a time in the whole world, only an idle Kiro, never during breaking news.
   useEffect(() => {
     if (!ready || reducedMotion) return
-    const timers: number[] = []
+    const timers = timerList()
     const schedule = () => {
-      timers.push(
-        window.setTimeout(() => {
-          const { states: st, quiet: q } = live.current
-          const idle = KIROS.filter((k) => st[k.slug] === 'idle')
-          if (q || idle.length === 0) return schedule()
-          const k = idle[Math.floor(Math.random() * idle.length)]
-          let step = 0
-          const tick = () => {
-            step += 1
-            const cur = live.current
-            if (step * HABIT_STEP_MS >= HABIT_MS || cur.quiet || cur.states[k.slug] !== 'idle') {
-              setHabit(null)
-              return schedule()
-            }
-            setHabit({ slug: k.slug, id: k.persona.habit, t: (step * HABIT_STEP_MS) / HABIT_MS })
-            timers.push(window.setTimeout(tick, HABIT_STEP_MS))
+      timers.later(nextHabitMs(Math.random), () => {
+        const { states: st, quiet: q } = live.current
+        const idle = KIROS.filter((k) => st[k.slug] === 'idle')
+        if (q || idle.length === 0) return schedule()
+        const k = idle[Math.floor(Math.random() * idle.length)]
+        let step = 0
+        const tick = () => {
+          step += 1
+          const cur = live.current
+          if (step * HABIT_STEP_MS >= HABIT_MS || cur.quiet || cur.states[k.slug] !== 'idle') {
+            setHabit(null)
+            return schedule()
           }
-          tick()
-        }, nextHabitMs(Math.random)),
-      )
+          setHabit({ slug: k.slug, id: k.persona.habit, t: (step * HABIT_STEP_MS) / HABIT_MS })
+          timers.later(HABIT_STEP_MS, tick)
+        }
+        tick()
+      })
     }
     schedule()
     return () => {
-      timers.forEach(clearTimeout)
+      timers.clear()
       setHabit(null)
     }
   }, [ready, reducedMotion])
@@ -88,42 +102,40 @@ export function useAlive({ ready, states, bubbles, quiet, reducedMotion }: Input
   // Ambient small talk: runs with reduced motion too, because it is text.
   useEffect(() => {
     if (!ready) return
-    const timers: number[] = []
+    const timers = timerList()
     const lastLine: Record<string, string> = {}
     const schedule = () => {
-      timers.push(
-        window.setTimeout(() => {
-          const pick = pickAmbient(
-            {
-              kiros: KIROS.map((k) => ({ slug: k.slug, smallTalk: k.persona.smallTalk })),
-              ...live.current,
-              current: ambientRef.current,
-              lastLine,
-            },
-            Math.random,
-          )
-          if (!pick) return schedule()
-          lastLine[pick.slug] = pick.line
-          setAmbient(pick)
-          timers.push(
-            window.setTimeout(() => {
-              setAmbient(null)
-              schedule() // the next gap counts from the end of this bubble
-            }, AMBIENT_SHOW_MS),
-          )
-        }, nextAmbientMs(Math.random)),
-      )
+      timers.later(nextAmbientMs(Math.random), () => {
+        const pick = pickAmbient(
+          {
+            kiros: KIROS.map((k) => ({ slug: k.slug, smallTalk: k.persona.smallTalk })),
+            ...live.current,
+            current: ambientRef.current,
+            lastLine,
+          },
+          Math.random,
+        )
+        if (!pick) return schedule()
+        lastLine[pick.slug] = pick.line
+        setAmbient(pick)
+        timers.later(AMBIENT_SHOW_MS, () => {
+          setAmbient(null)
+          schedule() // the next gap counts from the end of this bubble
+        })
+      })
     }
     schedule()
     return () => {
-      timers.forEach(clearTimeout)
+      timers.clear()
       setAmbient(null)
     }
   }, [ready])
 
   // Breaking news removes an ambient bubble at once; an event bubble on the same Kiro replaces it (R15.12, R15.13).
-  // Derived while rendering. The timer above still clears the stored value after 5 s.
-  const shown = ambient && !quiet && !bubbles[ambient.slug] ? ambient : null
+  // The bubble is dropped for good (React's "adjust state while rendering" pattern), so it cannot come back
+  // when the event bubble ends. The 5 s timer above still runs and starts the next gap.
+  const suppressed = ambient !== null && (quiet || !!bubbles[ambient.slug])
+  if (suppressed) setAmbient(null)
 
-  return { blinking, habit, ambient: shown }
+  return { blinking, habit, ambient: suppressed ? null : ambient }
 }
