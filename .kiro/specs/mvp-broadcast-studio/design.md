@@ -159,6 +159,13 @@ One view box of 1200 x 720. Everything in it is pure data with unit tests.
 - No AWS architecture change. The app stays a static Amplify frontend plus the `/api` server; no new AWS service, API or cost. The AWS Health tile and the news trigger still use the public AWS Health Dashboard, which needs no sign-in or AWS account (https://docs.aws.amazon.com/health/latest/ug/aws-health-dashboard-status.html, read 2026-12-29 through the AWS MCP Server).
 - No AWS logo or service icon: tiles stay text (factory gate). No Kiro logo in the town; characters follow `brand.md` decision 2.
 
+## Before and after screenshots (R17)
+Spec change: needs owner approval (issue #33, option (a); the owner approved the work).
+- `app/e2e/capture.spec.ts` is a Playwright spec that only runs when `CAPTURE_DIR` is set. It loops over two viewports and the `SCREENS` list and writes `<viewport>-<screen>.png`. Selectors accept the old and the new town markup, so the same script works on production and on a preview.
+- `.github/workflows/pr-screenshots.yml` (`workflow_dispatch`: `pr`, `url`, `before_url`, `force`) runs the spec against production and the preview, checks sizes, commits the PNGs to the `screenshots` branch and upserts one PR comment.
+- Why the `screenshots` branch and not artifacts: GitHub has no API to upload an image into a comment, and artifacts need a download. The repository is public, so `raw.githubusercontent.com` URLs render in the comment.
+- Trade-offs: the branch grows with every run (old runs of the same PR are replaced, other PRs stay; prune the branch by hand if it gets big). The workflow is started by hand or by the factory because the preview URL comes from Amplify; it does not start on its own.
+
 ## Events
 - `Add CM Slot`: Programming works, Gateway works, Ops idles. 
 - `Gateway Spike`: Gateway alert, Ops moves to Gateway room and works, Programming watches. Master Control stands by on the backup feed.

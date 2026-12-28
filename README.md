@@ -44,6 +44,7 @@ Amplify is connected to this GitHub repository (root directory `app/`):
 - Merging into `main` deploys to `production`.
 - `main` is protected: pull requests only, CI (`npm run check`, guard test, secret scan) must pass, and the owner reviews.
 - Amplify's Git deployments read `migrations/` from the repository root, so `migrations/` mirrors `app/migrations/` (`cd app && npm run migrations:sync`; `npm run check` fails if they differ).
+- Before and after screenshots of a UI change: Actions > pr-screenshots > Run workflow, with the PR number (`pr`) and the preview URL (`url`). It captures production and the preview at 1440x900 and 390x844, puts the PNGs on the `screenshots` branch and writes one comment on the PR. One-time setup: add the repository variable `PRODUCTION_URL` (or pass `before_url`). PRs that change no UI are skipped unless `force` is on. 修正前後の画面キャプチャは、Actions の pr-screenshots に PR番号とプレビューURLを渡して実行します。
 Manual deploy from a laptop still works for preview: `cd app && ./scripts/aws.sh aws amplifygen3 deploy --env preview`.
 
 ## Trademarks

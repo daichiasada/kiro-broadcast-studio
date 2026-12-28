@@ -96,6 +96,11 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [ ] 3i.10 Verification pass (all of R16). Needs 3i.9. Verifier task; changes no code.
     Run `npm run e2e` twice in a row (flake check) and `npm run secrets`. Compare the JS gzip size with the 3i.4 baseline (15 kB or less, R16.29). Check that the dependency lists in `package.json` are unchanged. Check new colours with a contrast checker, use the town with the keyboard only, then with VoiceOver for one program and one drill. Record every result in the review notes.
     Done when: all of the above are recorded and pass, or each failure has a follow-up task.
+- [ ] 3j. Before and after screenshots on UI PRs (R17, issue #33). Spec change: needs owner approval; the owner approved the work in issue #33. It touches `.github/` (gate agents-hooks-CI), which the issue asks for.
+  - [x] 3j.1 `app/e2e/capture.spec.ts`: two viewports, three screens, skipped without `CAPTURE_DIR` (R17.1 to R17.4).
+  - [x] 3j.2 `.github/workflows/pr-screenshots.yml`: capture before and after, size check, `screenshots` branch, one marker comment (R17.1, R17.5 to R17.8). Checked by YAML parse, `bash -n` and a dry run with a stub `gh`.
+  - [ ] 3j.3 Run it once on a real PR preview and record the result in the review notes. Needs the repository variable `PRODUCTION_URL` and a deployed preview.
+    Done when: the comment shows both pictures for all six pairs, and a rerun updates the same comment.
 - [x] 5. Resilience and polish (R7)
   - [x] 5.1 Wake-up/loading state and error handling.
   - [x] 5.2 Accessibility: keyboard focus on Kiros, reduced motion.
