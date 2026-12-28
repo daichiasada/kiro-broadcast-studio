@@ -35,7 +35,7 @@ export const KIROS: KiroDef[] = [
   },
   {
     slug: 'gateway', name: 'Gateway Kiro', role: 'Feed and API router', layer: 'Integration',
-    homeRoom: 'gateway', homeX: 450, color: '#6ec6ff',
+    homeRoom: 'gateway', homeX: 620, color: '#6ec6ff',
     blurb: 'Routes feeds and API traffic between systems. Works at the integration layer, where services talk to each other.',
   },
   {

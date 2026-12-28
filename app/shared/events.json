@@ -1,0 +1,31 @@
+{
+  "add_cm_slot": {
+    "label": "Add CM Slot",
+    "description": "A sales team books a new commercial slot in tonight's schedule.",
+    "steps": [
+      { "slug": "producer", "state": "work" },
+      { "slug": "gateway", "state": "work" },
+      { "slug": "ops", "state": "idle" }
+    ],
+    "fallback": [
+      { "kiro_slug": "producer", "message": "New CM slot booked! Rebuilding tonight's schedule." },
+      { "kiro_slug": "gateway", "message": "Sending the updated schedule to the playout systems." },
+      { "kiro_slug": "ops", "message": "Load looks normal. I'm keeping watch." }
+    ]
+  },
+  "gateway_spike": {
+    "label": "Gateway Spike",
+    "description": "Traffic through the integration gateway suddenly jumps well above normal.",
+    "steps": [
+      { "slug": "gateway", "state": "alert" },
+      { "slug": "ops", "state": "move", "room": "gateway" },
+      { "slug": "producer", "state": "idle" }
+    ],
+    "arrive": [{ "slug": "ops", "state": "work" }],
+    "fallback": [
+      { "kiro_slug": "gateway", "message": "Traffic is spiking! Requests are piling up." },
+      { "kiro_slug": "ops", "message": "On my way. Scaling out capacity now." },
+      { "kiro_slug": "producer", "message": "Schedule changes can wait a moment." }
+    ]
+  }
+}

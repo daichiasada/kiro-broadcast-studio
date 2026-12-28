@@ -3,7 +3,7 @@ import type { StationState } from '../state/kiroMachine'
 import { KiroCharacter } from './KiroCharacter'
 
 const W = 900
-const FLOOR_H = 170
+const FLOOR_H = 220
 const TOP = 30
 
 interface Props {
@@ -40,8 +40,8 @@ export function Station({ station, selected, bubbles, onSelect }: Props) {
         const rt = station[k.slug]
         const room = roomById(rt.room)
         const away = rt.room !== k.homeRoom
-        const x = away ? 120 + offsetIn(k.slug) * 110 : k.homeX
-        const y = TOP + room.floor * FLOOR_H + 140
+        const x = away ? 330 + offsetIn(k.slug) * 110 : k.homeX
+        const y = TOP + room.floor * FLOOR_H + 200
         const bubble = bubbles[k.slug]
         return (
           <g key={k.slug} className="kiro-pos" style={{ transform: `translate(${x}px, ${y}px)` }}>
@@ -54,8 +54,10 @@ export function Station({ station, selected, bubbles, onSelect }: Props) {
             />
             <text x="0" y="18" textAnchor="middle" fontSize="12" fill="#374151">{k.name}</text>
             {bubble && (
-              <foreignObject x="-110" y="-175" width="220" height="70">
-                <div className="bubble" role="status">{bubble}</div>
+              <foreignObject x="-100" y="-155" width="200" height="55">
+                <div className="bubble-wrap">
+                  <div className="bubble" role="status">{bubble}</div>
+                </div>
               </foreignObject>
             )}
           </g>

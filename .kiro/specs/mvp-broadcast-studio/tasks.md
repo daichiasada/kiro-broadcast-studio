@@ -17,10 +17,10 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [x] 3.3 Click-to-info panel.
   - [x] 3.4 Seed Kiros per guest and load state from DB.
 - [ ] 4. Events and Bedrock (R4)
-  - [ ] 4.1 Event panel with `Add CM Slot`, `Gateway Spike`.
-  - [ ] 4.2 Node API `/api/react` with JWT forwarding.
-  - [ ] 4.3 Connect Bedrock integration (Nova), schema-validated output, fallback table.
-  - [ ] 4.4 Speech bubbles, persist logs and state.
+  - [x] 4.1 Event panel with `Add CM Slot`, `Gateway Spike`.
+  - [x] 4.2 Node API `/api/react` with JWT forwarding.
+  - [ ] 4.3 Connect Bedrock integration (Nova), schema-validated output, fallback table. (code written and unit-tested; live Bedrock call untested, needs AWS credentials and deploy)
+  - [x] 4.4 Speech bubbles, persist logs and state.
 - [ ] 5. Resilience and polish (R7)
   - [ ] 5.1 Wake-up/loading state and error handling.
   - [ ] 5.2 Accessibility: keyboard focus on Kiros, reduced motion.

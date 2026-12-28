@@ -11,3 +11,10 @@ export function backend() {
   }
   return client
 }
+
+/** Query builders only run when awaited. Use this for fire-and-forget writes. */
+export function fire(query: PromiseLike<{ error?: { message?: string } | null }>) {
+  void query.then((r) => {
+    if (r.error) console.warn('Background write failed:', r.error.message)
+  })
+}

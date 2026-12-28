@@ -1,0 +1,96 @@
+import { Hono } from 'hono'
+import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime'
+import { createClient } from '@aws-amplifygen3/backend-client-js'
+import events from '../shared/events.json' with { type: 'json' }
+
+const KIRO_ROLES = {
+  producer: 'Producer Kiro (Business layer: schedules and CM slots)',
+  gateway: 'Gateway Kiro (Integration layer: routes feeds and API traffic)',
+  ops: 'Ops Kiro (Infrastructure & Ops layer: monitoring, scaling, alerts)',
+}
+
+/** Builds the prompt from fixed catalog text only. No user free text reaches the model. */
+export function buildPrompt(type) {
+  const ev = events[type]
+  const slugs = ev.fallback.map((f) => f.kiro_slug)
+  return {
+    system:
+      'You write short speech bubbles for cute characters called Kiros who run a virtual broadcast station. ' +
+      'Reply in English only. Each message is at most 25 words, friendly, and explains the impact of the event ' +
+      'or the Kiro\'s response for its own IT layer. Output only JSON, no prose.',
+    user:
+      `Event: ${ev.label}. ${ev.description}\nCharacters:\n` +
+      slugs.map((s) => `- ${s}: ${KIRO_ROLES[s]}`).join('\n') +
+      `\nReturn JSON: {"lines":[{"kiro_slug":"<slug>","message":"<text>"}]} with exactly one line per character.`,
+  }
+}
+
+/** Parses and validates model output. Returns null when it is unusable. */
+export function parseLines(type, text) {
+  const allowed = new Set(events[type].fallback.map((f) => f.kiro_slug))
+  try {
+    const json = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
+    const lines = json.lines
+    if (!Array.isArray(lines)) return null
+    const out = []
+    for (const l of lines) {
+      if (!allowed.has(l?.kiro_slug) || typeof l.message !== 'string') return null
+      const message = l.message.trim().slice(0, 200)
+      if (!message) return null
+      out.push({ kiro_slug: l.kiro_slug, message })
+    }
+    return out.length === allowed.size ? out : null
+  } catch {
+    return null
+  }
+}
+
+async function callBedrock(type) {
+  const client = new BedrockRuntimeClient({ region: process.env.BEDROCK_REGION })
+  const { system, user } = buildPrompt(type)
+  const res = await client.send(
+    new ConverseCommand({
+      modelId: process.env.BEDROCK_MODEL_ID,
+      system: [{ text: system }],
+      messages: [{ role: 'user', content: [{ text: user }] }],
+      inferenceConfig: { maxTokens: 400, temperature: 0.7 },
+    }),
+    { abortSignal: AbortSignal.timeout(7000) },
+  )
+  return res.output?.message?.content?.[0]?.text ?? ''
+}
+
+export function createApp({ verifyUser, generate = callBedrock } = {}) {
+  const app = new Hono()
+
+  app.post('/api/react', async (c) => {
+    const jwt = c.req.header('authorization')?.replace(/^Bearer\s+/i, '')
+    if (!jwt) return c.json({ error: 'Sign in first.' }, 401)
+    if (!(await (verifyUser ?? defaultVerify)(jwt))) return c.json({ error: 'Invalid session.' }, 401)
+
+    const body = await c.req.json().catch(() => null)
+    const type = body?.type
+    if (typeof type !== 'string' || !Object.hasOwn(events, type)) return c.json({ error: 'Unknown event.' }, 400)
+
+    try {
+      const lines = parseLines(type, await generate(type))
+      if (!lines) throw new Error('Unusable model output')
+      return c.json({ lines, source: 'bedrock' })
+    } catch (e) {
+      // Log the provider error body, not only the message: "Forbidden" alone is not enough to debug.
+      console.error('bedrock failed', e?.name, e?.$metadata?.httpStatusCode, e?.message)
+      return c.json({ error: 'AI unavailable.' }, 502)
+    }
+  })
+
+  return app
+}
+
+/** A request counts as signed in if the Data API accepts the token as that user. */
+async function defaultVerify(jwt) {
+  const db = createClient(process.env.AMPLIFY_BACKEND_URL, process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY, {
+    webTokenProvider: () => jwt,
+  })
+  const { error } = await db.from('kiros').select('id').limit(1)
+  return !error
+}

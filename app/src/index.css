@@ -9,6 +9,7 @@
 .kiro-work .kiro-body { animation: wiggle 0.8s ease-in-out infinite; }
 .kiro-alert .kiro-body { animation: shake 0.3s linear infinite; }
 .kiro-gear { transform-box: fill-box; transform-origin: center; animation: spin 2s linear infinite; }
+.bubble-wrap { display: flex; align-items: flex-end; justify-content: center; height: 100%; }
 .bubble {
   background: #fff; border: 2px solid #6d28d9; border-radius: 12px; padding: 4px 8px;
   font-size: 12px; line-height: 1.25; color: #1f2937; text-align: center;

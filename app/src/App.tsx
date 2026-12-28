@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { InfoPanel } from './components/InfoPanel'
+import { EventPanel } from './components/EventPanel'
 import { Station } from './components/Station'
+import { useEvents } from './useEvents'
 import { useStation } from './useStation'
 
 export default function App() {
-  const { station, status, error, retry } = useStation()
+  const { station, status, error, retry, setKiro } = useStation()
+  const { bubbles, log, busy, run } = useEvents(setKiro)
   const [selected, setSelected] = useState<string | null>(null)
 
   return (
@@ -23,9 +26,10 @@ export default function App() {
       )}
 
       <div className="grid w-full gap-4 md:grid-cols-[1fr_260px]">
-        <Station station={station} selected={selected} bubbles={{}} onSelect={setSelected} />
+        <Station station={station} selected={selected} bubbles={bubbles} onSelect={setSelected} />
         <InfoPanel slug={selected} onClose={() => setSelected(null)} />
       </div>
+      <EventPanel busy={busy} disabled={status !== 'ready'} log={log} onRun={run} />
     </main>
   )
 }

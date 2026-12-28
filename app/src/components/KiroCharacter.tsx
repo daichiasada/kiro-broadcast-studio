@@ -49,10 +49,10 @@ export function KiroCharacter({ name, color, state, selected, onClick }: Props) 
         <ellipse cx="22" cy="-42" rx="5" ry="3" fill="#ff8fb1" opacity="0.7" />
       </g>
       {state === 'alert' && (
-        <text x="0" y="-98" textAnchor="middle" fontSize="26" fontWeight="700" fill="#e11d48">!</text>
+        <text x="34" y="-78" textAnchor="middle" fontSize="26" fontWeight="700" fill="#e11d48">!</text>
       )}
       {state === 'work' && (
-        <text x="0" y="-98" textAnchor="middle" fontSize="20" className="kiro-gear">⚙</text>
+        <text x="36" y="-80" textAnchor="middle" fontSize="20" className="kiro-gear">⚙</text>
       )}
     </g>
   )

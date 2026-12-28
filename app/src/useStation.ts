@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useState } from 'react'
-import { backend } from './backend'
-import { KIROS, type RoomId } from './catalog'
+import { backend, fire } from './backend'
+import { KIROS, kiroBySlug, type RoomId } from './catalog'
 import { ensureGuest } from './guest'
 import { initialStation, isKiroState, stationReducer, type KiroRuntime } from './state/kiroMachine'
 
@@ -39,7 +39,13 @@ async function doLoad(): Promise<Record<string, KiroRuntime> | null> {
   }
   const loaded: Record<string, KiroRuntime> = {}
   for (const r of data as { slug: string; room: RoomId; state: string }[]) {
-    if (isKiroState(r.state)) loaded[r.slug] = { room: r.room, state: r.state }
+    const home = kiroBySlug(r.slug)?.homeRoom
+    if (!home || !isKiroState(r.state)) continue
+    // An event is a short scene. If the page was closed mid-scene, send the Kiro back to its desk.
+    loaded[r.slug] = { room: home, state: 'idle' }
+    if (r.room !== home || r.state !== 'idle') {
+      fire(backend().from('kiros').update({ room: home, state: 'idle' }).eq('slug', r.slug))
+    }
   }
   return loaded
 }
@@ -71,10 +77,12 @@ export function useStation() {
   /** Updates a Kiro locally right away and saves it in the background. */
   const setKiro = useCallback((slug: string, patch: Partial<KiroRuntime>) => {
     dispatch({ type: 'set', slug, patch })
-    void backend()
-      .from('kiros')
-      .update({ ...patch, updated_at: new Date().toISOString() })
-      .eq('slug', slug)
+    fire(
+      backend()
+        .from('kiros')
+        .update({ ...patch, updated_at: new Date().toISOString() })
+        .eq('slug', slug),
+    )
   }, [])
 
   return { station, status, error, retry: boot, setKiro }
