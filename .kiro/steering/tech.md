@@ -1,0 +1,25 @@
+# Tech stack and constraints
+
+Verified against official docs and Builder Center articles (Dec 2026). Re-check before relying on details.
+
+- Platform: AWS Amplify Gen 3 (GA 2026-11-30). CLI is `aws amplifygen3` (ships in AWS CLI v2). Not the Gen 2 `ampx` / CDK / `defineAuth` model.
+- Config: single `amplify.jsonc` (build commands, `backend.auth`, environments `preview` / `production`).
+- Region: ap-northeast-1 is supported.
+- DB: PostgreSQL 17, plain SQL files in `migrations/`. Access control is Postgres RLS in the same SQL. Tables need `grant` to `authenticated` / `anon`.
+- Data API: PostgREST-compatible, via `@aws-amplifygen3/backend-client-js`.
+- Auth: managed Better Auth. No documented anonymous mode. Guest mode = silent auto sign-up (see design.md).
+- Local dev: `aws amplifygen3 local init --type fullstack`, then `aws amplifygen3 local run` (Docker, Mailpit, console on :54323).
+- AI: Amazon Bedrock via Amplify "integration" (injects `BEDROCK_MODEL_ID`, `BEDROCK_REGION`, scoped IAM). Use Amazon Nova (e.g. Nova Lite). Anthropic models need a Marketplace subscription the app role lacks. Server-side only.
+- Server code: small Node.js API (e.g. Hono) under `/api/*` via `@aws-amplifygen3/adapter-nodejs`. No standalone functions or cron in Gen 3.
+- Frontend: React (Vite) + Tailwind, SVG for the station and Kiros.
+- Free plan: 2 environments (preview, production). Backend sleeps after 5 min idle (wakes in seconds). Backend unused for 7 days is paused until `aws amplifygen3 backend resume`.
+- DB rollbacks do not exist: migrations only go forward. Keep them backward compatible.
+- Secrets: env vars only. Never in code, logs or the repo. `.secrets/` is gitignored.
+
+## Contest submission checklist (Amplify Your Ideas)
+- Proof the Amplify skill was installed via AWS Agent Toolkit and used: `aws agent-toolkit add-skill --skill-name aws-amplify` (keep a screenshot/log).
+- Web app deployed on Amplify (free tier), public URL live during judging.
+- Public GitHub repo with README.
+- Demo video under 3 minutes.
+- Article 500+ words: overview, why it matters, "aha" moment, helpful tip/resource, lessons learned, running cost.
+- Builder Center profile, age 18+. Check the official Rules page for the full list.

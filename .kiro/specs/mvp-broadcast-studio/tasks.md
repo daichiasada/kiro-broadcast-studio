@@ -1,0 +1,37 @@
+# Tasks: MVP
+
+Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video and article.
+
+- [ ] 1. Setup
+  - [ ] 1.1 Install/upgrade AWS CLI v2, confirm `aws amplifygen3 --help` works. Configure credentials.
+  - [ ] 1.2 Run `aws agent-toolkit add-skill --skill-name aws-amplify`. Save proof for submission.
+  - [ ] 1.3 `npm create vite@latest app -- --template react-ts`, add Tailwind, Vitest.
+  - [ ] 1.4 `aws amplifygen3 local init --type fullstack`. Set region ap-northeast-1. Commit.
+- [ ] 2. Database and auth (R5, R6)
+  - [ ] 2.1 Migration: `kiros`, `events`, `kiro_logs` with RLS and grants.
+  - [ ] 2.2 Guest bootstrap module (`src/guest.ts`) per design.md.
+  - [ ] 2.3 RLS test script: own=1, other=0, anon=0.
+- [ ] 3. Station UI (R1, R2, R3)
+  - [ ] 3.1 SVG cross-section with 3 rooms and layer labels.
+  - [ ] 3.2 KiroCharacter component and state machine (idle/move/work/alert).
+  - [ ] 3.3 Click-to-info panel.
+  - [ ] 3.4 Seed Kiros per guest and load state from DB.
+- [ ] 4. Events and Bedrock (R4)
+  - [ ] 4.1 Event panel with `Add CM Slot`, `Gateway Spike`.
+  - [ ] 4.2 Node API `/api/react` with JWT forwarding.
+  - [ ] 4.3 Connect Bedrock integration (Nova), schema-validated output, fallback table.
+  - [ ] 4.4 Speech bubbles, persist logs and state.
+- [ ] 5. Resilience and polish (R7)
+  - [ ] 5.1 Wake-up/loading state and error handling.
+  - [ ] 5.2 Accessibility: keyboard focus on Kiros, reduced motion.
+  - [ ] 5.3 English copy review.
+- [ ] 6. Deploy
+  - [ ] 6.1 `aws amplifygen3 create` and `deploy` to preview, verify Bedrock path (a green deploy does not prove the AI call works; check logs).
+  - [ ] 6.2 Promote to production in ap-northeast-1. Test as a fresh guest in a private window.
+  - [ ] 6.3 Estimate running cost for the article.
+- [ ] 7. Submission
+  - [ ] 7.1 README (setup, architecture, guest mode, sleep note). Public GitHub repo.
+  - [ ] 7.2 Demo video under 3 min, English.
+  - [ ] 7.3 Article 500+ words with all required sections.
+  - [ ] 7.4 Final check of Rules page, then submit before the deadline.
+  - [ ] 7.5 Day before judging: open app, `aws amplifygen3 backend resume` if needed.
