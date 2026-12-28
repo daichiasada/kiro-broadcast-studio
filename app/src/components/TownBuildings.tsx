@@ -1,7 +1,6 @@
 import { BUILDINGS, ROOMS } from '../catalog'
-import { ANTENNAS, BUILDING_BOX, FLOOR_BOX, HOUSE_BOX, MAP_FONT, RESIDENTIAL_BOX, STREETS, TOWER, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
+import { ANTENNAS, BUILDING_BOX, FLOOR_BOX, HOUSE_BOX, MAP_FONT, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
-import { signalLabel, type Signal } from '../town/signal'
 
 /** The words on the signboard of the Broadcast Station (R16.1, Q1). Plain text only. */
 export const STATION_SIGN = 'Kiro World Station'
@@ -51,19 +50,6 @@ export function TownGround() {
           <circle cx={l.x} cy={l.y - 33} r="5" fill={PALETTE.tvGlow.show} stroke={PALETTE.outline} strokeWidth="1" />
         </g>
       ))}
-    </g>
-  )
-}
-
-/** The radio tower on the station roof. The signal shows in its label and `data-signal` (rings come in 3i.5). */
-export function TownTower({ signal }: { signal: Signal }) {
-  const { x, baseY, topY } = TOWER
-  return (
-    <g data-tower data-signal={signal} role="img" aria-label={signalLabel(signal)}>
-      <polygon points={`${x - 14},${baseY} ${x + 14},${baseY} ${x},${topY}`} fill={PALETTE.roof} stroke={PALETTE.outline} strokeWidth="2" />
-      <line x1={x - 8} y1={baseY - 70} x2={x + 8} y2={baseY - 70} stroke={PALETTE.outline} strokeWidth="2" />
-      <line x1={x - 5} y1={baseY - 140} x2={x + 5} y2={baseY - 140} stroke={PALETTE.outline} strokeWidth="2" />
-      <circle cx={x} cy={topY} r="7" fill={PALETTE.signal[signal]} stroke={PALETTE.outline} strokeWidth="2" />
     </g>
   )
 }
