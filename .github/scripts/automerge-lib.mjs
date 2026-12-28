@@ -99,10 +99,11 @@ export function dailyLimit(env = {}) {
  * Decide whether a PR may be merged without the owner.
  * pr: { number, draft, body, fromFork }, files: string[], labels: string[],
  * checkRuns: [{ name, conclusion }], e2eOk: boolean, mergedToday: number,
- * recentCiRuns: string[] (latest first), limit: number
+ * recentCiRuns: string[] (latest first), limit: number,
+ * loopHeld: boolean (the PR closes a factory-loop issue: agents never merge those)
  * Returns { merge, code, reason } where reason is English / Japanese.
  */
-export function decide({ pr = {}, files, labels = [], checkRuns = [], e2eOk = false, mergedToday = 0, recentCiRuns = [], limit = DEFAULT_DAILY_LIMIT } = {}) {
+export function decide({ pr = {}, files, labels = [], checkRuns = [], e2eOk = false, mergedToday = 0, recentCiRuns = [], limit = DEFAULT_DAILY_LIMIT, loopHeld = false } = {}) {
   const no = (code, en, ja) => ({ merge: false, code, reason: `${en} / ${ja}` });
   const lower = labels.map((l) => String(l).toLowerCase());
 
@@ -116,6 +117,7 @@ export function decide({ pr = {}, files, labels = [], checkRuns = [], e2eOk = fa
   }
   const gl = gateLabels(labels);
   if (gl.length > 0) return no('gate-label', `Owner gate label: ${gl.join(', ')}.`, `オーナーゲートのラベル: ${gl.join(', ')}。`);
+  if (loopHeld) return no('loop-held', 'Factory loop PR: the owner merges.', 'ファクトリーループのPRはオーナーがマージします。');
   const check = checkRuns.find((c) => c.name === 'check');
   if (!check || check.conclusion !== 'success') {
     return no('check', `CI check is not green (${check?.conclusion ?? 'missing'}).`, `CIのcheckが成功していません (${check?.conclusion ?? '未実行'})。`);

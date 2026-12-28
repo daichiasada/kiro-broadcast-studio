@@ -140,3 +140,13 @@ test('JST helpers', () => {
   assert.equal(jstDate(new Date('2026-01-01T15:00:00Z')), '2026-01-02');
   assert.equal(new Date(jstDayStartMs('2026-01-02')).toISOString(), '2026-01-01T15:00:00.000Z');
 });
+
+test('loopHeld holds a factory-loop PR even when every other condition passes', () => {
+  const held = decide({ ...base(), loopHeld: true });
+  assert.equal(held.merge, false);
+  assert.equal(held.code, 'loop-held');
+  assert.match(held.reason, /owner merges/);
+  assert.match(held.reason, /オーナー/);
+  assert.equal(decide({ ...base(), loopHeld: false }).merge, true);
+  assert.equal(decide(base()).merge, true);
+});

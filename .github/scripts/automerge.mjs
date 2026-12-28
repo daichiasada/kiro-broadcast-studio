@@ -41,6 +41,22 @@ function e2eOk(sha) {
   return latest?.state === 'success';
 }
 
+// A PR that closes an issue labelled factory-loop is held for the owner. Fails closed: a failed lookup holds the PR.
+function isLoopHeld(pr) {
+  try {
+    if (pr.labels.some((l) => l.name === 'factory-loop')) return true;
+    const numbers = [...String(pr.body ?? '').matchAll(/\b(?:closes|fixes|resolves)\s+#(\d+)/gi)].map((m) => m[1]);
+    for (const n of new Set(numbers)) {
+      const issue = api(`repos/${R}/issues/${n}`);
+      if ((issue.labels ?? []).some((l) => (typeof l === 'string' ? l : l.name) === 'factory-loop')) return true;
+    }
+    return false;
+  } catch (err) {
+    console.error(`loop-held lookup failed, holding the PR: ${String(err.message).split('\n')[0]}`);
+    return true;
+  }
+}
+
 function dispatchCi() {
   try {
     gh(['workflow', 'run', 'ci.yml', '--repo', R, '--ref', 'main']);
@@ -93,6 +109,7 @@ function main() {
       mergedToday,
       recentCiRuns,
       limit,
+      loopHeld: isLoopHeld(pr),
     });
     console.log(`#${pr.number} ${verdict.merge ? 'MERGE' : 'skip'}: ${verdict.reason}`);
 

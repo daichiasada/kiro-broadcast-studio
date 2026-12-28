@@ -1,0 +1,40 @@
+name: factory-loop
+# Factory loop for issue #6 ("Kiro is alive"). One task per run: opens one factory issue with the label kiro,
+# which starts a Kiro cloud session. Off until the repository variable FACTORY_LOOP_ENABLED is 'true'.
+# Safety: runs scripts from the default branch only, never checks out PR code, never merges, never deploys.
+# A run that starts nothing costs nothing. Loop PRs are held for the owner by automerge (code loop-held).
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the decision; create no issue, label or comment
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  actions: read
+  checks: read
+concurrency:
+  group: factory-loop
+  cancel-in-progress: false
+jobs:
+  factory-loop:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      FACTORY_LOOP_ENABLED: ${{ vars.FACTORY_LOOP_ENABLED }}
+      FACTORY_LOOP_DAILY_LIMIT: ${{ vars.FACTORY_LOOP_DAILY_LIMIT }}
+      FACTORY_LOOP_MAX_OPEN_PRS: ${{ vars.FACTORY_LOOP_MAX_OPEN_PRS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: node .github/scripts/factory-loop.mjs
