@@ -18,7 +18,7 @@ function watch(page: Page) {
 test('guest signs in without a password and the station starts', async ({ page }) => {
   const problems = watch(page)
   await page.goto('/')
-  await expect(page.getByRole('img', { name: /Four buildings/ })).toBeVisible()
+  await expect(page.getByRole('img', { name: /^Kiro Town/ })).toBeVisible()
   await expect(page.getByRole('alert').filter({ hasText: 'Could not reach' })).toHaveCount(0)
   // The production company delivers the first program on its own, then the station puts it on air.
   await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ })).toBeVisible({ timeout: 45_000 })
@@ -26,7 +26,7 @@ test('guest signs in without a password and the station starts', async ({ page }
   // Reload: same guest, no error.
   const guest = await page.evaluate(() => localStorage.getItem('kbs.guest'))
   await page.reload()
-  await expect(page.getByRole('img', { name: /Four buildings/ })).toBeVisible()
+  await expect(page.getByRole('img', { name: /^Kiro Town/ })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('kbs.guest'))).toBe(guest)
   expect(problems).toEqual([])
 })

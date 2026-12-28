@@ -1,0 +1,142 @@
+import { BUILDINGS, ROOMS } from '../catalog'
+import { ANTENNAS, BUILDING_BOX, FLOOR_BOX, HOUSE_BOX, MAP_FONT, RESIDENTIAL_BOX, STREETS, TOWER, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
+import { PALETTE } from '../town/palette'
+import { signalLabel, type Signal } from '../town/signal'
+
+/** The words on the signboard of the Broadcast Station (R16.1, Q1). Plain text only. */
+export const STATION_SIGN = 'Kiro World Station'
+
+const BUILDING_LABEL: Record<TownBuildingId, string> = {
+  agency: 'Ad Agency',
+  production: 'Production Company',
+  station: 'Broadcast Station',
+}
+const ROOF_H = 30
+const FLOORS: FloorId[] = ['programming', 'gateway', 'infra']
+const HOUSES: HouseId[] = ['home1', 'home2', 'home3']
+const TV_TEXT = { show: 'SHOW', cm: 'CM', standby: 'STANDBY', news: 'NEWS' } as const
+export type TvState = keyof typeof TV_TEXT
+
+/** Streets, ground, trees, lamp posts and the park. All decorative. */
+export function TownGround() {
+  const trees = [
+    { x: 880, y: 330 }, { x: 960, y: 395 }, { x: 1040, y: 320 }, { x: 1150, y: 390 }, { x: 1120, y: 290 },
+    { x: 810, y: 260 }, { x: 810, y: 460 }, { x: 310, y: 250 },
+  ]
+  const lamps = [{ x: 330, y: 655 }, { x: 560, y: 655 }, { x: 790, y: 655 }, { x: 1010, y: 655 }, { x: 100, y: 655 }]
+  return (
+    <g aria-hidden="true">
+      <rect x="0" y="180" width="1200" height="540" fill={PALETTE.ground} />
+      <rect x="850" y="250" width="330" height="190" rx="14" fill={PALETTE.tree} fillOpacity="0.35" />
+      <rect x="990" y="395" width="70" height="14" rx="3" fill={PALETTE.bench} />
+      {STREETS.map((s) => (
+        <g key={s.id} data-street={s.id}>
+          <rect x={s.box.x} y={s.box.y} width={s.box.w} height={s.box.h} fill={PALETTE.street} />
+          {s.box.w > s.box.h ? (
+            <line x1={s.box.x} y1={s.box.y + s.box.h / 2} x2={s.box.x + s.box.w} y2={s.box.y + s.box.h / 2} stroke={PALETTE.streetMark} strokeWidth="3" strokeDasharray="24 20" />
+          ) : (
+            <line x1={s.box.x + s.box.w / 2} y1={s.box.y} x2={s.box.x + s.box.w / 2} y2={s.box.y + s.box.h} stroke={PALETTE.streetMark} strokeWidth="3" strokeDasharray="24 20" />
+          )}
+        </g>
+      ))}
+      {trees.map((t, i) => (
+        <g key={i}>
+          <rect x={t.x - 3} y={t.y} width="6" height="18" fill={PALETTE.trunk} />
+          <circle cx={t.x} cy={t.y - 4} r="16" fill={PALETTE.tree} stroke={PALETTE.outline} strokeWidth="1" />
+        </g>
+      ))}
+      {lamps.map((l, i) => (
+        <g key={i}>
+          <line x1={l.x} y1={l.y} x2={l.x} y2={l.y - 30} stroke={PALETTE.outline} strokeWidth="3" />
+          <circle cx={l.x} cy={l.y - 33} r="5" fill={PALETTE.tvGlow.show} stroke={PALETTE.outline} strokeWidth="1" />
+        </g>
+      ))}
+    </g>
+  )
+}
+
+/** The radio tower on the station roof. The signal shows in its label and `data-signal` (rings come in 3i.5). */
+export function TownTower({ signal }: { signal: Signal }) {
+  const { x, baseY, topY } = TOWER
+  return (
+    <g data-tower data-signal={signal} role="img" aria-label={signalLabel(signal)}>
+      <polygon points={`${x - 14},${baseY} ${x + 14},${baseY} ${x},${topY}`} fill={PALETTE.roof} stroke={PALETTE.outline} strokeWidth="2" />
+      <line x1={x - 8} y1={baseY - 70} x2={x + 8} y2={baseY - 70} stroke={PALETTE.outline} strokeWidth="2" />
+      <line x1={x - 5} y1={baseY - 140} x2={x + 5} y2={baseY - 140} stroke={PALETTE.outline} strokeWidth="2" />
+      <circle cx={x} cy={topY} r="7" fill={PALETTE.signal[signal]} stroke={PALETTE.outline} strokeWidth="2" />
+    </g>
+  )
+}
+
+interface BuildingProps {
+  id: TownBuildingId
+  selected: string | null
+  onSelect: (id: string) => void
+}
+
+/** A building facade as one button. Kiros, shelves and bubbles are drawn on top of it, not inside it. */
+export function TownBuilding({ id, selected, onSelect }: BuildingProps) {
+  const b = BUILDING_BOX[id]
+  const name = BUILDINGS.find((x) => x.id === id)?.name ?? BUILDING_LABEL[id]
+  const pick = () => onSelect(`bld:${id}`)
+  const isSel = selected === `bld:${id}`
+  const fill = PALETTE.building[id]
+  return (
+    <g
+      data-building={id}
+      role="button"
+      tabIndex={0}
+      aria-label={`${BUILDING_LABEL[id]} building`}
+      className="town-building"
+      onClick={pick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          pick()
+        }
+      }}
+    >
+      <rect className="town-building-outline" x={b.x} y={b.y} width={b.w} height={b.h} rx="10" fill={fill} stroke={isSel ? PALETTE.focus : PALETTE.outline} strokeWidth={isSel ? 5 : 3} />
+      {id === 'station' ? (
+        <>
+          <rect x={b.x} y={b.y} width={b.w} height={ROOF_H} rx="10" fill={PALETTE.roof} stroke={PALETTE.outline} strokeWidth="2" />
+          <text data-station-sign x={b.x + b.w / 2} y={b.y + 22} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{STATION_SIGN}</text>
+          {FLOORS.map((f) => {
+            const r = FLOOR_BOX[f]
+            const room = ROOMS.find((x) => x.id === f)
+            return <rect key={f} x={r.x + 8} y={r.y + 6} width={r.w - 16} height={r.h - 12} rx="6" fill={room?.color} stroke={PALETTE.outline} strokeWidth="1" />
+          })}
+        </>
+      ) : (
+        <>
+          <text x={b.x + b.w / 2} y={b.y + 26} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{name}</text>
+          <rect x={b.x + 30} y={b.y + 40} width={b.w - 60} height={b.h - 56} rx="6" fill={PALETTE.window} stroke={PALETTE.outline} strokeWidth="1" aria-hidden="true" />
+        </>
+      )}
+    </g>
+  )
+}
+
+/** The three viewer houses: window, TV with its state in words, roof antenna. Kiros are drawn on top. */
+export function TownHouses({ tv }: { tv: TvState }) {
+  return (
+    <>
+      <rect x={RESIDENTIAL_BOX.x} y={RESIDENTIAL_BOX.y} width={RESIDENTIAL_BOX.w} height={RESIDENTIAL_BOX.h} rx="10" fill={PALETTE.sidewalk} fillOpacity="0.5" aria-hidden="true" />
+      {HOUSES.map((id) => {
+        const h = HOUSE_BOX[id]
+        const tip = ANTENNAS[id]
+        return (
+          <g key={id} data-house={id} aria-hidden="true">
+            <line data-antenna={id} x1={h.x + h.w / 2} y1={h.y + 20} x2={tip.x} y2={tip.y} stroke={PALETTE.outline} strokeWidth="3" />
+            <line x1={tip.x - 10} y1={tip.y + 4} x2={tip.x + 10} y2={tip.y + 4} stroke={PALETTE.outline} strokeWidth="3" />
+            <polygon points={`${h.x},${h.y + 34} ${h.x + h.w / 2},${h.y + 6} ${h.x + h.w},${h.y + 34}`} fill={PALETTE.roof} stroke={PALETTE.outline} strokeWidth="2" />
+            <rect x={h.x} y={h.y + 34} width={h.w} height={h.h - 34} fill={PALETTE.house} stroke={PALETTE.outline} strokeWidth="2" />
+            <rect x={h.x + 8} y={h.y + 40} width={h.w - 16} height="80" rx="4" fill={PALETTE.window} stroke={PALETTE.outline} strokeWidth="1" />
+            <rect x={h.x + 12} y={h.y + 122} width={h.w - 24} height="24" rx="4" fill={PALETTE.tvGlow[tv]} stroke={PALETTE.outline} strokeWidth="1" />
+            <text x={h.x + h.w / 2} y={h.y + 139} textAnchor="middle" fontSize="14" fontWeight="700" fill={PALETTE.text}>{TV_TEXT[tv]}</text>
+          </g>
+        )
+      })}
+    </>
+  )
+}

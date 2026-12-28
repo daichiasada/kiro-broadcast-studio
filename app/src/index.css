@@ -23,6 +23,7 @@
 @media (prefers-reduced-motion: reduce) {
   .kiro-body, .kiro-gear { animation: none !important; }
   .kiro-pos { transition: none; }
+  .town-travel { transition: none !important; }
 }
 
 .cm-progress { width: 0; animation-name: cmfill; animation-timing-function: linear; animation-fill-mode: forwards; }
@@ -39,3 +40,6 @@
 .svc-tile { cursor: pointer; outline: none; }
 .svc-tile:focus-visible rect { stroke: #7c3aed; stroke-width: 4; }
 .svc-tile:hover rect { filter: drop-shadow(0 1px 3px #0003); }
+
+.town-building { cursor: pointer; outline: none; }
+.town-building:focus-visible .town-building-outline { stroke: #1d4ed8; stroke-width: 6; }
