@@ -6,7 +6,7 @@ import type { Tile } from '../awsServices'
 import { KiroCharacter } from './KiroCharacter'
 import { bubbleFor, type AmbientBubble } from '../ambient'
 import type { HabitPlay } from '../useAlive'
-import { CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, KIRO_SPOT, VIEW, VISIT_SPOT, roomBox, type FloorId, type Point, type TownBuildingId } from '../town/layout'
+import { CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, KIRO_SPOT, MIN_TOWN_PX, VIEW, VISIT_SPOT, roomBox, type FloorId, type Point, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
 import { signalOf } from '../town/signal'
 import { ServiceTiles, SkyBackdrop } from './TownSky'
@@ -142,8 +142,8 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
     <svg
       data-town
       viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
-      className="mx-auto w-full"
-      style={{ maxHeight: 'calc(100vh - 170px)' }}
+      className="mx-auto w-full lg:max-h-[calc(100vh-170px)]"
+      style={{ minWidth: MIN_TOWN_PX }}
       role="img"
       aria-label="Kiro Town: an ad agency, a production company, the Kiro World Station with three floors and a radio tower, three viewer houses, and the Engineer Kiro in the cloud above"
     >
@@ -184,7 +184,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
         const inSky = rt.room === 'cloud'
         const bubble = bubbleFor(k.slug, bubbles, ambient)
         const habitHere = habit?.slug === k.slug ? habit : null
-        const bw = roomById(k.homeRoom).building === 'home' ? 190 : 200
+        const bw = roomById(k.homeRoom).building === 'home' ? 230 : 260
         return (
           <g key={k.slug} className="kiro-pos" style={{ transform: `translate(${spot.x}px, ${spot.y + FEET}px)` }}>
             <g transform={`scale(${KIRO_SCALE})`}>
@@ -201,7 +201,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
               />
             </g>
             {bubble && (
-              <foreignObject x={inSky ? 40 : -bw / 2} y={inSky ? -80 : -125} width={bw} height="55">
+              <foreignObject x={inSky ? 40 : -bw / 2} y={inSky ? -115 : -160} width={bw} height="90">
                 <div className="bubble-wrap">
                   {bubble.ambient ? (
                     <div className="bubble" data-ambient="true" aria-live="off">{bubble.text}</div>

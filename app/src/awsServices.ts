@@ -85,7 +85,7 @@ export function serviceTiles(input: {
         ? { id: 'bedrock', name: 'Amazon Bedrock', sub: 'Offline replies', state: 'warn' }
         : { id: 'bedrock', name: 'Amazon Bedrock', sub: 'Not used yet', state: 'off' }
   return [
-    { id: 'amplify', name: 'AWS Amplify', sub: 'Hosting and backend', state: 'on' },
+    { id: 'amplify', name: 'AWS Amplify', sub: 'Hosting, backend', state: 'on' },
     { id: 'postgres', name: 'PostgreSQL 17', sub: 'Kiros, events, logs', state: 'on' },
     { id: 'auth', name: 'Better Auth', sub: 'Guest sign-in', state: 'on' },
     bedrock,

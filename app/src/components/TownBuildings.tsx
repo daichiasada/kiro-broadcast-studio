@@ -148,7 +148,7 @@ export function TownHouses({ tv }: { tv: TvState }) {
             <rect x={h.x} y={h.y + 34} width={h.w} height={h.h - 34} fill={PALETTE.house} stroke={PALETTE.outline} strokeWidth="2" />
             <rect x={h.x + 8} y={h.y + 40} width={h.w - 16} height="80" rx="4" fill={PALETTE.window} stroke={PALETTE.outline} strokeWidth="1" />
             <rect x={h.x + 12} y={h.y + 122} width={h.w - 24} height="24" rx="4" fill={PALETTE.tvGlow[tv]} stroke={PALETTE.outline} strokeWidth="1" />
-            <text x={h.x + h.w / 2} y={h.y + 139} textAnchor="middle" fontSize="14" fontWeight="700" fill={PALETTE.text}>{TV_TEXT[tv]}</text>
+            <text x={h.x + h.w / 2} y={h.y + 139} textAnchor="middle" fontSize="17" fontWeight="700" fill={PALETTE.text}>{TV_TEXT[tv]}</text>
           </g>
         )
       })}
