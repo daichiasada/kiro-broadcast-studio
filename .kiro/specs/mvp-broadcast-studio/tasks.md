@@ -46,7 +46,7 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [ ] 3h.3 Alive behaviour (R15.9-R15.17). Needs 3h.2.
     Files: `src/ambient.ts` + `ambient.test.ts` (interval bounds, `pickAmbient`: none when `quiet`, none when an ambient bubble is shown, only idle Kiros without a bubble, no repeated line; `bubbleFor`; import check of R15.17), `src/useReducedMotion.ts`, `src/useAlive.ts`, wiring in `App.tsx` (`quiet` window, `channel.emergencyActive` in `useChannel.ts` if needed) and `Station.tsx` (`data-ambient`, `aria-live="off"`).
     Done when: `npm run check` and the existing `npm run e2e` pass; a manual check with reduced motion on (macOS setting) is recorded.
-  - [ ] 3h.4 Info panel persona line and trademark footer (R15.18, R15.19). Needs 3h.1 only; can run in parallel with 3h.2 and 3h.3.
+  - [x] 3h.4 Info panel persona line and trademark footer (R15.18, R15.19). Needs 3h.1 only; can run in parallel with 3h.2 and 3h.3. Done 2026-12-28. The e2e check of the persona line and footer notice is in 3h.5.
     Files: `InfoPanel.tsx` (persona line under the role), `src/brand.ts` (`KIRO_TRADEMARK_NOTICE`), footer in `App.tsx`, `src/brand.test.ts` (string equals the one in `media/src/brand/KiroLogo.tsx`).
     Done when: `npm run check` and the existing `npm run e2e` pass.
   - [ ] 3h.5 E2E for personas (R15.5-R15.7, R15.9-R15.11, R15.13, R15.14, R15.16, R15.18, R15.19). Needs 3h.2, 3h.3 and 3h.4.

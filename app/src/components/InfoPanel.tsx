@@ -1,5 +1,6 @@
 import { serviceById } from '../awsServices'
 import { kiroBySlug } from '../catalog'
+import { personaLine } from '../persona'
 
 export function InfoPanel({ slug, onClose }: { slug: string | null; onClose: () => void }) {
   const svc = slug?.startsWith('svc:') ? serviceById(slug.slice(4)) : undefined
@@ -34,6 +35,7 @@ export function InfoPanel({ slug, onClose }: { slug: string | null; onClose: () 
       </div>
       <p className="text-sm font-medium text-gray-700">{k.role}</p>
       <p className="mt-1 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-xs text-violet-800">Layer: {k.layer}</p>
+      <p className="mt-1 text-sm text-gray-600" data-testid="persona-line">{personaLine(k)}</p>
       <p className="mt-2 text-sm text-gray-700">{k.blurb}</p>
     </section>
   )
