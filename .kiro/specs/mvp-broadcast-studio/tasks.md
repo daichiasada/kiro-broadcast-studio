@@ -64,7 +64,7 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
     Files: `src/town/signal.ts` (`signalOf(block, spotPlaying)`, `signalLabel`, `FLICKER_MS`, `RING_CYCLE_MS`, `RING_BURST_MS`), `src/town/signal.test.ts`.
     Tests: `off` for no block, stand-by and resuming; `on` for a program and a CM break; `news` for the news block; labels for all three; `FLICKER_MS >= 1000`, `RING_CYCLE_MS >= 2000`, `RING_BURST_MS <= 5000`.
     Done when: `npm run check` passes.
-  - [ ] 3i.3 Status strip lines (R16.14). INDEPENDENT.
+  - [x] 3i.3 Status strip lines (R16.14). INDEPENDENT.
     Files: `src/town/status.ts` (`statusLines`), `src/town/status.test.ts`. Reuse `cmTitle`, `MAX_PLAYS` and the phase names from `useCmPipeline` and `useProduction`; do not change them.
     Tests: one case per block type (none, stand-by, resuming, program, CM break, news) and per agency and production phase; every line is 60 characters or fewer, starts with "On air:", "Next break:" or "Agency:", and follows `edu-writing-style.md` (no hype words).
     Done when: `npm run check` passes.
