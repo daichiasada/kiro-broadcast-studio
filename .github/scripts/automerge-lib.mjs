@@ -99,10 +99,11 @@ export function dailyLimit(env = {}) {
  * Decide whether a PR may be merged without the owner.
  * pr: { number, draft, body, fromFork }, files: string[], labels: string[],
  * checkRuns: [{ name, conclusion }], e2eOk: boolean, mergedToday: number,
- * recentCiRuns: string[] (latest first), limit: number
+ * recentCiRuns: string[] (latest first), limit: number,
+ * loopHeld: boolean (the PR closes a factory-loop issue: agents never merge those)
  * Returns { merge, code, reason } where reason is English / Japanese.
  */
-export function decide({ pr = {}, files, labels = [], checkRuns = [], e2eOk = false, mergedToday = 0, recentCiRuns = [], limit = DEFAULT_DAILY_LIMIT } = {}) {
+export function decide({ pr = {}, files, labels = [], checkRuns = [], e2eOk = false, mergedToday = 0, recentCiRuns = [], limit = DEFAULT_DAILY_LIMIT, loopHeld = false } = {}) {
   const no = (code, en, ja) => ({ merge: false, code, reason: `${en} / ${ja}` });
   const lower = labels.map((l) => String(l).toLowerCase());
 
@@ -116,6 +117,7 @@ export function decide({ pr = {}, files, labels = [], checkRuns = [], e2eOk = fa
   }
   const gl = gateLabels(labels);
   if (gl.length > 0) return no('gate-label', `Owner gate label: ${gl.join(', ')}.`, `オーナーゲートのラベル: ${gl.join(', ')}。`);
+  if (loopHeld) return no('loop-held', 'Factory loop PR: the owner merges.', 'ファクトリーループのPRはオーナーがマージします。');
   const check = checkRuns.find((c) => c.name === 'check');
   if (!check || check.conclusion !== 'success') {
     return no('check', `CI check is not green (${check?.conclusion ?? 'missing'}).`, `CIのcheckが成功していません (${check?.conclusion ?? '未実行'})。`);
@@ -142,4 +144,34 @@ export function jstDate(date) {
 export const searchTime = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 export function jstDayStartMs(day) {
   return Date.parse(`${day}T00:00:00+09:00`);
+}
+
+/**
+ * Issue numbers a PR is linked to: every GitHub closing keyword form (close/closes/closed, fix/fixes/fixed,
+ * resolve/resolves/resolved, optional colon, optional owner/repo before #N) plus the number in a
+ * `factory/<number>-slug` head branch.
+ */
+export function linkedIssueNumbers({ body = '', headRef = '' } = {}) {
+  const numbers = new Set();
+  const re = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+(?:[\w.-]+\/[\w.-]+)?#(\d+)/gi;
+  for (const m of String(body ?? '').matchAll(re)) numbers.add(Number(m[1]));
+  const branch = /^factory\/(\d+)(?:-|$)/.exec(String(headRef ?? ''));
+  if (branch) numbers.add(Number(branch[1]));
+  return [...numbers];
+}
+
+/**
+ * True when the PR belongs to the factory loop and the owner must merge it. Fails closed: a failed lookup holds
+ * the PR, and so does a factory/* branch whose linked issue cannot be determined.
+ * pr: { labels: string[], body, headRef }, issueLabels(n): label names of issue n (may throw).
+ */
+export function isLoopHeldPr({ labels = [], body = '', headRef = '' } = {}, issueLabels) {
+  try {
+    if ((labels ?? []).some((l) => String(l) === 'factory-loop')) return true;
+    const numbers = linkedIssueNumbers({ body, headRef });
+    if (numbers.length === 0) return String(headRef ?? '').startsWith('factory/');
+    return numbers.some((n) => issueLabels(n).includes('factory-loop'));
+  } catch {
+    return true;
+  }
 }

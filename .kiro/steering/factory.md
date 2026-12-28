@@ -15,6 +15,7 @@ The human sets direction and owns outcomes. Agents build, verify and report. Bou
 
 ## The loop (one task)
 1. Read the task, its requirement and the relevant design section. If the acceptance criteria are unclear, stop and ask; do not guess.
+   - Unclear acceptance criteria still stop work. Other open questions follow the QA level in `qa-level.md`. 受け入れ基準が不明確なら止まる。それ以外の未決事項は `qa-level.md` のQAレベルに従う。
 2. Write or update the test first when the behaviour is testable (unit for pure logic, e2e for flows).
 3. Implement the smallest change that meets the criteria. Follow `structure.md`.
 4. Definition of done, all from `app/`:
@@ -65,6 +66,9 @@ Create a GitHub Project (Board layout) with the Status columns Todo, In progress
 - Label-to-column mapping: `in progress` = In progress, `in review` = In review. The built-in workflows do not read labels; move the card when the agent changes the label, or add a saved view filtered by label. / ラベルと列の対応。組み込みワークフローはラベルを見ないので、ラベル変更時にカードを動かすか、ラベルで絞ったビューを使う。
 
 ## Where the factory runs
+- Locally: `./factory.sh` (lead in this terminal session, agents headless with the V3 engine, local Docker stack for e2e).
+- On GitHub: open an issue from the "Factory task" template and add the `kiro` label (or comment `/kiro`). The Kiro Agent GitHub App runs a Kiro cloud session that clones the repo (it loads `.kiro/` and `AGENTS.md`), works on a branch and opens a PR. `/kiro all` on a PR addresses review comments; failed checks are picked up too.
+- On a schedule: the factory loop (`.github/workflows/factory-loop.yml`) opens one `kiro` issue per run from the alive-world backlog while its stop conditions allow. Off until `FACTORY_LOOP_ENABLED=true`. Rules: `.kiro/steering/factory-loop.md`.
 - On GitHub (primary): follow the Issue-driven flow above. The Kiro Agent GitHub App runs a Kiro cloud session that clones the repo (it loads `.kiro/` and `AGENTS.md`), works on a branch and opens a PR. The `kiro` label (or a `/kiro` comment) starts it, and both need `approved` first. Only the owner should add labels or comment `/kiro`; this gate is enforced by the agent reading `AGENTS.md` and by GitHub write access, not by a workflow, so limit write/triage access accordingly; `/kiro all` on a PR addresses review comments; failed checks are picked up too. / GitHub上で動かすのが基本。
 - Locally (optional, secondary): `./factory.sh` (lead in this terminal session, agents headless with the V3 engine, local Docker stack for e2e). / ローカルは任意。
 - Every PR: CI runs `npm run check`, the guard self-test and a full-history secret scan. Amplify deploys the PR to the `preview` environment and posts the URL. Run e2e on it with the `e2e-preview` workflow (or `E2E_BASE_URL=<url> npm run e2e`).
