@@ -96,6 +96,7 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [ ] 3i.10 Verification pass (all of R16). Needs 3i.9. Verifier task; changes no code.
     Run `npm run e2e` twice in a row (flake check) and `npm run secrets`. Compare the JS gzip size with the 3i.4 baseline (15 kB or less, R16.29). Check that the dependency lists in `package.json` are unchanged. Check new colours with a contrast checker, use the town with the keyboard only, then with VoiceOver for one program and one drill. Record every result in the review notes.
     Done when: all of the above are recorded and pass, or each failure has a follow-up task.
+    Status: partly done. Done: `npm run check`, e2e twice (43 passed each, mock backend), JS size (+4.6 kB), dependencies unchanged, contrast calculation, scripted keyboard walkthrough, R16 coverage matrix. Remains: `npm run secrets`, VoiceOver, human keyboard run, e2e on the real stack and the PR preview, R16.26 frame count, follow-up tasks for the gaps. See `review-notes.md`.
 - [x] 5. Resilience and polish (R7)
   - [x] 5.1 Wake-up/loading state and error handling.
   - [x] 5.2 Accessibility: keyboard focus on Kiros, reduced motion.
