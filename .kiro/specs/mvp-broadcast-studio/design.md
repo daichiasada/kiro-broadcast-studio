@@ -159,6 +159,45 @@ One view box of 1200 x 720. Everything in it is pure data with unit tests.
 - No AWS architecture change. The app stays a static Amplify frontend plus the `/api` server; no new AWS service, API or cost. The AWS Health tile and the news trigger still use the public AWS Health Dashboard, which needs no sign-in or AWS account (https://docs.aws.amazon.com/health/latest/ug/aws-health-dashboard-status.html, read 2026-12-29 through the AWS MCP Server).
 - No AWS logo or service icon: tiles stay text (factory gate). No Kiro logo in the town; characters follow `brand.md` decision 2.
 
+## Run sheet (R17)
+**Spec change: needs owner approval.** The run sheet is a plan, kept apart from the as-run events (`broadcast-programming-asrun.md`).
+
+### Data model
+Table `run_sheets(id bigint identity, owner_id text default auth.uid() references auth."user"(id) on delete cascade, day date, version int, slots jsonb, created_at timestamptz)`, `unique (owner_id, day, version)`, index `(owner_id, day desc, version desc)`. RLS as for `events`: select and insert for `authenticated` where `(select auth.uid()) = owner_id`; no update, no delete policy (delete only through cascade). One forward-only migration, written in the implementing task, not in this spec change. The repo-root `migrations/` mirror is refreshed with `npm run migrations:sync`.
+`slots` is an array of rows, all times in epoch ms plus a JST label made at render time:
+- `{ kind: 'program', startMs, programId, title, lengthMs }`
+- `{ kind: 'break', startMs, cmId, title, lengthMs, offsetMs, programId }` (`offsetMs` from the start of the program it follows or sits in)
+- `{ kind: 'standby', startMs, reason: 'no-program' | 'resuming', lengthMs }`
+The news-flash rule is a constant string in the view, not a row.
+
+### Pure module `src/runSheet.ts`
+- `buildRunSheet(day, library, cms, lastAired, nowMs, previous?)`: walks the day from `max(day start, nowMs)`, calling `planNext` and `pickNext` (no new rules) and simulating plays so a CM that reaches `MAX_PLAYS` drops out. `previous` supplies the past slots, which are copied unchanged. Returns `{ day, version, slots }`.
+- `dueForBuild(nowMs, existing)`: true when it is past the daily time (default 06:00 JST) and today has no sheet, using `Intl` with `Asia/Tokyo` (no new library).
+- `currentSlot(sheet, block, nowMs)`: the row that matches the live block.
+- `diffAgainstAsRun(sheet, events)`: returns `Discrepancy[]` (`pre-empted`, `late`, `skipped`, `unplanned`). Pure, never mutates its input.
+- Tests in `runSheet.test.ts` first (R17.1 to R17.4, R17.15, R17.16).
+
+### Hook `src/useRunSheet.ts`
+Loads today's latest version for the signed-in guest, builds and inserts one when `dueForBuild` or when a `program_delivered` or `add_cm_slot` event arrives (it already sees both through the existing event stream and library state), and exposes `{ sheet, discrepancies }`. It reads events the same way `useCmPipeline` and `useProduction` do. Insert failures are shown as a short error line and retried on the next trigger; the sheet in memory still works.
+
+### Where it plugs in
+- `useChannel` is not changed. `App` passes the current `Block` (already exposed) to the view. This keeps R17.17: the channel never reads the plan.
+- The station info sheet (R16.15) gets a "Run sheet" section. The view is a component under `src/components/` rendered inside the same sheet shell, so focus handling, Esc and the bottom-sheet layout of R16.16 are reused.
+- Copy lives in one constants file so the wording test (R17.13) can read it.
+
+### RLS and guests
+Guests are real Better Auth users (`guest.ts`, R6), so owner RLS gives each guest their own sheets with no extra code. `scripts/rls-check.mjs` gets one more table.
+
+### Alternatives considered
+- Build once a day only, versus rebuild on change. Daily only is simplest and matches how a real day plan is issued, but a CM added at noon would not appear. Chosen: daily build plus a new version on `program_delivered` or `add_cm_slot`. Cost: more rows (about a few per guest per day) and a version number for the owner to understand.
+- AI-written sheet (Bedrock) versus deterministic. A model could add colour text, but the sheet must match `planNext` and `pickNext` exactly, would cost calls, and would need output validation. Chosen: deterministic, no Bedrock. Cost: no generated commentary.
+- Compute on the fly with no table. No storage, no migration, but no version history and the plan would drift as the library changes, which blurs plan and as-run. Chosen: store, because the owner asked for a daily sheet with versions.
+- Store discrepancies in the table. Rejected: it would mix plan and as-run. They are computed on read from events.
+- A "news" row at a fixed time. Rejected: a news flash cannot be predicted (R13), so it is a rule.
+
+### Trade-offs
+The forecast is only as good as the library at build time, so later versions exist. Simulated plays assume every planned CM airs; the discrepancy view shows where reality differed. Events are read per day with the existing `events` index.
+
 ## Events
 - `Add CM Slot`: Programming works, Gateway works, Ops idles. 
 - `Gateway Spike`: Gateway alert, Ops moves to Gateway room and works, Programming watches. Master Control stands by on the backup feed.

@@ -111,6 +111,14 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [ ] 7.4 Final check of Rules page, then submit before the deadline.
   - [ ] 7.5 Day before judging: open app, `aws amplifygen3 backend resume` if needed.
 
+- [ ] 8. Run sheet (R17) **Spec change: needs owner approval. Do not start before the owner approves and answers `.kiro/specs/backlog/run-sheet-questions.md`.**
+  - [ ] 8.1 Pure logic and tests first: `src/runSheet.ts` (`buildRunSheet`, `dueForBuild`, `currentSlot`, `diffAgainstAsRun`) and `runSheet.test.ts` (R17.1 to R17.4, R17.15, R17.16). Done when: `npm run check` passes and the existing scheduler tests are unchanged.
+  - [ ] 8.2 Migration: `run_sheets` table with RLS, cascade and grants (forward-only, skill add-migration); `npm run migrations:sync`; extend `scripts/rls-check.mjs` (R17.8, R17.9). Needs 8.1. Gate: migrations need owner review.
+  - [ ] 8.3 Hook `src/useRunSheet.ts`: load, build on due time, version on `program_delivered` and `add_cm_slot`, expose discrepancies (R17.5 to R17.7, R17.17). Needs 8.2.
+  - [ ] 8.4 UI: "Run sheet" section in the station sheet and the `[data-run-sheet]` table view with live marker, discrepancy text and wording (R17.10 to R17.14, R17.16, R17.18). Needs 8.3.
+  - [ ] 8.5 e2e: open with keyboard at both sizes, version 2 after Add CM Slot, "On air" marker, "Pre-empted by a news flash" after the drill, no sideways scroll. Needs 8.4. Runs on the PR preview.
+  - [ ] 8.6 Verification pass (all of R17): `npm run check`, `npm run e2e` twice, `npm run secrets`, dependency lists unchanged, results in the review notes. Verifier task; changes no code.
+
 ## Deploy runbook (task 6)
 Credentials live in `app/.env` (ignored by Git). Run AWS commands through `app/scripts/aws.sh`.
 ```bash
@@ -127,3 +135,4 @@ A green deploy does not prove the AI calls work: check the logs. After the conte
 
 ## Backlog
 - Ideas for a world where Kiros are alive: `.kiro/specs/backlog/alive-world.md` (A1-A12, not approved yet). The planner turns one into a requirement when the owner picks it.
+- Run sheet open questions for the owner (R17, issue #7): `.kiro/specs/backlog/run-sheet-questions.md`.
