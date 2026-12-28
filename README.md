@@ -32,6 +32,9 @@ node scripts/rls-check.mjs         # needs the two env vars above
 ## Software factory
 Run `./factory.sh` from the repo root to work with the factory lead agent, or `./factory.sh "<intent>"` for a headless run. Roles, the loop, the definition of done and the human gates are in `.kiro/steering/factory.md`.
 
+## Videos
+`media/` is a Remotion workspace for CMs, demo videos and thumbnails (`cd media && npm install && npm run studio`). Rules in `.kiro/skills/video-production/SKILL.md`.
+
 ## Credentials
 Keep AWS keys in `app/.env` (copy `app/.env.example`). The file is ignored by Git and a pre-commit check blocks commits that contain an AWS key. Run AWS commands through `app/scripts/aws.sh`, for example `./scripts/aws.sh aws sts get-caller-identity`. Prefer short-lived credentials (`aws login`) when you can.
 

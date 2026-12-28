@@ -1,0 +1,23 @@
+{
+  "name": "kiro-broadcast-media",
+  "private": true,
+  "type": "module",
+  "description": "Video workspace for Kiro Broadcast Studio (Remotion). Renders CMs, demo videos and thumbnails locally.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:hello": "remotion render src/index.ts Hello out/hello.mp4",
+    "still:hello": "remotion still src/index.ts Hello out/hello.png --frame=45",
+    "loudnorm": "node scripts/loudnorm.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.551",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "4.0.551"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "typescript": "^7.1.2"
+  }
+}

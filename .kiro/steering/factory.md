@@ -10,6 +10,7 @@ The human sets direction and owns outcomes. Agents build, verify and report. Bou
 - `factory-verifier` agent: runs the checks and the browser, reports facts (pass/fail, screenshots, failing requests). Changes no code.
 - `factory-curator` agent: refreshes `shared/updates.json` and `shared/programs.json` from official sources only.
 - `factory-release` agent: deploys to preview and verifies it. Never deploys to production.
+- `factory-video` agent: makes and checks videos in `media/` (Remotion, ffmpeg). Never uploads.
 - Reviews: the built-in semantic reviewer on any change that spans 3 or more files.
 
 ## The loop (one task)
@@ -30,6 +31,8 @@ The human sets direction and owns outcomes. Agents build, verify and report. Bou
 - Anything that costs money beyond the free plan, IAM or account changes, connecting new integrations.
 - Deleting data or apps (`app delete`, `local destroy`, dropping tables), force pushes, history rewrites.
 - Adding a content source outside the official list.
+- Publishing anything (YouTube, X, any public upload), and using the official Kiro or AWS logos.
+- The first paid call to a new AWS API (for example Polly, Transcribe) and any external generation service.
 
 ## Boundaries (enforced by hooks and agent settings)
 - Secrets: never read or print `app/.env`. Use `./scripts/aws.sh`. Never paste keys into files, logs or chat.

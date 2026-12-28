@@ -10,3 +10,6 @@
 - macOS `sed -i` needs `-i ''`. Prefer small Python edits for multi-line changes.
 - Agents with a `permissions` block load only on the V3 engine. Headless runs default to V2 and fail with `Mode '<agent>' not found`: use `--v3` (factory.sh).
 - The guard hook is the real boundary: the model refusing a command is not enough. Verified that the hook blocks reading app/.env even with --trust-all-tools.
+- Bedrock Nova Reel, Nova Canvas and Nova Sonic v1 reached end of life in Sept 2026. Do not plan on them; make videos with Remotion.
+- ARIB Japanese standards are paid; JBA T032 and the JBA/JAAA CM delivery rules are free. Summarise in our own words and link, never copy.
+- The Kiro icon in github.com/kirodotdev/Kiro has no license file (All Rights Reserved, and Kiro is an AWS trademark). Do not use it until the owner confirms.

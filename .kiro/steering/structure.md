@@ -1,6 +1,6 @@
 # Structure
 
-Repository root: `.kiro/` (steering, specs, agents, hooks, skills), `app/` (the web app), `README.md`.
+Repository root: `.kiro/` (steering, specs, agents, hooks, skills), `app/` (the web app), `media/` (Remotion video workspace), `research/` (sourced research reports), `README.md`.
 
 ## app/
 - `src/catalog.ts` rooms, buildings, Kiro definitions. Slugs are stable keys in the database: never rename a slug.
@@ -25,3 +25,8 @@ Repository root: `.kiro/` (steering, specs, agents, hooks, skills), `app/` (the 
 - `E2E_BASE_URL=<preview url> npm run e2e` the same checks against the cloud preview.
 - `npm run secrets` scan the working tree and history for secrets.
 - `./scripts/aws.sh <aws command>` any AWS command with credentials from `.env`.
+
+## media/
+- `src/Root.tsx` lists every composition (id, size, fps, duration). `src/Hello.tsx` is a smoke test.
+- `scripts/loudnorm.mjs` two-pass loudness normalisation plus a JSON report.
+- `out/` renders (ignored by Git). Commands: `npm run studio`, `npx remotion render src/index.ts <id> out/<id>.mp4`, `npm run typecheck`.

@@ -14,6 +14,9 @@ echo "$payload" | grep -Eq 'git[^"]* push[^"]*(--force|-f( |"))|git[^"]* reset[^
 echo "$payload" | grep -Eq 'rm -[a-zA-Z]*r[a-zA-Z]*f? +(/|~|\$HOME|\.\.?( |"|$))' && block "recursive delete of a broad path"
 echo "$payload" | grep -Eiq 'drop (table|schema|database)|truncate table' && block "dropping or truncating data"
 
+# YouTube Terms: never download or re-edit YouTube videos (embed and link instead).
+echo "$payload" | grep -Eiq '(yt-dlp|youtube-dl|ytdl|pytube)|ffmpeg[^"]*(youtube\.com|youtu\.be|googlevideo\.com)' && block "downloading YouTube videos (YouTube Terms of Service)"
+
 # Secrets: never read app/.env directly. Use ./scripts/aws.sh, which loads it without printing it.
 echo "$payload" | grep -Eq '(cat|less|more|head|tail|grep|rg|sed|awk|cp|mv|base64|xxd|od|strings|open|source|\.) +[^|;&"]*(^|/|[ "])\.env([ "]|$)' && block "reading app/.env"
 echo "$payload" | grep -Eq '"(path|file_path|filePath|paths)"[^]]{0,200}\.env"' && block "reading or writing app/.env"
