@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { resetGuest } from './guest'
 import { InfoPanel } from './components/InfoPanel'
 import { EventPanel } from './components/EventPanel'
 import { Station } from './components/Station'
@@ -30,6 +31,18 @@ export default function App() {
         <InfoPanel slug={selected} onClose={() => setSelected(null)} />
       </div>
       <EventPanel busy={busy} disabled={status !== 'ready'} log={log} onRun={run} />
+      <footer className="pb-4 text-xs text-gray-500">
+        You are playing as an automatic guest. No sign-up needed.{' '}
+        <button
+          className="underline"
+          onClick={() => {
+            resetGuest()
+            location.reload()
+          }}
+        >
+          Start with a fresh station
+        </button>
+      </footer>
     </main>
   )
 }
