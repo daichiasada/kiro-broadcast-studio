@@ -15,6 +15,7 @@ The human sets direction and owns outcomes. Agents build, verify and report. Bou
 
 ## The loop (one task)
 1. Read the task, its requirement and the relevant design section. If the acceptance criteria are unclear, stop and ask; do not guess.
+   - Unclear acceptance criteria still stop work. Other open questions follow the QA level in `qa-level.md`. 受け入れ基準が不明確なら止まる。それ以外の未決事項は `qa-level.md` のQAレベルに従う。
 2. Write or update the test first when the behaviour is testable (unit for pure logic, e2e for flows).
 3. Implement the smallest change that meets the criteria. Follow `structure.md`.
 4. Definition of done, all from `app/`:
