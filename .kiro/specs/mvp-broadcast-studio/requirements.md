@@ -34,7 +34,7 @@ User story: As a visitor, I see a cross-section of a broadcast station with 3-4 
 
 ## R9 Three buildings and the TV chain
 User story: As a visitor, I see who makes ads, who makes shows and who watches, so I understand how IT changes reach real viewers.
-- The system SHALL show three separate buildings: Ad Agency (CM Creator Kiro), Broadcast Station (existing Kiros plus Program Creator Kiro) and Viewers' Home (three Viewer Kiros). The CM creator and the viewers SHALL NOT share a building.
+- The system SHALL show three separate buildings: Ad Agency (CM Creator Kiro), Broadcast Station (existing Kiros plus Program Creator Kiro) and Viewers' Homes (an apartment-style building with three separate homes, each with its own Viewer Kiro and TV). The CM creator and the viewers SHALL NOT share a building.
 - All characters SHALL be Kiros. The Kiro states SHALL include `happy` in addition to idle, move, work and alert.
 - WHEN an event is triggered THEN related Kiros in any building SHALL react and show a speech bubble. Kiros outside the AI-written set use fixed English lines.
 - State of all Kiros, including these, SHALL be persisted per guest (R5).

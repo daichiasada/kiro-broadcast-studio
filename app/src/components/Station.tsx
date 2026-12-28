@@ -7,13 +7,15 @@ const ROOM_H = 182
 
 /** Layout of each building and room, in SVG units. */
 const BUILDING_RECT: Record<BuildingId, { x: number; y: number; w: number; h: number }> = {
-  agency: { x: 10, y: 10, w: 435, h: 216 },
-  home: { x: 455, y: 10, w: 435, h: 216 },
+  agency: { x: 10, y: 10, w: 290, h: 216 },
+  home: { x: 310, y: 10, w: 580, h: 216 },
   station: { x: 10, y: 262, w: 880, h: 596 },
 }
 const ROOM_RECT: Record<RoomId, { x: number; y: number; w: number }> = {
-  agency: { x: 24, y: 34, w: 407 },
-  home: { x: 469, y: 34, w: 407 },
+  agency: { x: 24, y: 34, w: 262 },
+  home1: { x: 324, y: 34, w: 180 },
+  home2: { x: 511, y: 34, w: 180 },
+  home3: { x: 698, y: 34, w: 180 },
   programming: { x: 24, y: 286, w: 852 },
   gateway: { x: 24, y: 476, w: 852 },
   infra: { x: 24, y: 666, w: 852 },
@@ -56,8 +58,8 @@ export function Station({ station, selected, bubbles, onSelect }: Props) {
 
       {/* Flow between the buildings */}
       <g fontSize="12" fill="#6d28d9" fontWeight="600" textAnchor="middle">
-        <text x="228" y="248">CM material ↓</text>
-        <text x="672" y="248">↑ Broadcast signal</text>
+        <text x="155" y="248">CM material ↓</text>
+        <text x="600" y="248">↑ Broadcast signal</text>
       </g>
 
       {ROOMS.map((r) => {
@@ -67,7 +69,7 @@ export function Station({ station, selected, bubbles, onSelect }: Props) {
             <rect x={rr.x} y={rr.y} width={rr.w} height={ROOM_H} rx="8" fill={r.color} stroke="#00000030" />
             <text x={rr.x + 16} y={rr.y + 24} fontSize="16" fontWeight="700" fill="#374151">
               {r.name}
-              {r.building !== 'station' && (
+              {r.building === 'agency' && (
                 <tspan fontSize="12" fontWeight="400" fill="#6b7280">{`  ·  Layer: ${r.layer}`}</tspan>
               )}
             </text>
@@ -78,12 +80,17 @@ export function Station({ station, selected, bubbles, onSelect }: Props) {
         )
       })}
 
-      {/* TV in the viewers' home */}
-      <g aria-hidden="true">
-        <rect x="786" y="129" width="76" height="60" rx="6" fill="#374151" />
-        <rect x="792" y="135" width="64" height="46" rx="3" fill="#bfdbfe" />
-        <text x="824" y="162" textAnchor="middle" fontSize="10" fontWeight="700" fill="#1e3a8a">ON AIR</text>
-      </g>
+      {/* One TV in each viewer's home */}
+      {ROOMS.filter((r) => r.building === 'home').map((r) => {
+        const rr = ROOM_RECT[r.id]
+        return (
+          <g key={`tv-${r.id}`} aria-hidden="true">
+            <rect x={rr.x + 128} y="139" width="44" height="34" rx="5" fill="#374151" />
+            <rect x={rr.x + 132} y="143" width="36" height="26" rx="2" fill="#bfdbfe" />
+            <text x={rr.x + 150} y="160" textAnchor="middle" fontSize="7" fontWeight="700" fill="#1e3a8a">ON AIR</text>
+          </g>
+        )
+      })}
 
       {KIROS.map((k) => {
         const rt = station[k.slug]
@@ -92,7 +99,7 @@ export function Station({ station, selected, bubbles, onSelect }: Props) {
         const x = away ? 330 + offsetIn(k.slug) * 110 : k.homeX
         const y = rr.y + 170
         const bubble = bubbles[k.slug]
-        const bw = roomById(k.homeRoom).building === 'home' ? 140 : 200
+        const bw = roomById(k.homeRoom).building === 'home' ? 170 : 200
         return (
           <g key={k.slug} className="kiro-pos" style={{ transform: `translate(${x}px, ${y}px)` }}>
             <KiroCharacter

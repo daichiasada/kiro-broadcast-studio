@@ -1,6 +1,6 @@
 export type Layer = 'Audience' | 'Business' | 'Integration' | 'Infrastructure & Ops'
 export type KiroState = 'idle' | 'move' | 'work' | 'alert' | 'happy'
-export type RoomId = 'agency' | 'home' | 'programming' | 'gateway' | 'infra'
+export type RoomId = 'agency' | 'home1' | 'home2' | 'home3' | 'programming' | 'gateway' | 'infra'
 export type BuildingId = 'agency' | 'station' | 'home'
 
 export interface Room {
@@ -24,13 +24,15 @@ export interface KiroDef {
 
 export const BUILDINGS: { id: BuildingId; name: string }[] = [
   { id: 'agency', name: 'AD AGENCY' },
-  { id: 'home', name: "VIEWERS' HOME" },
+  { id: 'home', name: "VIEWERS' HOMES (Audience layer)" },
   { id: 'station', name: 'KIRO BROADCAST STATION' },
 ]
 
 export const ROOMS: Room[] = [
   { id: 'agency', name: 'Creative Studio', layer: 'Business', building: 'agency', color: '#fff0e0' },
-  { id: 'home', name: 'Living Room', layer: 'Audience', building: 'home', color: '#fff4d6' },
+  { id: 'home1', name: 'Home 1', layer: 'Audience', building: 'home', color: '#fff4d6' },
+  { id: 'home2', name: 'Home 2', layer: 'Audience', building: 'home', color: '#fff0cc' },
+  { id: 'home3', name: 'Home 3', layer: 'Audience', building: 'home', color: '#fff4d6' },
   { id: 'programming', name: 'Programming & Operations', layer: 'Business', building: 'station', color: '#fde7f3' },
   { id: 'gateway', name: 'Integration Gateway', layer: 'Integration', building: 'station', color: '#e3f2fd' },
   { id: 'infra', name: 'Master & Infrastructure', layer: 'Infrastructure & Ops', building: 'station', color: '#e8f5e9' },
@@ -59,7 +61,7 @@ export const KIROS: KiroDef[] = [
   },
   {
     slug: 'cm_creator', name: 'CM Creator Kiro', role: 'Makes commercials', layer: 'Business',
-    homeRoom: 'agency', homeX: 250, color: '#ffc46b',
+    homeRoom: 'agency', homeX: 155, color: '#ffc46b',
     blurb: 'Works at an ad agency, outside the station. Creates the commercials that fill the CM slots and sends them to the station.',
   },
   {
@@ -69,18 +71,18 @@ export const KIROS: KiroDef[] = [
   },
   {
     slug: 'viewer1', name: 'Viewer Kiro', role: 'Watches TV', layer: 'Audience',
-    homeRoom: 'home', homeX: 545, color: '#8fc9ff',
-    blurb: 'Watches at home, in a different building. Cannot see the systems behind the screen, only whether the picture is smooth.',
+    homeRoom: 'home1', homeX: 414, color: '#8fc9ff',
+    blurb: 'Watches in their own home, far from the station and the ad agency. Cannot see the systems behind the screen, only whether the picture is smooth.',
   },
   {
     slug: 'viewer2', name: 'Viewer Kiro', role: 'Watches TV', layer: 'Audience',
-    homeRoom: 'home', homeX: 640, color: '#8ee6b4',
-    blurb: 'Watches at home. A frozen picture or a missing show is how every IT problem looks from here.',
+    homeRoom: 'home2', homeX: 601, color: '#8ee6b4',
+    blurb: 'Watches in their own home. A frozen picture or a missing show is how every IT problem looks from here.',
   },
   {
     slug: 'viewer3', name: 'Viewer Kiro', role: 'Watches TV', layer: 'Audience',
-    homeRoom: 'home', homeX: 735, color: '#c4b0ff',
-    blurb: 'Watches at home. Notices the commercials and the quality of the stream.',
+    homeRoom: 'home3', homeX: 788, color: '#c4b0ff',
+    blurb: 'Watches in their own home. Notices the commercials and the quality of the stream.',
   },
 ]
 
