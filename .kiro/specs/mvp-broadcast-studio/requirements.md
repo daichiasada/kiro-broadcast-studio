@@ -6,7 +6,7 @@ User story: As a visitor, I see a cross-section of a broadcast station with 3-4 
 - Each room SHALL be labeled with its IT layer.
 
 ## R2 Kiro characters
-- The system SHALL show 3-5 Kiro characters, each with a role and layer.
+- The system SHALL show every Kiro defined in `KIROS` (10 today), each with a role and a layer. (Changed by the owner on 2026-12-28; it said 3-5.)
 - Each Kiro SHALL animate through idle, move, work and alert states.
 
 ## R3 Kiro info

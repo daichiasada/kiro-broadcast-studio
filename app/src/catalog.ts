@@ -52,8 +52,8 @@ export const KIROS: KiroDef[] = [
     persona: {
       props: ['clipboard', 'glasses'], accent: '#7c3aed', habit: 'check-clipboard',
       smallTalk: [
-        'Let me check the running order.',
-        'Every show needs a good slot.',
+        'Let me check which program airs next.',
+        'Each program needs the right time to air.',
         'One program, then one break.',
       ],
     },
@@ -79,7 +79,7 @@ export const KIROS: KiroDef[] = [
       props: ['magnifier'], accent: '#15803d', habit: 'look-around',
       smallTalk: [
         'All dashboards look calm.',
-        'I like quiet graphs.',
+        'Flat lines on the graph mean no problems.',
         'Let me take one more look.',
       ],
     },
@@ -91,9 +91,9 @@ export const KIROS: KiroDef[] = [
     persona: {
       props: ['headset'], accent: '#ea580c', habit: 'adjust-headset',
       smallTalk: [
-        'Feed looks steady. I like steady.',
-        'On air and in good shape.',
-        'Ready when the next show is.',
+        'The broadcast is playing without a stop.',
+        'We are on air, and all is well.',
+        'I am ready to play the next program.',
       ],
     },
   },
@@ -105,8 +105,8 @@ export const KIROS: KiroDef[] = [
       props: ['helmet', 'wrench'], accent: '#2563eb', habit: 'turn-wrench',
       smallTalk: [
         'One more small fix, then done.',
-        'This world is still under construction.',
-        'Tools ready. What shall we build?',
+        'I add new things to this world every day.',
+        'My tools are here. What do we build next?',
       ],
     },
   },
@@ -117,9 +117,9 @@ export const KIROS: KiroDef[] = [
     persona: {
       props: ['beret', 'brush'], accent: '#e11d48', habit: 'brush-stroke',
       smallTalk: [
-        'A short script can be a nice picture.',
-        'Fifteen seconds is a small canvas.',
-        'Let me polish one more line.',
+        'A few good words can tell a whole story.',
+        'A CM is short, so I choose each word with care.',
+        'I am making this line clear and simple.',
       ],
     },
   },
@@ -130,9 +130,9 @@ export const KIROS: KiroDef[] = [
     persona: {
       props: ['cap', 'clapper'], accent: '#c026d3', habit: 'clap',
       smallTalk: [
-        'Quiet on the set, please.',
-        'Every show starts with a plan.',
-        'Ready for the next take.',
+        'Please be quiet. We are recording now.',
+        'First I plan, then I make the program.',
+        'Let us record that part again.',
       ],
     },
   },
@@ -143,8 +143,8 @@ export const KIROS: KiroDef[] = [
     persona: {
       props: ['popcorn'], accent: '#dc2626', habit: 'munch',
       smallTalk: [
-        'More popcorn before the next show.',
-        'I hope the picture stays smooth.',
+        'More popcorn before the next program.',
+        'The picture looks clear and smooth tonight.',
         'Time to sit back and watch.',
       ],
     },
@@ -156,7 +156,7 @@ export const KIROS: KiroDef[] = [
     persona: {
       props: ['remote'], accent: '#4f46e5', habit: 'click-remote',
       smallTalk: [
-        'Where did I leave the channel?',
+        'Where did I put the remote?',
         'Let me turn the volume up a bit.',
         'I will stay on this channel.',
       ],
@@ -170,8 +170,8 @@ export const KIROS: KiroDef[] = [
       props: ['cushion'], accent: '#d97706', habit: 'hug-cushion',
       smallTalk: [
         'This cushion is just right.',
-        'Cozy evening, good show.',
-        'I will watch until the end.',
+        'What a cozy evening with a good program.',
+        'I like this part. I want to see more.',
       ],
     },
   },

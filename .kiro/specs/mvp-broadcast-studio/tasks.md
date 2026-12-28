@@ -52,7 +52,7 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [ ] 3h.5 E2E for personas (R15.5-R15.7, R15.9-R15.11, R15.13, R15.14, R15.16, R15.18, R15.19). Needs 3h.2, 3h.3 and 3h.4.
     File: `e2e/characters.spec.ts`. Checks: every persona prop as `[data-kiro] [data-prop]`; `Gateway Spike` gives Gateway `data-eyes="wide"`; Tab to a Kiro and Enter opens the panel with the persona line; a blink, a habit and exactly one ambient bubble appear within 40 s; no `[data-ambient]` at any poll (every 250 ms) during the whole drill; reduced motion: no blink or habit for 40 s, one ambient bubble still appears, `.kiro-body` has `animation-name: none`; ambient bubble has `aria-live="off"`; footer shows the notice. Use `{ force: true }` when clicking Kiros (lessons.md). If real-time waits make the run too slow, use Playwright `page.clock` instead of longer timeouts.
     Done when: `npm run e2e` passes locally twice in a row (flake check).
-  - [ ] 3h.6 Open question for the owner, NOT scheduled: a visible "Pause animations" control. `edu-accessibility.md` (WCAG 2.2.2) asks for one beyond the OS setting, and habits add more automatic motion. It is new scope, so it needs the owner's OK before a requirement is written.
+  - [-] 3h.6 Open question for the owner, NOT scheduled: a visible "Pause animations" control. `edu-accessibility.md` (WCAG 2.2.2) asks for one beyond the OS setting, and habits add more automatic motion. It is new scope, so it needs the owner's OK before a requirement is written. DROPPED by the owner on 2026-12-28 (no pause control).
 - [x] 5. Resilience and polish (R7)
   - [x] 5.1 Wake-up/loading state and error handling.
   - [x] 5.2 Accessibility: keyboard focus on Kiros, reduced motion.
@@ -81,3 +81,6 @@ cd app
 ```
 Model: `jp.amazon.nova-2-lite-v1:0` (Japan-only inference profile, tested with the CM script prompt). Fallback: `apac.amazon.nova-lite-v1:0`.
 A green deploy does not prove the AI calls work: check the logs. After the contest, disable the access key.
+
+## Backlog
+- Ideas for a world where Kiros are alive: `.kiro/specs/backlog/alive-world.md` (A1-A12, not approved yet). The planner turns one into a requirement when the owner picks it.
