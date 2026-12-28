@@ -57,7 +57,7 @@ const seenNow = (page: Page) => page.evaluate(() => (window as unknown as { __se
 
 test('every persona prop is drawn, a Kiro opens by keyboard, and the footer shows the notice', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('img', { name: /Four buildings/ })).toBeVisible()
+  await expect(page.getByRole('img', { name: /^Kiro Town/ })).toBeVisible()
   for (const k of KIROS) {
     for (const prop of k.persona.props) {
       await expect(page.locator(`[data-kiro="${k.slug}"] [data-prop="${prop}"]`), `${k.slug} ${prop}`).toHaveCount(1)
@@ -95,7 +95,7 @@ test('Gateway Spike gives Gateway Kiro wide eyes', async ({ page }) => {
 test('a blink, a habit and one ambient bubble appear within 40 s', async ({ page }) => {
   test.setTimeout(90_000)
   await page.goto('/')
-  await expect(page.getByRole('img', { name: /Four buildings/ })).toBeVisible()
+  await expect(page.getByRole('img', { name: /^Kiro Town/ })).toBeVisible()
   await watchAlive(page)
   await expect.poll(async () => (await seenNow(page)).closed, { timeout: 10_000 }).toBe(true)
   await expect.poll(async () => (await seenNow(page)).habit, { timeout: 40_000 }).not.toBeNull()
@@ -137,7 +137,7 @@ test('reduced motion: no blink or habit for 40 s, still one ambient bubble, and 
   test.setTimeout(120_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await expect(page.getByRole('img', { name: /Four buildings/ })).toBeVisible()
+  await expect(page.getByRole('img', { name: /^Kiro Town/ })).toBeVisible()
   await watchAlive(page)
   const t0 = Date.now()
   await expect.poll(async () => (await seenNow(page)).ambientMax, { timeout: 40_000 }).toBe(1)

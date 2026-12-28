@@ -1,0 +1,205 @@
+import { KIROS, roomById, type RoomId } from '../catalog'
+import type { StationState } from '../state/kiroMachine'
+import { DELIVER_MS, REPORT_MS } from '../useCmPipeline'
+import { DELIVER_PROGRAM_MS, REPORT_PROGRAM_MS } from '../useProduction'
+import type { Tile } from '../awsServices'
+import { KiroCharacter } from './KiroCharacter'
+import { bubbleFor, type AmbientBubble } from '../ambient'
+import type { HabitPlay } from '../useAlive'
+import { DELIVERY, DOORS, FLOOR_BOX, KIRO_SPOT, VIEW, VISIT_SPOT, roomBox, type FloorId, type Point } from '../town/layout'
+import { PALETTE } from '../town/palette'
+import { signalOf } from '../town/signal'
+import { ServiceTiles, SkyBackdrop } from './TownSky'
+import { TownBuilding, TownGround, TownHouses, TownTower, type TvState } from './TownBuildings'
+import type { Block } from '../useChannel'
+
+export { STATION_SIGN } from './TownBuildings'
+
+/** Kiros are drawn at this scale in the town; the figure is about 90 units tall. */
+const KIRO_SCALE = 0.6
+/** Distance from a spot (the center of the hit box) down to the feet. */
+const FEET = 27
+/** Shelves sit at the bottom of the programming floor. */
+const SHELF_Y = FLOOR_BOX.programming.y + 104
+const CM_SHELF_X = 366
+const PROGRAM_SHELF_X = 590
+
+function Tape() {
+  return (
+    <g transform="translate(-14 -9)">
+      <rect width="28" height="18" rx="3" fill={PALETTE.tape} stroke={PALETTE.tapeEdge} />
+      <circle cx="9" cy="9" r="3.5" fill={PALETTE.cardFill} />
+      <circle cx="19" cy="9" r="3.5" fill={PALETTE.cardFill} />
+    </g>
+  )
+}
+
+/** A film reel: a program delivered by the production company. */
+function Reel() {
+  return (
+    <g transform="translate(-12 -12)">
+      <circle cx="12" cy="12" r="12" fill={PALETTE.reel} stroke={PALETTE.reelEdge} strokeWidth="2" />
+      <circle cx="12" cy="12" r="3" fill={PALETTE.cardFill} />
+      {[0, 72, 144, 216, 288].map((a) => (
+        <circle key={a} cx={12 + 7 * Math.cos((a * Math.PI) / 180)} cy={12 + 7 * Math.sin((a * Math.PI) / 180)} r="1.8" fill={PALETTE.cardFill} />
+      ))}
+    </g>
+  )
+}
+
+function Envelope({ color }: { color: string }) {
+  return (
+    <g transform="translate(-13 -9)">
+      <rect width="26" height="18" rx="2" fill={PALETTE.cardFill} stroke={color} strokeWidth="2" />
+      <path d="M0 0 L13 10 L26 0" fill="none" stroke={color} strokeWidth="2" />
+    </g>
+  )
+}
+
+const pathOf = (pts: Point[]) => `path('${pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ')}')`
+
+/**
+ * A traveller that follows a street path with one CSS transition of `offset-distance` (R16.9, R16.30).
+ * `at` 0 is the start of the path and 1 the end. Reduced motion removes the transition in index.css.
+ */
+function Traveller({ pts, at, ms, visible, children }: { pts: Point[]; at: 0 | 1; ms: number; visible: boolean; children: React.ReactNode }) {
+  return (
+    <g
+      aria-hidden="true"
+      className="town-travel"
+      style={{
+        offsetPath: pathOf(pts),
+        offsetDistance: at === 1 ? '100%' : '0%',
+        offsetRotate: '0deg',
+        transition: at === 1 ? `offset-distance ${ms}ms ease-in-out` : 'none',
+        opacity: visible ? 1 : 0,
+      }}
+    >
+      {children}
+    </g>
+  )
+}
+
+interface Props {
+  station: StationState
+  selected: string | null
+  tv: TvState
+  tiles: Tile[]
+  emergency: boolean
+  tape: 'hidden' | 'desk' | 'transit'
+  shelf: number
+  report: boolean
+  reel: 'hidden' | 'desk' | 'transit'
+  programShelf: number
+  programReport: boolean
+  bubbles: Record<string, string>
+  blinking: Record<string, boolean>
+  habit: HabitPlay | null
+  ambient: AmbientBubble | null
+  /** The block on air; it sets the tower signal. */
+  block?: Block | null
+  onSelect: (slug: string) => void
+}
+
+const isFloor = (room: RoomId): room is FloorId => room === 'programming' || room === 'gateway' || room === 'infra'
+
+export function Town({ station, selected, tv, tiles, emergency, tape, shelf, report, reel, programShelf, programReport, bubbles, blinking, habit, ambient, block, onSelect }: Props) {
+  // Kiros visiting another room are spread over the windows of that floor so they do not overlap.
+  const visitIndex = (slug: string) => {
+    const room = station[slug].room
+    const peers = KIROS.filter((k) => station[k.slug].room === room && k.homeRoom !== room)
+    return Math.max(0, peers.findIndex((k) => k.slug === slug))
+  }
+  const spotOf = (slug: string, room: RoomId, away: boolean): Point => {
+    if (!away) return KIRO_SPOT[slug]
+    const i = visitIndex(slug)
+    if (isFloor(room)) {
+      const spots = VISIT_SPOT[room]
+      return spots[i % spots.length]
+    }
+    const b = roomBox(room)
+    return { x: b.x + b.w / 2, y: b.y + b.h / 2 }
+  }
+
+  const agencyPath = [...DELIVERY.agency, { x: DOORS.station.x, y: SHELF_Y + 9 }, { x: CM_SHELF_X + 14 + Math.min(shelf, 5) * 34, y: SHELF_Y + 9 }]
+  const programPath = [...DELIVERY.production, { x: DOORS.station.x, y: SHELF_Y + 9 }, { x: PROGRAM_SHELF_X + 12 + Math.min(programShelf, 6) * 30, y: SHELF_Y + 9 }]
+  const reversed = (pts: Point[]) => [...pts].reverse()
+
+  return (
+    <svg
+      data-town
+      viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
+      className="w-full"
+      role="img"
+      aria-label="Kiro Town: an ad agency, a production company, the Kiro World Station with three floors and a radio tower, three viewer houses, and the Engineer Kiro in the cloud above"
+    >
+      <SkyBackdrop />
+      <TownGround />
+      <TownTower signal={signalOf(block)} />
+      <ServiceTiles tiles={tiles} selected={selected} onSelect={onSelect} />
+      <TownBuilding id="agency" selected={selected} onSelect={onSelect} />
+      <TownBuilding id="production" selected={selected} onSelect={onSelect} />
+      <TownBuilding id="station" selected={selected} onSelect={onSelect} />
+      <TownHouses tv={tv} />
+
+      {/* CM tapes and program reels waiting on the station's shelves */}
+      <g aria-hidden="true">
+        {Array.from({ length: Math.min(shelf, 5) }, (_, i) => (
+          <g key={i} transform={`translate(${CM_SHELF_X + 14 + i * 34} ${SHELF_Y + 9})`}><Tape /></g>
+        ))}
+        {Array.from({ length: Math.min(programShelf, 6) }, (_, i) => (
+          <g key={i} transform={`translate(${PROGRAM_SHELF_X + 12 + i * 30} ${SHELF_Y + 9})`}><Reel /></g>
+        ))}
+      </g>
+
+      {/* The CM tape and the program reel travel from their door along the street to the station */}
+      <Traveller pts={agencyPath} at={tape === 'transit' ? 1 : 0} ms={DELIVER_MS} visible={tape !== 'hidden'}><Tape /></Traveller>
+      <Traveller pts={programPath} at={reel === 'transit' ? 1 : 0} ms={DELIVER_PROGRAM_MS} visible={reel !== 'hidden'}><Reel /></Traveller>
+
+      {/* Reports travel back along the same streets */}
+      <Traveller pts={reversed(DELIVERY.agency)} at={report ? 1 : 0} ms={REPORT_MS} visible={report}><Envelope color={PALETTE.reportAgency} /></Traveller>
+      <Traveller pts={reversed(DELIVERY.production)} at={programReport ? 1 : 0} ms={REPORT_PROGRAM_MS} visible={programReport}><Envelope color={PALETTE.reportProduction} /></Traveller>
+
+      {KIROS.map((k) => {
+        const rt = station[k.slug]
+        const away = rt.room !== k.homeRoom
+        const spot = spotOf(k.slug, rt.room, away)
+        const inSky = rt.room === 'cloud'
+        const bubble = bubbleFor(k.slug, bubbles, ambient)
+        const habitHere = habit?.slug === k.slug ? habit : null
+        const bw = roomById(k.homeRoom).building === 'home' ? 190 : 200
+        return (
+          <g key={k.slug} className="kiro-pos" style={{ transform: `translate(${spot.x}px, ${spot.y + FEET}px)` }}>
+            <g transform={`scale(${KIRO_SCALE})`}>
+              <KiroCharacter
+                name={k.name}
+                slug={k.slug}
+                persona={k.persona}
+                state={rt.state}
+                blinking={!!blinking[k.slug]}
+                habit={habitHere?.id}
+                habitT={habitHere?.t}
+                selected={selected === k.slug}
+                onClick={() => onSelect(k.slug)}
+              />
+            </g>
+            {bubble && (
+              <foreignObject x={inSky ? 40 : -bw / 2} y={inSky ? -80 : -125} width={bw} height="55">
+                <div className="bubble-wrap">
+                  {bubble.ambient ? (
+                    <div className="bubble" data-ambient="true" aria-live="off">{bubble.text}</div>
+                  ) : (
+                    <div className="bubble" role="status">{bubble.text}</div>
+                  )}
+                </div>
+              </foreignObject>
+            )}
+          </g>
+        )
+      })}
+      {emergency && (
+        <rect x="4" y="4" width={VIEW.w - 8} height={VIEW.h - 8} rx="18" fill="none" stroke={PALETTE.emergency} strokeWidth="8" className="emergency-frame" pointerEvents="none" aria-hidden="true" />
+      )}
+    </svg>
+  )
+}
