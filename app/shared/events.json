@@ -1,7 +1,7 @@
 {
   "add_cm_slot": {
     "label": "Add CM Slot",
-    "description": "A commercial that announces the latest AWS and Kiro updates is booked into tonight's schedule.",
+    "description": "The ad agency has just delivered a new commercial about the latest AWS and Kiro updates, and the station books it into its schedule.",
     "steps": [
       {
         "slug": "producer",
@@ -34,29 +34,10 @@
       {
         "slug": "cm_creator",
         "state": "happy",
-        "message": "Fresh AWS and Kiro news, packed into one spot!"
-      },
-      {
-        "slug": "program_creator",
-        "state": "work",
-        "message": "Making room for the commercial break."
-      },
-      {
-        "slug": "viewer2",
-        "state": "happy",
-        "message": "Oh, I didn't know about that update!"
+        "message": "Delivered! Fresh AWS and Kiro news is on its way to air."
       }
     ],
-    "variants": [
-      {
-        "label": "Add CM Slot (15s)",
-        "seconds": 15
-      },
-      {
-        "label": "Add CM Slot (30s)",
-        "seconds": 30
-      }
-    ]
+    "internal": true
   },
   "gateway_spike": {
     "label": "Gateway Spike",

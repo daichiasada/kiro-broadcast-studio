@@ -34,10 +34,16 @@ Extra Kiros (CM Creator, Program Creator, 3 Viewers) are normal Kiros in `KIROS`
 On load, any Kiro missing for a guest is seeded, so new Kiros appear for returning guests.
 New state `happy` needed migration `allow_happy_state`.
 
-## CM spots (R10)
-`shared/updates.json` holds curated items (product, headline, blurb, source URL, asOf). `src/cmSpot.ts` picks items (alternating Kiro/AWS, rotating cursor in localStorage) and builds scenes: 15 s = intro 2 + item 11 + outro 2; 30 s = intro 3 + 3 x 8 + outro 3. `CmPlayer` shows scenes with a CSS progress bar. Event `add_cm_slot` has two `variants`. Payload saved in `events.payload`.
-Why curated and not live: external text in a model prompt is a prompt-injection risk, and a feed outage would break the demo. Refresh by hand before submission. Future: a GitHub Action that opens a PR with proposed items from the What's New feed and the Kiro changelog.
-Server `/api/react` accepts optional `updateId`, looked up in the same JSON.
+## CM supply chain (R10)
+`shared/updates.json`: curated items (product, headline, blurb, source, asOf). `src/cmSpot.ts` picks items (alternating Kiro/AWS, cursor in localStorage) and builds scenes (15 s = 2+11+2, 30 s = 3+3x8+3).
+`src/useCmPipeline.ts` owns the flow. All times are compressed for the demo.
+1. Agency: CM Creator works (5 s for 15 s CM, 8 s for 30 s CM).
+2. Delivery (3.5 s): Gateway receives; a tape animates agency -> station shelf.
+3. Station decision: `airAt = max(now + 10 s, lastEnd + 4 s)`, FIFO. Station reaction runs as event `add_cm_slot` (Bedrock lines, given the first update id).
+4. Airing: `cm_aired` event, TVs show CM, viewers happy, then everyone idle.
+Queue and spot are in memory only (a reload drops them). Events are saved.
+`useEvents` resets only the Kiros an event touched, so incidents do not disturb a CM on air.
+Why curated and not live: external text in a prompt is an injection risk and a feed outage would break the demo. Next step (needs a decision): the server fetches fixed feed URLs, shows titles and links only, never sends them to the model.
 
 ## Events
 - `Add CM Slot`: Producer works, Gateway works, Ops idles. 

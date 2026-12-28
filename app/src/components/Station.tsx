@@ -1,5 +1,6 @@
 import { BUILDINGS, KIROS, ROOMS, roomById, type BuildingId, type RoomId } from '../catalog'
 import type { StationState } from '../state/kiroMachine'
+import { DELIVER_MS } from '../useCmPipeline'
 import { KiroCharacter } from './KiroCharacter'
 
 const W = 900
@@ -22,15 +23,27 @@ const ROOM_RECT: Record<RoomId, { x: number; y: number; w: number }> = {
 }
 const HEIGHT = 870
 
+function Tape({ x, y }: { x: number; y: number }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect width="28" height="18" rx="3" fill="#f59e0b" stroke="#92400e" />
+      <circle cx="9" cy="9" r="3.5" fill="#fff" />
+      <circle cx="19" cy="9" r="3.5" fill="#fff" />
+    </g>
+  )
+}
+
 interface Props {
   station: StationState
   selected: string | null
   cmOn: boolean
+  tape: 'hidden' | 'desk' | 'transit'
+  shelf: number
   bubbles: Record<string, string>
   onSelect: (slug: string) => void
 }
 
-export function Station({ station, selected, cmOn, bubbles, onSelect }: Props) {
+export function Station({ station, selected, cmOn, tape, shelf, bubbles, onSelect }: Props) {
   // Kiros visiting another room are spread out so they do not overlap.
   const offsetIn = (slug: string) => {
     const room = station[slug].room
@@ -92,6 +105,26 @@ export function Station({ station, selected, cmOn, bubbles, onSelect }: Props) {
           </g>
         )
       })}
+
+      {/* CM tapes waiting on the station's shelf */}
+      <g aria-hidden="true">
+        <text x="40" y="378" fontSize="11" fill="#6b7280">CM shelf</text>
+        {Array.from({ length: Math.min(shelf, 5) }, (_, i) => (
+          <Tape key={i} x={40 + i * 34} y={384} />
+        ))}
+      </g>
+      {/* The CM tape travelling from the agency to the station */}
+      <g
+        aria-hidden="true"
+        style={{
+          transform:
+            tape === 'transit' ? `translate(${40 + shelf * 34}px, 384px)` : 'translate(215px, 178px)',
+          transition: tape === 'transit' ? `transform ${DELIVER_MS}ms ease-in-out` : 'none',
+          opacity: tape === 'hidden' ? 0 : 1,
+        }}
+      >
+        <Tape x={0} y={0} />
+      </g>
 
       {KIROS.map((k) => {
         const rt = station[k.slug]

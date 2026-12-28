@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { resetGuest } from './guest'
 import { InfoPanel } from './components/InfoPanel'
-import { CmPlayer } from './components/CmPlayer'
+import { CmPanel } from './components/CmPanel'
 import { EventPanel } from './components/EventPanel'
 import { Station } from './components/Station'
+import { useCmPipeline } from './useCmPipeline'
 import { useEvents } from './useEvents'
 import { useStation } from './useStation'
 
 export default function App() {
   const { station, status, error, retry, setKiro } = useStation()
-  const { bubbles, log, busy, run, spot } = useEvents(setKiro)
+  const { bubbles, log, busy, run } = useEvents(setKiro)
+  const cm = useCmPipeline(setKiro, run)
   const [selected, setSelected] = useState<string | null>(null)
 
   return (
@@ -28,13 +30,13 @@ export default function App() {
       )}
 
       <div className="grid w-full gap-4 md:grid-cols-[1fr_300px]">
-        <Station station={station} selected={selected} cmOn={!!spot?.playing} bubbles={bubbles} onSelect={setSelected} />
+        <Station station={station} selected={selected} cmOn={!!cm.spot?.playing} tape={cm.job ? (cm.job.phase === 'creating' ? 'desk' : 'transit') : 'hidden'} shelf={cm.queue.length} bubbles={{ ...cm.bubbles, ...bubbles }} onSelect={setSelected} />
         <div className="flex flex-col gap-4">
-          <CmPlayer spot={spot} />
+          <CmPanel job={cm.job} queue={cm.queue} spot={cm.spot} now={cm.now} />
           <InfoPanel slug={selected} onClose={() => setSelected(null)} />
         </div>
       </div>
-      <EventPanel busy={busy} disabled={status !== 'ready'} log={log} onRun={run} />
+      <EventPanel busy={busy} agencyBusy={!!cm.job} disabled={status !== 'ready'} log={log} onRun={(t) => void run(t)} onRequestCm={cm.requestCm} />
       <footer className="pb-4 text-xs text-gray-500">
         You are playing as an automatic guest. No sign-up needed.{' '}
         <button

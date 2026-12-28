@@ -7,26 +7,41 @@ interface Props {
   busy: boolean
   disabled: boolean
   log: LogEntry[]
-  onRun: (type: EventType, opts?: { seconds?: SpotSeconds }) => void
+  agencyBusy: boolean
+  onRun: (type: EventType) => void
+  onRequestCm: (seconds: SpotSeconds) => void
 }
 
-export function EventPanel({ busy, disabled, log, onRun }: Props) {
+export function EventPanel({ busy, disabled, agencyBusy, log, onRun, onRequestCm }: Props) {
   return (
     <section className="w-full rounded-xl border border-violet-200 bg-white p-4 shadow-sm">
-      <h2 className="mb-2 text-sm font-bold text-violet-900">Trigger an event</h2>
+      <h2 className="mb-2 text-sm font-bold text-violet-900">Ask the ad agency</h2>
       <div className="flex flex-wrap gap-2">
-        {EVENT_TYPES.flatMap((t) =>
-          (EVENTS[t].variants ?? [{ label: EVENTS[t].label, seconds: undefined }]).map((v) => (
-            <button
-              key={`${t}-${v.label}`}
-              disabled={busy || disabled}
-              onClick={() => onRun(t, v.seconds ? { seconds: v.seconds } : undefined)}
-              className="rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
-            >
-              {v.label}
-            </button>
-          )),
-        )}
+        {([15, 30] as const).map((sec) => (
+          <button
+            key={sec}
+            disabled={agencyBusy || disabled}
+            onClick={() => onRequestCm(sec)}
+            className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50"
+          >
+            Create a {sec}s CM
+          </button>
+        ))}
+      </div>
+      <p className="mt-1 text-xs text-gray-500">The agency makes the CM and delivers it. The station decides when to air it.</p>
+
+      <h2 className="mb-2 mt-4 text-sm font-bold text-violet-900">Trigger an incident</h2>
+      <div className="flex flex-wrap gap-2">
+        {EVENT_TYPES.filter((t) => !EVENTS[t].internal).map((t) => (
+          <button
+            key={t}
+            disabled={busy || disabled}
+            onClick={() => onRun(t)}
+            className="rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
+          >
+            {EVENTS[t].label}
+          </button>
+        ))}
       </div>
       <h3 className="mb-1 mt-4 text-xs font-bold uppercase text-gray-500">Station log</h3>
       {log.length === 0 ? (

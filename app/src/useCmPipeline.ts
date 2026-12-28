@@ -1,0 +1,152 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { backend, fire } from './backend'
+import { buildScenes, pickUpdates, type Scene, type SpotSeconds, type Update } from './cmSpot'
+import type { RunOptions } from './useEvents'
+import type { EventType } from './events'
+import type { KiroRuntime } from './state/kiroMachine'
+
+/** Demo-time constants (real TV works in hours, a demo works in seconds). */
+export const CREATE_MS: Record<SpotSeconds, number> = { 15: 5000, 30: 8000 }
+export const DELIVER_MS = 3500
+export const MIN_LEAD_MS = 10000
+export const GAP_MS = 4000
+
+/** The station's rule: at least 10 s after delivery, and 4 s after the previous CM ends. */
+export function nextAirAt(now: number, lastEnd: number) {
+  return Math.max(now + MIN_LEAD_MS, lastEnd + GAP_MS)
+}
+const CURSOR_KEY = 'kbs.cmCursor'
+
+export interface Job { phase: 'creating' | 'delivering'; seconds: SpotSeconds; items: Update[] }
+export interface QueuedCm { id: number; seconds: SpotSeconds; items: Update[]; airAt: number }
+export interface Spot {
+  id: number
+  seconds: SpotSeconds
+  scenes: Scene[]
+  index: number
+  playing: boolean
+  items: Update[]
+}
+
+type SetKiro = (slug: string, patch: Partial<KiroRuntime>) => void
+type RunEvent = (type: EventType, opts?: RunOptions) => Promise<boolean>
+
+const VIEWERS = ['viewer1', 'viewer2', 'viewer3']
+
+/**
+ * The CM supply chain:
+ *  1. The ad agency gathers the latest AWS and Kiro news and makes a CM.
+ *  2. It delivers the CM to the station.
+ *  3. The station (Producer Kiro) decides which CM airs and when: first in, first out.
+ *  4. The CM airs on every home's TV.
+ */
+export function useCmPipeline(setKiro: SetKiro, runEvent: RunEvent) {
+  const [job, setJob] = useState<Job | null>(null)
+  const [queue, setQueue] = useState<QueuedCm[]>([])
+  const [spot, setSpot] = useState<Spot | null>(null)
+  const [bubbles, setBubbles] = useState<Record<string, string>>({})
+  const [now, setNow] = useState(() => Date.now())
+  const timers = useRef<number[]>([])
+  const jobRef = useRef(false)
+  const queueRef = useRef<QueuedCm[]>([])
+  const lastEndRef = useRef(0)
+
+  const later = useCallback((ms: number, fn: () => void) => {
+    timers.current.push(window.setTimeout(fn, ms))
+  }, [])
+  const say = useCallback((slug: string, text: string | null) => {
+    setBubbles((b) => {
+      const next = { ...b }
+      if (text) next[slug] = text
+      else delete next[slug]
+      return next
+    })
+  }, [])
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+
+  // Countdown clock, only while something is scheduled or on air.
+  const ticking = queue.length > 0 || !!spot?.playing
+  useEffect(() => {
+    if (!ticking) return
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [ticking])
+
+  const air = useCallback(
+    (cm: QueuedCm) => {
+      queueRef.current = queueRef.current.filter((q) => q.id !== cm.id)
+      setQueue(queueRef.current)
+      const scenes = buildScenes(cm.seconds, cm.items)
+      setSpot({ id: cm.id, seconds: cm.seconds, scenes, index: 0, playing: true, items: cm.items })
+
+      setKiro('producer', { state: 'work' })
+      setKiro('cm_creator', { state: 'happy' })
+      for (const v of VIEWERS) setKiro(v, { state: 'happy' })
+      say('viewer2', "Oh, I didn't know about that update!")
+      later(7000, () => say('viewer2', null))
+      fire(backend().from('events').insert({ type: 'cm_aired', payload: { seconds: cm.seconds, update_ids: cm.items.map((u) => u.id) } }))
+
+      let t = 0
+      scenes.forEach((sc, i) => {
+        t += sc.ms
+        if (i < scenes.length - 1) later(t, () => setSpot((p) => (p ? { ...p, index: i + 1 } : p)))
+      })
+      later(cm.seconds * 1000, () => {
+        setSpot((p) => (p ? { ...p, playing: false } : p))
+        for (const s of ['producer', 'cm_creator', ...VIEWERS]) setKiro(s, { state: 'idle' })
+      })
+    },
+    [later, say, setKiro],
+  )
+
+  /** The station decides. First in, first out, never earlier than 10 s from now and never on top of another CM. */
+  const schedule = useCallback(
+    (cm: Omit<QueuedCm, 'airAt'>) => {
+      const airAt = nextAirAt(Date.now(), lastEndRef.current)
+      lastEndRef.current = airAt + cm.seconds * 1000
+      const queued = { ...cm, airAt }
+      queueRef.current = [...queueRef.current, queued]
+      setQueue(queueRef.current)
+      setNow(Date.now())
+      later(airAt - Date.now(), () => air(queued))
+    },
+    [air, later],
+  )
+
+  const requestCm = useCallback(
+    (seconds: SpotSeconds) => {
+      if (jobRef.current) return
+      jobRef.current = true
+      const cursor = Number(localStorage.getItem(CURSOR_KEY) ?? 0) || 0
+      const items = pickUpdates(seconds === 30 ? 3 : 1, cursor)
+      localStorage.setItem(CURSOR_KEY, String(cursor + items.length))
+
+      setJob({ phase: 'creating', seconds, items })
+      setKiro('cm_creator', { state: 'work' })
+      say('cm_creator', 'Checking the latest AWS and Kiro news...')
+
+      later(CREATE_MS[seconds], () => {
+        setJob({ phase: 'delivering', seconds, items })
+        setKiro('cm_creator', { state: 'idle' })
+        say('cm_creator', 'The CM is ready. Sending it to the station!')
+        setKiro('gateway', { state: 'work' })
+        say('gateway', 'Receiving a CM file from the ad agency.')
+
+        later(DELIVER_MS, () => {
+          setJob(null)
+          jobRef.current = false
+          say('cm_creator', null)
+          say('gateway', null)
+          setKiro('gateway', { state: 'idle' })
+          schedule({ id: Date.now(), seconds, items })
+          // The station reacts. Skipped quietly if another event is playing.
+          void runEvent('add_cm_slot', { updateId: items[0].id, payload: { seconds, update_ids: items.map((u) => u.id) } })
+        })
+      })
+    },
+    [later, runEvent, say, schedule, setKiro],
+  )
+
+  return { job, queue, spot, now, bubbles, requestCm }
+}

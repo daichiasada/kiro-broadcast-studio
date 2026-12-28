@@ -1,4 +1,4 @@
-import type { Spot } from '../useEvents'
+import type { Spot } from '../useCmPipeline'
 
 /** "On air" screen: shows the current scene of the CM spot and its sources. */
 export function CmPlayer({ spot }: { spot: Spot | null }) {
@@ -22,7 +22,7 @@ export function CmPlayer({ spot }: { spot: Spot | null }) {
             <p className="mt-1 text-sm text-gray-200">{scene.text}</p>
           </>
         ) : (
-          <p className="text-sm text-gray-400">No commercial on air. Press “Add CM Slot” to air one.</p>
+          <p className="text-sm text-gray-400">No commercial on air. Ask the ad agency for a CM.</p>
         )}
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded bg-gray-200" aria-hidden="true">

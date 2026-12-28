@@ -39,10 +39,12 @@ User story: As a visitor, I see who makes ads, who makes shows and who watches, 
 - WHEN an event is triggered THEN related Kiros in any building SHALL react and show a speech bubble. Kiros outside the AI-written set use fixed English lines.
 - State of all Kiros, including these, SHALL be persisted per guest (R5).
 
-## R10 CM = latest AWS and Kiro updates
-User story: As a visitor, I learn what is new in AWS and Kiro by watching a short commercial, the way a real TV viewer would.
-- A "CM" in this app SHALL be a spot that announces the latest AWS and Kiro updates.
-- The system SHALL offer a 15 second spot (one update) and a 30 second spot (three updates, mixing Kiro and AWS). Scene times SHALL add up to exactly the spot length.
-- WHILE a spot is on air THEN the TV in every home SHALL show it, a player SHALL show the current scene, and the sources SHALL be listed as links.
-- Update content SHALL come from a curated list reviewed by a human (`shared/updates.json`), not fetched live, and SHALL be rephrased, not copied.
-- The Bedrock prompt MAY include one update, but only by id from the curated list. Unknown ids SHALL be rejected.
+## R10 CM supply chain: agency makes, station decides
+User story: As a visitor, I see how a commercial about the latest AWS and Kiro updates travels from the ad agency to the viewers' TVs, and who decides what airs when.
+- A "CM" SHALL be a 15 or 30 second spot announcing the latest AWS and Kiro updates (15 s = one update, 30 s = three, mixing Kiro and AWS). Scene times SHALL add up to exactly the spot length.
+- WHEN the visitor asks the ad agency for a CM THEN CM Creator Kiro SHALL gather the news and make the CM, AND the CM SHALL be delivered to the station (a tape visibly travels between the buildings).
+- The station, not the visitor, SHALL decide which CM airs and when: first in, first out, at least 10 s after delivery and never overlapping another CM (4 s gap). The schedule SHALL be visible with a countdown and say Producer Kiro decides.
+- WHILE a CM is on air THEN every home's TV SHALL show it, a player SHALL show the scene, and the sources SHALL be listed as links.
+- Delivery and airing SHALL be saved as events (`add_cm_slot`, `cm_aired`).
+- Update content SHALL come from a curated, human-reviewed list (`shared/updates.json`), rephrased, with source links. The agency's "gathering" is a simulation over that list in the MVP.
+- The Bedrock prompt MAY include one update by id from the curated list. Unknown ids SHALL be rejected.

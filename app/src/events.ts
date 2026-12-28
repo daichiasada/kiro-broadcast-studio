@@ -10,8 +10,8 @@ export interface EventDef {
   steps: Step[]
   arrive?: Step[]
   fallback: Line[]
-  /** Optional buttons for events that come in several lengths. */
-  variants?: { label: string; seconds: 15 | 30 }[]
+  /** Internal events are triggered by the app, not by a button. */
+  internal?: boolean
   /** Kiros outside the AI-written set (agency, viewers, producers) get fixed lines. */
   extras: ExtraStep[]
 }
