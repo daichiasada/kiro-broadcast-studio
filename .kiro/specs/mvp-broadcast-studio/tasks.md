@@ -36,7 +36,7 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
 - [x] 3f. The Cloud as an AWS service map (R14)
 - [x] 3g. CM agent: periodic trigger, Bedrock script, 15 s and 30 s versions (R10)
 - [ ] 3h. Kiro personas (R15). Order: 3h.1 first; then 3h.2 and 3h.4 in parallel (no shared files); then 3h.3; then 3h.5.
-  - [ ] 3h.1 Persona data (R15.1-R15.4, R15.18 helper). INDEPENDENT (no prerequisite).
+  - [x] 3h.1 Persona data (R15.1-R15.4, R15.18 helper). INDEPENDENT (no prerequisite). Done 2026-12-29 except the reader test on the small-talk lines: it needs a fresh subagent and none was available in this run, so it is still open and must run before 3h.5.
     Files: `src/persona.ts` (types, `PROP_IDS`, `HABIT_IDS`, `personaLine`), `persona` on every `KiroDef` in `catalog.ts` (props, accents and habits from the design table, 3+ small-talk lines each), `src/persona.test.ts`.
     Tests: every Kiro has a persona with 1-2 props from `PROP_IDS`; accents match `#rrggbb` and are unique; lines are 12 words or fewer, printable ASCII, no digits, no `http`, no hype words; `personaLine` gives one sentence pair for every Kiro.
     Done when: `npm run check` passes and the reader test on all small-talk lines is recorded in the review notes (edu-writing-style).
