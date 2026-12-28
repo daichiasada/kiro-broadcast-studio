@@ -11,12 +11,17 @@ on:
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print what would happen; merge, label and comment on nothing
+        type: boolean
+        default: false
 permissions:
   contents: write
   pull-requests: write
   issues: write
   checks: read
-  actions: read
+  actions: write # dispatch ci on main after an auto-merge
   statuses: read
 concurrency:
   group: automerge
@@ -26,6 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
       AUTOMERGE_DAILY_LIMIT: ${{ vars.AUTOMERGE_DAILY_LIMIT }}
     steps:
       - uses: actions/checkout@v4

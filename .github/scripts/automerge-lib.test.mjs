@@ -43,6 +43,9 @@ test('touchesGate flags every gated path', () => {
     '.kiro/settings/mcp.json', '.kiro/steering/factory.md', 'app/migrations/1.sql', 'AGENTS.md',
     '.gitleaks.toml', 'amplify.jsonc', 'app/amplify.jsonc', './AGENTS.md', '.github\\x.yml',
     'app/migrations/deep/nested/x.sql', 'app/../.github/x',
+    'app/package.json', 'app/package-lock.json', 'app/.oxlintrc.json', 'app/tsconfig.json', 'app/tsconfig.app.json',
+    'app/vite.config.ts', 'app/playwright.config.ts', 'app/scripts/aws.sh', '.githooks/pre-commit',
+    'app/server/app.mjs', 'app/src/awsServices.ts',
   ]) assert.deepEqual(touchesGate([f]), [f.replace(/\\/g, '/').replace(/^\.\//, '')], f);
 });
 
@@ -50,7 +53,7 @@ test('touchesGate ignores near-miss paths', () => {
   for (const f of [
     'app/migrationsX/1.sql', 'app/migrations', 'github/x.yml', '.githubx/a', '.kiro/specs/a.md',
     '.kiro/hooksX/a', 'docs/AGENTS.md', 'app/src/.github/x', 'README.md', 'app/src/amplify.jsonc',
-    'AGENTS.md.bak', '.gitleaks.toml.bak',
+    'AGENTS.md.bak', '.gitleaks.toml.bak', 'app/src/package.json', 'app/src/App.tsx', 'app/scriptsX/a.sh',
   ]) assert.deepEqual(touchesGate([f]), [], f);
 });
 

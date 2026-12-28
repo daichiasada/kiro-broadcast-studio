@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # dispatched by automerge.yml after each auto-merge, so the main-branch brake sees it
 permissions:
   contents: read
 jobs:

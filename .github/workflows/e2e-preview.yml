@@ -42,7 +42,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Check the URL is an Amplify preview of this app
         run: |
-          case "$PREVIEW_URL" in https://*--kiro-broadcast-studio.amplify.app|https://*--kiro-broadcast-studio.amplify.app/) ;; *) echo "Not a preview URL of this app: $PREVIEW_URL"; exit 1;; esac
+          case "$PREVIEW_URL" in https://[A-Za-z0-9.-]*--kiro-broadcast-studio.amplify.app|https://[A-Za-z0-9.-]*--kiro-broadcast-studio.amplify.app/) ;; *) echo "Not a preview URL of this app: $PREVIEW_URL"; exit 1;; esac
       - run: npx playwright test
         env:
           E2E_BASE_URL: ${{ env.PREVIEW_URL }}

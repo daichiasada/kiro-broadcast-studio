@@ -1,7 +1,7 @@
 // Creates or updates ONE issue per JST day: "日次報告 / Daily report YYYY-MM-DD".
 // Env: REPORT_DATE (optional, YYYY-MM-DD). Default: the JST day that just ended.
-import { api, gh, repo } from './gh.mjs';
-import { jstDate, jstDayStartMs } from './automerge-lib.mjs';
+import { api, gh, repo, searchIssues } from './gh.mjs';
+import { jstDate, jstDayStartMs, searchTime } from './automerge-lib.mjs';
 import { formatReport, reportTitle, REPORT_LABEL } from './daily-report-lib.mjs';
 
 const R = repo();
@@ -13,10 +13,7 @@ const endMs = startMs + 24 * 3600_000;
 
 gh(['label', 'create', REPORT_LABEL, '--repo', R, '--color', 'fbca04', '--description', 'Daily post-report summary / 日次報告', '--force']);
 
-const from = new Date(startMs - 24 * 3600_000).toISOString().slice(0, 10);
-const to = new Date(endMs + 24 * 3600_000).toISOString().slice(0, 10);
-const q = encodeURIComponent(`repo:${R} is:pr is:merged merged:${from}..${to}`);
-const items = api(`search/issues?q=${q}&per_page=100`).items
+const items = searchIssues(`repo:${R} is:pr is:merged merged:${searchTime(startMs)}..${searchTime(endMs - 1000)}`)
   .filter((i) => {
     const t = Date.parse(i.pull_request?.merged_at ?? '');
     return t >= startMs && t < endMs;
@@ -38,7 +35,7 @@ const prs = items.map((i) => {
 
 const title = reportTitle(day);
 const body = formatReport(day, prs, R);
-const existing = api(`repos/${R}/issues?labels=${REPORT_LABEL}&state=all&per_page=100`)
+const existing = api(`repos/${R}/issues?labels=${REPORT_LABEL}&state=all&per_page=100`, { paginate: true })
   .find((i) => !i.pull_request && i.title === title);
 if (existing) {
   api(`repos/${R}/issues/${existing.number}`, { method: 'PATCH', fields: { body } });

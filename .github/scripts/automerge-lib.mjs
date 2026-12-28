@@ -11,8 +11,19 @@ export const GATED_PATH_PREFIXES = [
   '.kiro/settings/',
   '.kiro/steering/',
   'app/migrations/',
+  // Files that define what "CI is green" means: a PR must not be able to weaken its own check.
+  '.githooks/',
+  'app/scripts/',
+  // Paid-API code (Amazon Bedrock calls): path heuristic for the `cost` gate, which labels alone do not enforce.
+  'app/server/',
 ];
-export const GATED_EXACT_PATHS = ['AGENTS.md', '.gitleaks.toml', 'amplify.jsonc', 'app/amplify.jsonc'];
+export const GATED_EXACT_PATHS = [
+  'AGENTS.md', '.gitleaks.toml', 'amplify.jsonc', 'app/amplify.jsonc',
+  'app/package.json', 'app/package-lock.json', 'app/.oxlintrc.json', 'app/playwright.config.ts',
+  'app/vite.config.ts', 'app/src/awsServices.ts',
+];
+// app/tsconfig*.json and any vite/vitest/playwright/oxlint config file directly under app/.
+const GATED_PATTERNS = [/^app\/tsconfig[^/]*\.json$/, /^app\/(vite|vitest|playwright)(\.[^/]+)?\.config\.[cm]?[jt]s$/, /^app\/\.?oxlintrc[^/]*$/];
 
 // PR labels that mean a gate applies even when the files look harmless.
 export const GATE_LABELS = ['cost', 'permissions', 'brand', 'content-source', 'production'];
@@ -36,6 +47,7 @@ export function touchesGate(files) {
   return (files ?? []).map(normalize).filter((f) => {
     if (f.split('/').includes('..')) return true;
     if (GATED_EXACT_PATHS.includes(f)) return true;
+    if (GATED_PATTERNS.some((re) => re.test(f))) return true;
     return GATED_PATH_PREFIXES.some((prefix) => f.startsWith(prefix));
   });
 }
@@ -72,7 +84,7 @@ export function missingSections(body) {
 
 const FAILED = ['failure', 'timed_out'];
 
-/** True when the two latest completed ci runs on main both failed. Input: conclusions, latest first. */
+/** True when the two latest completed ci runs on main (push or dispatched after an auto-merge) both failed. Input: conclusions, latest first. */
 export function ciBrakeOn(recentCiRuns) {
   const runs = recentCiRuns ?? [];
   return runs.length >= 2 && FAILED.includes(runs[0]) && FAILED.includes(runs[1]);
@@ -126,6 +138,8 @@ export function decide({ pr = {}, files, labels = [], checkRuns = [], e2eOk = fa
 export function jstDate(date) {
   return new Date(date.getTime() + 9 * 3600_000).toISOString().slice(0, 10);
 }
+/** ISO timestamp without milliseconds, as the search API expects. */
+export const searchTime = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 export function jstDayStartMs(day) {
   return Date.parse(`${day}T00:00:00+09:00`);
 }

@@ -15,3 +15,9 @@ export function api(path, { method = 'GET', fields = {}, paginate = false } = {}
   const json = out.trim() === '' ? null : JSON.parse(out);
   return paginate ? json.flat() : json;
 }
+
+/** Runs a search/issues query across all pages (the API caps one page at 100 and the search at 1000 results). */
+export function searchIssues(q) {
+  const pages = api(`search/issues?q=${encodeURIComponent(q)}&per_page=100`, { paginate: true });
+  return pages.flatMap((p) => p.items ?? []);
+}

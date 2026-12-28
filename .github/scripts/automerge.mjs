@@ -1,7 +1,7 @@
 // Post-report mode runner (issue #34). Runs from the default branch only: it reads PR data through the
 // API and never checks out or executes PR head code.
-import { api, gh, repo } from './gh.mjs';
-import { decide, dailyLimit, jstDate, jstDayStartMs } from './automerge-lib.mjs';
+import { api, gh, repo, searchIssues } from './gh.mjs';
+import { decide, dailyLimit, jstDate, jstDayStartMs, searchTime } from './automerge-lib.mjs';
 
 const MARKER = '<!-- automerge-status -->';
 const LABELS = [
@@ -10,6 +10,7 @@ const LABELS = [
   ['pause-automerge', 'b60205', 'Stops auto-merge for this PR / このPRの自動マージを止める'],
 ];
 const R = repo();
+const DRY = process.env.DRY_RUN === 'true';
 
 function ensureLabels() {
   for (const [name, color, description] of LABELS) {
@@ -18,23 +19,34 @@ function ensureLabels() {
 }
 
 function mergedTodayCount() {
-  const now = new Date();
-  const startMs = jstDayStartMs(jstDate(now));
-  const since = new Date(startMs - 24 * 3600_000).toISOString().slice(0, 10);
-  const q = encodeURIComponent(`repo:${R} is:pr is:merged label:post-report merged:>=${since}`);
-  const res = api(`search/issues?q=${q}&per_page=100`);
-  return res.items.filter((i) => Date.parse(i.pull_request?.merged_at ?? '') >= startMs).length;
+  // Only the current JST day, all pages. The client-side filter guards against search index looseness.
+  const startMs = jstDayStartMs(jstDate(new Date()));
+  const items = searchIssues(`repo:${R} is:pr is:merged label:post-report merged:>=${searchTime(startMs)}`);
+  return items.filter((i) => Date.parse(i.pull_request?.merged_at ?? '') >= startMs).length;
 }
 
+// Runs on main from push (owner merges) or workflow_dispatch (dispatched below after each auto-merge, because
+// merges made with GITHUB_TOKEN do not start push runs).
 function recentCiConclusions() {
-  const res = api(`repos/${R}/actions/workflows/ci.yml/runs?branch=main&event=push&status=completed&per_page=2`);
-  return res.workflow_runs.map((r) => r.conclusion);
+  const res = api(`repos/${R}/actions/workflows/ci.yml/runs?branch=main&status=completed&per_page=10`);
+  return res.workflow_runs
+    .filter((r) => ['push', 'workflow_dispatch'].includes(r.event) && r.conclusion !== 'cancelled' && r.conclusion !== 'skipped')
+    .slice(0, 2)
+    .map((r) => r.conclusion);
 }
 
 function e2eOk(sha) {
   const statuses = api(`repos/${R}/commits/${sha}/statuses?per_page=100`);
   const latest = statuses.find((s) => s.context === 'e2e-preview'); // newest first
   return latest?.state === 'success';
+}
+
+function dispatchCi() {
+  try {
+    gh(['workflow', 'run', 'ci.yml', '--repo', R, '--ref', 'main']);
+  } catch (err) {
+    console.error(`could not dispatch ci on main: ${String(err.message).split('\n')[0]}`);
+  }
 }
 
 function upsertComment(number, text) {
@@ -49,7 +61,7 @@ function upsertComment(number, text) {
 }
 
 function main() {
-  ensureLabels();
+  if (!DRY) ensureLabels();
   const limit = dailyLimit(process.env);
   const recentCiRuns = recentCiConclusions();
   let mergedToday = mergedTodayCount();
@@ -76,6 +88,7 @@ function main() {
     });
     console.log(`#${pr.number} ${verdict.merge ? 'MERGE' : 'skip'}: ${verdict.reason}`);
 
+    if (DRY) continue;
     if (!verdict.merge) {
       upsertComment(pr.number, `**自動マージしません / Not auto-merged**\n\n${verdict.reason}\n\nオーナーがレビューします。 / The owner will review.`);
       continue;
@@ -85,6 +98,7 @@ function main() {
       gh(['pr', 'edit', String(pr.number), '--repo', R, '--add-label', 'post-report']);
       gh(['pr', 'merge', String(pr.number), '--repo', R, '--squash', '--match-head-commit', sha]);
       mergedToday += 1;
+      dispatchCi();
       upsertComment(pr.number, `**自動マージしました (事後報告) / Auto-merged (post-report)**\n\nCI check: success / e2e-preview: success\n\n確認したらラベル \`confirmed\` を付けてください。戻すには \`git revert\` のPRを作ります。\nAdd the label \`confirmed\` once you have checked it. To undo, open a \`git revert\` PR.`);
     } catch (err) {
       gh(['pr', 'edit', String(pr.number), '--repo', R, '--remove-label', 'post-report']);

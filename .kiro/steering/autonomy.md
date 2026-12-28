@@ -19,8 +19,10 @@ All must hold (logic in `.github/scripts/automerge-lib.mjs`):
 ## Owner gates / オーナーゲート
 These always need the owner, never auto-merged:
 - Paths: `.github/`, `.kiro/agents/`, `.kiro/hooks/`, `.kiro/settings/`, `.kiro/steering/`, `app/migrations/`, `AGENTS.md`, `.gitleaks.toml`, `amplify.jsonc`, `app/amplify.jsonc`.
+- Paths that define what CI checks: `.githooks/`, `app/scripts/`, `app/package.json`, `app/package-lock.json`, `app/.oxlintrc.json`, `app/tsconfig*.json`, `app/vite.config.ts`, `app/playwright.config.ts`. A PR cannot weaken its own `check`.
+- Paths that call paid APIs (Amazon Bedrock): `app/server/`, `app/src/awsServices.ts`.
 - Labels: `cost`, `permissions`, `brand`, `content-source`, `production`.
-- The gates in `factory.md` (scope, paid API, migration, brand, production) still apply: if a PR touches one, label it so it is held.
+- The gates in `factory.md` (scope, paid API, migration, brand, production) still apply: if a PR touches one, label it so it is held. Labels are applied by the PR author, so they are a prompt and not a control. Only the paths above are enforced by the workflow; paid-API or brand changes elsewhere in `app/` depend on the author's label.
 
 ## Labels / ラベル
 - `post-report`: merged without the owner, to be checked afterwards. Added by the workflow.
@@ -30,8 +32,8 @@ These always need the owner, never auto-merged:
 ## Brake / ブレーキ
 Auto-merge stops when any of these is true:
 - The PR has the label `pause-automerge`.
-- The two latest completed `ci` runs on `main` both failed.
-- The daily limit is reached: **100** merges per day, counted as PRs labelled `post-report` merged since 00:00 Asia/Tokyo (owner decision on issue #34). Override with the repository variable `AUTOMERGE_DAILY_LIMIT`.
+- The two latest completed `ci` runs on `main` both failed. Merges made with the workflow token do not start `push` runs, so the workflow dispatches `ci` on `main` after each auto-merge (`ci.yml` has `workflow_dispatch`) and the brake reads push and dispatch runs.
+- The daily limit is reached: **100** merges per day, counted as PRs labelled `post-report` merged since 00:00 Asia/Tokyo (all search pages are read) (owner decision on issue #34). Override with the repository variable `AUTOMERGE_DAILY_LIMIT`.
 Disabling the `automerge` workflow in the Actions tab stops everything.
 
 ## PR body, required sections / PR本文の必須セクション
