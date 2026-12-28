@@ -40,7 +40,7 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [x] 5.2 Accessibility: keyboard focus on Kiros, reduced motion.
   - [x] 5.3 English copy review.
 - [ ] 6. Deploy
-  - [ ] 6.1 `aws amplifygen3 create` and `deploy` to preview, verify Bedrock path (a green deploy does not prove the AI call works; check logs).
+  - [x] 6.1 `aws amplifygen3 create` and `deploy` to preview, verify Bedrock path (a green deploy does not prove the AI call works; check logs). Done: https://preview-qma3--kiro-broadcast-studio.amplify.app . Verified in the cloud: guest sign-in, Gateway Spike lines and CM scripts from Bedrock (tile says Live replies), AWS Health feed, no failed requests.
   - [ ] 6.2 Promote to production in ap-northeast-1. Test as a fresh guest in a private window.
   - [ ] 6.3 Estimate running cost for the article.
 - [ ] 7. Submission
