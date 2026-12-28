@@ -51,13 +51,15 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [ ] 7.5 Day before judging: open app, `aws amplifygen3 backend resume` if needed.
 
 ## Deploy runbook (task 6)
+Credentials live in `app/.env` (ignored by Git). Run AWS commands through `app/scripts/aws.sh`.
 ```bash
-aws login                                   # human step
 cd app
-aws amplifygen3 create --name kiro-broadcast-studio --region ap-northeast-1
-aws amplifygen3 integration connect bedrock --name ai --arn <Nova model or inference profile ARN> --env preview --env production
-# Before deploying: call that model once in the Bedrock console playground (see CLI help for model access rules).
-aws amplifygen3 deploy                      # preview
-aws amplifygen3 logs get --env preview ...  # check /api/react really reached Bedrock (source "bedrock", not "offline reply")
+./scripts/aws.sh aws amplifygen3 create --name kiro-broadcast-studio --region ap-northeast-1   # done: scoped IAM role, preview + production
+./scripts/aws.sh aws amplifygen3 integration connect bedrock --name ai \
+  --arn arn:aws:bedrock:ap-northeast-1:<account>:inference-profile/jp.amazon.nova-2-lite-v1:0 --env preview --env production   # done
+./scripts/aws.sh aws amplifygen3 deploy --env preview        # 6.1
+./scripts/aws.sh aws amplifygen3 logs get --env preview ...  # check /api/cm and /api/react really reached Bedrock
+./scripts/aws.sh aws amplifygen3 deploy --env production     # 6.2, only after preview is verified
 ```
-Open question: which Nova model/inference profile is offered in ap-northeast-1. Check in the Bedrock console first.
+Model: `jp.amazon.nova-2-lite-v1:0` (Japan-only inference profile, tested with the CM script prompt). Fallback: `apac.amazon.nova-lite-v1:0`.
+A green deploy does not prove the AI calls work: check the logs. After the contest, disable the access key.
