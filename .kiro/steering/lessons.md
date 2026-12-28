@@ -8,3 +8,5 @@
 - A 502 from `/api/react` or `/api/cm` is the designed fallback when Bedrock is not reachable. E2E checks allow exactly that.
 - YouTube switches the audio and title language by viewer locale. Record demos with the browser in English.
 - macOS `sed -i` needs `-i ''`. Prefer small Python edits for multi-line changes.
+- Agents with a `permissions` block load only on the V3 engine. Headless runs default to V2 and fail with `Mode '<agent>' not found`: use `--v3` (factory.sh).
+- The guard hook is the real boundary: the model refusing a command is not enough. Verified that the hook blocks reading app/.env even with --trust-all-tools.

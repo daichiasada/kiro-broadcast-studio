@@ -30,7 +30,8 @@ Verified against official docs and Builder Center articles (Dec 2026). Re-check 
 - Do not dramatise real incidents in other Regions. Live bulletins are only for the home Region. The drill uses a generic example.
 
 ## Factory tooling
-- Agents (`.kiro/agents/`, launch with `kiro-cli --agent factory-lead` from the repo root): lead (claude-opus-5.5), planner (claude-opus-5.5), builder (claude-sonnet-5.5), verifier (claude-haiku-5.5), curator (claude-sonnet-5.5), release (claude-sonnet-5.5). Strong models plan and decide; cheaper ones run checks. Change a model by editing its `model` field (IDs from `kiro-cli chat --list-models`).
+- Agents (`.kiro/agents/`). Launch from the repo root with `./factory.sh` (interactive) or `./factory.sh "<intent>"` (headless). The agents use `permissions`, a V3 field: always pass `--v3` (the script does). Without it the CLI says `Mode '<agent>' not found`.
+- Models per agent: lead (claude-opus-5.5), planner (claude-opus-5.5), builder (claude-sonnet-5.5), verifier (claude-haiku-5.5), curator (claude-sonnet-5.5), release (claude-sonnet-5.5). Strong models plan and decide; cheaper ones run checks. Change a model by editing its `model` field (IDs from `kiro-cli chat --list-models`).
 - MCP (`.kiro/settings/mcp.json`): `aws-mcp` (AWS MCP Server in Tokyo, read-only, credentials from `app/.env`), `playwright` (headless, isolated, allowed origins only), `github` (disabled until a token exists in `GITHUB_PERSONAL_ACCESS_TOKEN`).
 - Skills: workspace `.kiro/skills/` (verify-locally, deploy-preview, refresh-content, add-migration) and AWS skills in `~/.kiro/skills/` (aws-amplify, amazon-bedrock, estimating-aws-workload-costs, aws-observability).
 - Hooks: `.kiro/hooks/guard.json` blocks owner gates and secret access before any tool runs. Self-test: `bash .kiro/hooks/scripts/guard.test.sh`.
