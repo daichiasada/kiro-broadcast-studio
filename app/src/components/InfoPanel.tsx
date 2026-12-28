@@ -1,8 +1,12 @@
 import { serviceById } from '../awsServices'
 import { kiroBySlug } from '../catalog'
 import { personaLine } from '../persona'
+import type { BeaconState, HealthEvent } from '../health'
 
-export function InfoPanel({ slug, onClose }: { slug: string | null; onClose: () => void }) {
+/** What the AWS Health tile card shows besides the service text: the beacon sentence and the listed events. */
+export interface HealthInfo { state: BeaconState; text: string; events: HealthEvent[] }
+
+export function InfoPanel({ slug, onClose, health }: { slug: string | null; onClose: () => void; health?: HealthInfo }) {
   const svc = slug?.startsWith('svc:') ? serviceById(slug.slice(4)) : undefined
   if (svc) {
     return (
@@ -17,6 +21,23 @@ export function InfoPanel({ slug, onClose }: { slug: string | null; onClose: () 
         <p className="mt-2 text-sm text-gray-700">{svc.what}</p>
         <p className="mt-2 text-xs font-bold text-gray-500">Where you see it</p>
         <p className="text-sm text-gray-700">{svc.where}</p>
+        {svc.id === 'health' && health && (
+          <>
+            <h3 className="mt-2 text-xs font-bold uppercase text-gray-500">AWS Health (public events)</h3>
+            <p className="text-sm text-gray-700">{health.text}</p>
+            {health.events.length > 0 && (
+              <ul className="mt-1 space-y-0.5 text-xs text-gray-600">
+                {health.events.slice(0, 4).map((e) => (
+                  <li key={e.id}>
+                    {e.regionName || 'Global'} ({e.regionCode || 'global'}) · {e.serviceName}
+                    {e.startedAt > 0 && <span className="text-gray-500"> · since {new Date(e.startedAt).toISOString().slice(0, 10)}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-1 text-xs text-gray-500">Only an alert in the home Region (Tokyo) interrupts the broadcast. Events elsewhere are listed, nothing more.</p>
+          </>
+        )}
         <a className="mt-2 inline-block text-sm text-violet-700 underline" href={svc.docUrl} target="_blank" rel="noopener noreferrer">
           Official documentation
         </a>

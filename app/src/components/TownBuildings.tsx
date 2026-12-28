@@ -1,6 +1,7 @@
 import { BUILDINGS, ROOMS, type RoomId } from '../catalog'
 import { ANTENNAS, type Box, BUILDING_BOX, FLOOR_BOX, HOUSE_BOX, MAP_FONT, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
+import { signText } from '../town/status'
 
 /** The words on the signboard of the Broadcast Station (R16.1, Q1). Plain text only. */
 export const STATION_SIGN = 'Kiro World Station'
@@ -152,5 +153,35 @@ export function TownHouses({ tv }: { tv: TvState }) {
         )
       })}
     </>
+  )
+}
+
+/** Where the "On air" sign hangs: above the station roof, right of the tower base. */
+const SIGN_BOX = { x: 585, y: 190, w: 230, h: 34 }
+
+/**
+ * The "On air" sign above the TV station (R16.17). It only displays the on-air state in words and is a button that
+ * brings the On-air dock into view. It does not host, move or replace the player.
+ */
+export function OnAirSign({ line, onWatch }: { line: string; onWatch: () => void }) {
+  const { x, y, w, h } = SIGN_BOX
+  return (
+    <g
+      data-onair-sign
+      role="button"
+      tabIndex={0}
+      aria-label={`${line}. Watch the broadcast`}
+      className="town-sign"
+      onClick={onWatch}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onWatch()
+        }
+      }}
+    >
+      <rect x={x} y={y} width={w} height={h} rx="6" fill={PALETTE.cardFill} stroke={PALETTE.outline} strokeWidth="2" />
+      <text x={x + w / 2} y={y + 23} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{signText(line)}</text>
+    </g>
   )
 }

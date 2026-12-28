@@ -4,6 +4,9 @@ import { useReducedMotion } from './useReducedMotion'
 import { resetGuest } from './guest'
 import { InfoSheet } from './components/InfoSheet'
 import { OnAir } from './components/OnAir'
+import { OnAirDock, focusOnAir } from './components/OnAirDock'
+import { StatusStrip } from './components/StatusStrip'
+import { statusLines } from './town/status'
 import { EventPanel } from './components/EventPanel'
 import { Station } from './components/Station'
 import { serviceTiles } from './awsServices'
@@ -127,12 +130,16 @@ export default function App() {
     reducedMotion,
   })
 
+  const lines = statusLines({ block: channel.block, spot: cm.spot, upNext: cm.upNext, job: cm.job, prodJob: prod.job })
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col items-center gap-4 p-4">
-      <header className="text-center">
-        <h1 className="text-2xl font-bold text-violet-900">Kiro Broadcast Studio</h1>
+    <main className="mx-auto flex min-h-screen max-w-[1500px] flex-col items-center gap-3 p-3">
+      <header className="flex w-full flex-wrap items-baseline gap-x-3 text-left">
+        <h1 className="text-xl font-bold text-violet-900">Kiro Broadcast Studio</h1>
         <p className="text-sm text-gray-600">Meet the Kiros who keep the broadcast on air.</p>
       </header>
+      <StatusStrip lines={lines} onWatch={focusOnAir} />
+      <EventPanel busy={busy} agencyBusy={!!cm.job} newsOn={!!channel.newsEvent} onDrill={() => channel.interrupt(DRILL_EVENT)} disabled={status !== 'ready'} onRun={(t) => void run(t)} onRunAgent={cm.runNow} />
 
       {status === 'loading' && <p role="status" className="text-gray-600">Waking up the studio...</p>}
       {status === 'error' && (
@@ -142,13 +149,14 @@ export default function App() {
         </div>
       )}
 
-      <div className="grid w-full gap-4">
+      <div className="grid w-full items-start gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid min-w-0 gap-2">
         {openBuilding && (
           <button data-back-to-town className="justify-self-start rounded border border-violet-300 bg-white px-3 py-1 text-sm font-semibold text-violet-900" onClick={closeCutaway}>Back to town</button>
         )}
-        <Station station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tiles={tiles} block={channel.block} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'delivering' ? 'transit' : 'desk') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={eventBubbles} blinking={alive.blinking} habit={alive.habit} ambient={alive.ambient} openBuilding={openBuilding} onSelect={select} />
-        <div>
-          <h2 className="mb-1 text-xs font-bold uppercase text-amber-700">4. On air</h2>
+        <Station station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tiles={tiles} block={channel.block} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'delivering' ? 'transit' : 'desk') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={eventBubbles} blinking={alive.blinking} habit={alive.habit} ambient={alive.ambient} openBuilding={openBuilding} onAirLine={lines[0]} onWatch={focusOnAir} onSelect={select} />
+        </div>
+        <OnAirDock>
           <OnAir
             block={channel.block}
             sceneIndex={channel.sceneIndex}
@@ -158,15 +166,15 @@ export default function App() {
             onSkip={channel.skipToBreak}
             onVideoEnded={channel.videoEnded}
           />
-        </div>
+        </OnAirDock>
       </div>
-      <EventPanel busy={busy} agencyBusy={!!cm.job} newsOn={!!channel.newsEvent} health={{ ...beacon, events: health.events }} onDrill={() => channel.interrupt(DRILL_EVENT)} disabled={status !== 'ready'} onRun={(t) => void run(t)} nextRunAt={cm.nextRunAt} onRunAgent={cm.runNow} />
       <InfoSheet
         selected={selected}
         onClose={() => (openBuilding ? closeCutaway() : setSelected(null))}
         agency={{ job: cm.job, nextRunAt: cm.nextRunAt, lastRun: cm.lastRun, reports: cm.reports, disabled: status !== 'ready', onRunAgent: cm.runNow }}
         production={{ prodJob: prod.job, programLibrary: prod.library, programReports: prod.reports }}
         station={{ block: channel.block, upNext: cm.upNext, guide: prod.guide, programLibrary: prod.library, library: cm.library, log }}
+        health={{ ...beacon, events: health.events }}
       />
       <footer className="pb-4 text-xs text-gray-500">
         You are playing as an automatic guest. No sign-up needed.{' '}

@@ -359,3 +359,122 @@ test('the camera zoom takes 400 ms or less (R16.11)', async ({ page }) => {
   expect(ms).toBeGreaterThan(0)
   expect(ms).toBeLessThanOrEqual(400)
 })
+
+// ---- 3i.8: status strip and On-air dock (R16.14, R16.17, R16.18, R16.19) ----
+
+test('the status strip shows its three lines and the sign reads the on-air state in words (R16.14, R16.17)', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/')
+  const strip = page.locator('[data-status-strip]')
+  await expect(strip).toBeVisible()
+  await expect(strip).toContainText(/On air: /)
+  await expect(strip).toContainText(/Next break: /)
+  await expect(strip).toContainText(/Agency: .* · Production: /)
+  for (const p of await strip.locator('p').allTextContents()) expect(p.length).toBeLessThanOrEqual(60)
+  const sign = page.locator('[data-onair-sign]')
+  await expect(sign).toHaveAttribute('role', 'button')
+  await expect(sign).toContainText('On air:')
+  // A program is on air: the sign still starts with "On air:" and the full line is in its name.
+  await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ })).toBeVisible({ timeout: 45_000 })
+  await expect(sign).toHaveAttribute('aria-label', /^On air: .+\. Watch the broadcast$/)
+  await expect(page.getByRole('button', { name: 'Run a breaking news drill' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Run a breaking news drill' }).click()
+  await expect(sign).toContainText('Breaking news', { timeout: 20_000 })
+  await expect(strip).toContainText('On air: Breaking news')
+})
+
+test('the demo row keeps its three buttons in one row under the strip (R16.19)', async ({ page }) => {
+  await page.goto('/')
+  const strip = (await page.locator('[data-status-strip]').boundingBox())!
+  const ys: number[] = []
+  for (const name of ['Run the trigger now (demo)', 'Gateway Spike', 'Run a breaking news drill']) {
+    const b = (await page.getByRole('button', { name, exact: true }).first().boundingBox())!
+    expect(b.y).toBeGreaterThanOrEqual(strip.y + strip.height - 1)
+    ys.push(Math.round(b.y))
+  }
+  expect(new Set(ys).size).toBe(1)
+})
+
+test('the AWS Health list is on the AWS Health tile card, not in the page (R16.19)', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('AWS Health (public events)')).toHaveCount(0)
+  await page.locator('.svc-tile[aria-label^="AWS Health"]').click({ force: true })
+  await expect(sheet(page).getByRole('heading', { name: 'AWS Health (public events)' })).toBeVisible()
+  await expect(sheet(page)).toContainText('Only an alert in the home Region')
+})
+
+test('the dock is on the page at 1440 x 900 with the town, and the iframe or dock node survives a sheet and a cutaway (R16.17)', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ })).toBeVisible({ timeout: 45_000 })
+  const dock = page.locator('[data-onair]')
+  const vp = page.viewportSize()!
+  for (const box of [(await dock.boundingBox())!, (await town(page).boundingBox())!, (await page.locator('[data-status-strip]').boundingBox())!]) {
+    expect(box.y + box.height).toBeLessThanOrEqual(vp.height + 1)
+  }
+  // Mark the dock and, when a video is on air, its iframe.
+  await page.evaluate(() => {
+    ;(window as unknown as { __dock: Element | null }).__dock = document.querySelector('[data-onair]')
+    ;(window as unknown as { __frame: Element | null }).__frame = document.querySelector('[data-onair] iframe')
+  })
+  await page.locator('[data-building="station"]').focus()
+  await page.keyboard.press('Enter') // opens the cutaway and the sheet
+  await expect(page.locator('[data-building="station"]')).toHaveAttribute('aria-expanded', 'true')
+  await expect(sheet(page)).toHaveCount(1)
+  await page.keyboard.press('Escape') // closes the sheet and the cutaway
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(page.locator('[data-building="station"]')).toHaveAttribute('aria-expanded', 'false')
+  await page.locator('.svc-tile[aria-label^="Amazon Bedrock"]').click({ force: true })
+  await expect(sheet(page)).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  const same = await page.evaluate(() => {
+    const w = window as unknown as { __dock: Element | null; __frame: Element | null }
+    const frame = document.querySelector('[data-onair] iframe')
+    return { dock: w.__dock === document.querySelector('[data-onair]') && !!w.__dock?.isConnected, frame: w.__frame ? w.__frame === frame && !!frame?.isConnected : null }
+  })
+  expect(same.dock).toBe(true)
+  expect(same.frame === null || same.frame).toBe(true)
+})
+
+test('150 words or fewer in the first screen with no sheet open (R16.18)', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('[data-status-strip]')).toBeVisible()
+  const words = await page.evaluate(() => {
+    const dock = document.querySelector('[data-onair]')
+    let n = 0
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const el = node.parentElement
+      if (!el || el.closest('[data-onair]') === dock || el.closest('.bubble-wrap') || el.closest('script,style')) continue
+      if (dock?.contains(el) || el.closest('foreignObject')) continue
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      const r = range.getBoundingClientRect()
+      if (r.width === 0 || r.height === 0 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) continue
+      n += (node.textContent ?? '').trim().split(/\s+/).filter(Boolean).length
+    }
+    return n
+  })
+  expect(words).toBeLessThanOrEqual(150)
+})
+
+test.describe('narrow dock', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+  test('Watch and the On air sign each bring "Skip to the next" into view (R16.17)', async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.goto('/')
+    const skip = page.getByRole('button', { name: /Skip to the next (program|break)/ })
+    await expect(skip).toBeVisible({ timeout: 45_000 })
+    const inView = () =>
+      skip.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return r.top >= 0 && r.bottom <= innerHeight
+      })
+    for (const open of [() => page.getByRole('button', { name: 'Watch', exact: true }).click(), () => page.locator('[data-onair-sign]').focus().then(() => page.keyboard.press('Enter'))]) {
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await page.waitForTimeout(100)
+      await open()
+      await expect.poll(inView).toBe(true)
+    }
+  })
+})

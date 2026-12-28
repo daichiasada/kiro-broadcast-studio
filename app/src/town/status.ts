@@ -63,3 +63,9 @@ export const statusLines = (i: StatusInput): [string, string, string] => [
   nextBreak(i),
   `Agency: ${agencyPhrase(i.job)} · Production: ${productionPhrase(i.prodJob)}`,
 ]
+
+/** The longest the "On air" sign above the station shows (it is one SVG row, R16.17). */
+export const SIGN_MAX = 21
+
+/** The sign text: the "On air" line, cut to fit the sign. The full line stays in the accessible name. */
+export const signText = (line: string) => (line.length > SIGN_MAX ? `${line.slice(0, SIGN_MAX - 3).trimEnd()}...` : line)
