@@ -1,7 +1,7 @@
-export type Layer = 'Audience' | 'Business' | 'Integration' | 'Infrastructure & Ops'
+export type Layer = 'Platform' | 'Audience' | 'Business' | 'Integration' | 'Infrastructure & Ops'
 export type KiroState = 'idle' | 'move' | 'work' | 'alert' | 'happy'
-export type RoomId = 'agency' | 'home1' | 'home2' | 'home3' | 'programming' | 'gateway' | 'infra'
-export type BuildingId = 'agency' | 'station' | 'home'
+export type RoomId = 'cloud' | 'agency' | 'home1' | 'home2' | 'home3' | 'programming' | 'gateway' | 'infra'
+export type BuildingId = 'sky' | 'agency' | 'station' | 'home'
 
 export interface Room {
   id: RoomId
@@ -29,6 +29,7 @@ export const BUILDINGS: { id: BuildingId; name: string }[] = [
 ]
 
 export const ROOMS: Room[] = [
+  { id: 'cloud', name: 'The Cloud', layer: 'Platform', building: 'sky', color: '#e0f2fe' },
   { id: 'agency', name: 'Creative Studio', layer: 'Business', building: 'agency', color: '#fff0e0' },
   { id: 'home1', name: 'Home 1', layer: 'Audience', building: 'home', color: '#fff4d6' },
   { id: 'home2', name: 'Home 2', layer: 'Audience', building: 'home', color: '#fff0cc' },
@@ -40,24 +41,29 @@ export const ROOMS: Room[] = [
 
 export const KIROS: KiroDef[] = [
   {
-    slug: 'producer', name: 'Producer Kiro', role: 'Programming producer', layer: 'Business',
+    slug: 'producer', name: 'Programming Kiro', role: 'Decides what airs, and when', layer: 'Business',
     homeRoom: 'programming', homeX: 340, color: '#b08cff',
-    blurb: 'Plans the broadcast schedule and books CM slots. Works at the business layer: what goes on air, and when.',
+    blurb: 'Runs programming (the schedule). Decides which commercial airs and when, then reports the airing back to the ad agency. Works at the business layer.',
   },
   {
-    slug: 'gateway', name: 'Gateway Kiro', role: 'Feed and API router', layer: 'Integration',
+    slug: 'gateway', name: 'Gateway Kiro', role: 'Receives files, sends the signal', layer: 'Integration',
     homeRoom: 'gateway', homeX: 620, color: '#6ec6ff',
-    blurb: 'Routes feeds and API traffic between systems. Works at the integration layer, where services talk to each other.',
+    blurb: 'Receives files from outside, such as commercials from the ad agency, and sends the broadcast signal out to the homes. Works at the integration layer, where systems talk to each other.',
   },
   {
     slug: 'ops', name: 'Ops Kiro', role: 'Monitoring and scaling', layer: 'Infrastructure & Ops',
     homeRoom: 'infra', homeX: 300, color: '#7fd99b',
-    blurb: 'Watches dashboards, scales capacity and handles alerts. Works at the infrastructure and operations layer.',
+    blurb: 'Watches dashboards, scales capacity and handles alerts when something goes wrong. Works at the infrastructure and operations layer.',
   },
   {
-    slug: 'engineer', name: 'Engineer Kiro', role: 'Release engineer', layer: 'Infrastructure & Ops',
-    homeRoom: 'infra', homeX: 600, color: '#ffb86b',
-    blurb: 'Deploys releases and rolls them back when needed. Works at the infrastructure and operations layer.',
+    slug: 'master_control', name: 'Master Control Kiro', role: 'Plays the broadcast on air', layer: 'Infrastructure & Ops',
+    homeRoom: 'infra', homeX: 620, color: '#ffb86b',
+    blurb: 'Presses play at the scheduled time and keeps the on-air feed running. Works at the infrastructure and operations layer.',
+  },
+  {
+    slug: 'engineer', name: 'Engineer Kiro', role: 'Builds this whole world', layer: 'Platform',
+    homeRoom: 'cloud', homeX: 450, color: '#7dd3fc',
+    blurb: 'Lives in the cloud, outside every building. Builds and deploys the whole world: the buildings, the database and the sign-in. This is where AWS Amplify comes in.',
   },
   {
     slug: 'cm_creator', name: 'CM Creator Kiro', role: 'Makes commercials', layer: 'Business',

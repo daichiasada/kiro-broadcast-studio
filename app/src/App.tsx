@@ -9,9 +9,9 @@ import { useEvents } from './useEvents'
 import { useStation } from './useStation'
 
 export default function App() {
-  const { station, status, error, retry, setKiro } = useStation()
-  const { bubbles, log, busy, run } = useEvents(setKiro)
-  const cm = useCmPipeline(setKiro, run)
+  const { station, status, error, retry, setKiro, setKiroIf } = useStation()
+  const { bubbles, log, busy, run } = useEvents(setKiro, setKiroIf)
+  const cm = useCmPipeline(setKiro, setKiroIf, run)
   const [selected, setSelected] = useState<string | null>(null)
 
   return (

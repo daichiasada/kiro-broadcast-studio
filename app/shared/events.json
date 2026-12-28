@@ -92,6 +92,11 @@
         "slug": "program_creator",
         "state": "alert",
         "message": "Our live show is glitching!"
+      },
+      {
+        "slug": "master_control",
+        "state": "work",
+        "message": "Standing by on the backup feed."
       }
     ]
   }

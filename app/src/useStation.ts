@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useState } from 'react'
 import { backend, fire } from './backend'
-import { KIROS, kiroBySlug, type RoomId } from './catalog'
+import { KIROS, kiroBySlug, type KiroState, type RoomId } from './catalog'
 import { ensureGuest } from './guest'
 import { initialStation, isKiroState, stationReducer, type KiroRuntime } from './state/kiroMachine'
 
@@ -87,5 +87,17 @@ export function useStation() {
     )
   }, [])
 
-  return { station, status, error, retry: boot, setKiro }
+  /** Like setKiro, but only if the Kiro is still in state `from` (locally and in the database). */
+  const setKiroIf = useCallback((slug: string, from: KiroState, patch: Partial<KiroRuntime>) => {
+    dispatch({ type: 'setIf', slug, from, patch })
+    fire(
+      backend()
+        .from('kiros')
+        .update({ ...patch, updated_at: new Date().toISOString() })
+        .eq('slug', slug)
+        .eq('state', from),
+    )
+  }, [])
+
+  return { station, status, error, retry: boot, setKiro, setKiroIf }
 }

@@ -4,6 +4,7 @@ import { buildScenes, pickUpdates, type Scene, type SpotSeconds, type Update } f
 import { MAX_PLAYS, isActive, nextAirAt, pickNext, type LibCm } from './cmScheduler'
 import type { RunOptions } from './useEvents'
 import type { EventType } from './events'
+import type { KiroState } from './catalog'
 import type { KiroRuntime } from './state/kiroMachine'
 
 export const CREATE_MS: Record<SpotSeconds, number> = { 15: 5000, 30: 8000 }
@@ -33,6 +34,7 @@ export interface Spot {
 }
 
 type SetKiro = (slug: string, patch: Partial<KiroRuntime>) => void
+type SetKiroIf = (slug: string, from: KiroState, patch: Partial<KiroRuntime>) => void
 type RunEvent = (type: EventType, opts?: RunOptions) => Promise<boolean>
 
 const VIEWERS = ['viewer1', 'viewer2', 'viewer3']
@@ -41,10 +43,10 @@ const VIEWERS = ['viewer1', 'viewer2', 'viewer3']
  * The CM supply chain:
  *  1. The ad agency gathers the latest AWS and Kiro news and makes a CM.
  *  2. It delivers the CM to the station, which keeps it in its library.
- *  3. The station (Producer Kiro) decides which CM airs and when. A CM can air many times (up to MAX_PLAYS).
+ *  3. The station (Programming Kiro) decides which CM airs and when. A CM can air many times (up to MAX_PLAYS).
  *  4. The CM airs on every home's TV.
  */
-export function useCmPipeline(setKiro: SetKiro, runEvent: RunEvent) {
+export function useCmPipeline(setKiro: SetKiro, setKiroIf: SetKiroIf, runEvent: RunEvent) {
   const [job, setJob] = useState<Job | null>(null)
   const [library, setLibrary] = useState<LibCm[]>([])
   const [nextBreak, setNextBreak] = useState<NextBreak | null>(null)
@@ -118,6 +120,9 @@ export function useCmPipeline(setKiro: SetKiro, runEvent: RunEvent) {
     if (!cm) return
     const airAt = nextAirAt(Date.now(), lastEndRef.current)
     const nb = { cmId: cm.id, airAt }
+    const label = cm.items.length > 1 ? `${cm.items[0].headline} + ${cm.items.length - 1} more` : cm.items[0].headline
+    say('producer', `Next break: "${label}" (play ${cm.plays + 1} of ${MAX_PLAYS}).`)
+    later(5000, () => say('producer', null))
     nextRef.current = nb
     setNextBreak(nb)
     setNow(Date.now())
@@ -138,7 +143,13 @@ export function useCmPipeline(setKiro: SetKiro, runEvent: RunEvent) {
     setSpot({ id: Date.now(), cmId: cm.id, playNo, seconds: cm.seconds, scenes, index: 0, playing: true, items: cm.items })
     lastEndRef.current = Date.now() + cm.seconds * 1000
 
-    setKiro('producer', { state: 'work' })
+    setKiro('master_control', { state: 'work' })
+    say('master_control', 'Rolling the CM now!')
+    later(4000, () => say('master_control', null))
+    setKiro('gateway', { state: 'work' })
+    setKiro('program_creator', { state: 'idle' })
+    say('program_creator', 'Pausing the show for the break.')
+    later(4000, () => say('program_creator', null))
     setKiro('cm_creator', { state: 'happy' })
     for (const v of VIEWERS) setKiro(v, { state: 'happy' })
     say('viewer2', playNo === 1 ? "Oh, I didn't know about that update!" : 'This one again! Good to know.')
@@ -158,7 +169,14 @@ export function useCmPipeline(setKiro: SetKiro, runEvent: RunEvent) {
     later(cm.seconds * 1000, () => {
       airingRef.current = false
       setSpot((p) => (p ? { ...p, playing: false } : p))
-      for (const s of ['producer', 'cm_creator', ...VIEWERS]) setKiro(s, { state: 'idle' })
+      // Only undo what this airing set, so an incident that started meanwhile keeps its own states.
+      setKiroIf('cm_creator', 'happy', { state: 'idle' })
+      for (const v of VIEWERS) setKiroIf(v, 'happy', { state: 'idle' })
+      setKiroIf('master_control', 'work', { state: 'idle' })
+      setKiroIf('gateway', 'work', { state: 'idle' })
+      setKiroIf('program_creator', 'idle', { state: 'idle' })
+      say('program_creator', 'Back to the show!')
+      later(2500, () => say('program_creator', null))
       api.current.scheduleNext() // the station plans the next break
       sendReport(cm, playNo)
     })
@@ -196,7 +214,7 @@ export function useCmPipeline(setKiro: SetKiro, runEvent: RunEvent) {
         })
       })
     },
-    [later, runEvent, say, setKiro],
+    [later, runEvent, say, setKiro, setKiroIf],
   )
 
   return { reports, reportFlying, job, library, nextBreak, spot, now, bubbles, requestCm, shelf: library.filter(isActive).length, maxPlays: MAX_PLAYS }

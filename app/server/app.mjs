@@ -5,8 +5,8 @@ import events from '../shared/events.json' with { type: 'json' }
 import updates from '../shared/updates.json' with { type: 'json' }
 
 const KIRO_ROLES = {
-  producer: 'Producer Kiro (Business layer: schedules and CM slots)',
-  gateway: 'Gateway Kiro (Integration layer: routes feeds and API traffic)',
+  producer: 'Programming Kiro (Business layer: decides what airs and when, books CM slots)',
+  gateway: 'Gateway Kiro (Integration layer: receives files from outside and sends the signal out)',
   ops: 'Ops Kiro (Infrastructure & Ops layer: monitoring, scaling, alerts)',
 }
 

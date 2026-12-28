@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { backend, fire } from './backend'
-import { KIROS } from './catalog'
+import { KIROS, type KiroState } from './catalog'
 import { EVENTS, type EventType, type Line } from './events'
 import type { KiroRuntime } from './state/kiroMachine'
 
@@ -34,7 +34,10 @@ async function fetchLines(type: EventType, updateId?: string): Promise<{ lines: 
   }
 }
 
-export function useEvents(setKiro: (slug: string, patch: Partial<KiroRuntime>) => void) {
+export function useEvents(
+  setKiro: (slug: string, patch: Partial<KiroRuntime>) => void,
+  setKiroIf: (slug: string, from: KiroState, patch: Partial<KiroRuntime>) => void,
+) {
   const [bubbles, setBubbles] = useState<Record<string, string>>({})
   const [log, setLog] = useState<LogEntry[]>([])
   const [busy, setBusy] = useState(false)
@@ -53,7 +56,9 @@ export function useEvents(setKiro: (slug: string, patch: Partial<KiroRuntime>) =
       setBubbles({})
 
       // Move Kiros first so the station reacts instantly, even if the AI is slow.
-      const actors = [...ev.steps, ...ev.extras, ...(ev.arrive ?? [])]
+      // The state each Kiro ends up in during this scene. At the end only those still in it go back to their desk.
+      const finalState = new Map<string, KiroState>()
+      for (const s of [...ev.steps, ...ev.extras, ...(ev.arrive ?? [])]) finalState.set(s.slug, s.state)
       for (const s of [...ev.steps, ...ev.extras]) setKiro(s.slug, { state: s.state, ...('room' in s && s.room ? { room: s.room } : {}) })
       if (ev.arrive) {
         timers.current.push(
@@ -82,9 +87,9 @@ export function useEvents(setKiro: (slug: string, patch: Partial<KiroRuntime>) =
       // Only the Kiros this event touched go back to their desk, so a CM on air is not disturbed.
       timers.current.push(
         window.setTimeout(() => {
-          for (const slug of new Set(actors.map((a) => a.slug))) {
+          for (const [slug, state] of finalState) {
             const home = KIROS.find((k) => k.slug === slug)?.homeRoom
-            if (home) setKiro(slug, { state: 'idle', room: home })
+            if (home) setKiroIf(slug, state, { state: 'idle', room: home })
           }
           setBubbles({})
           busyRef.current = false
@@ -93,7 +98,7 @@ export function useEvents(setKiro: (slug: string, patch: Partial<KiroRuntime>) =
       )
       return true
     },
-    [setKiro],
+    [setKiro, setKiroIf],
   )
 
   return { bubbles, log, busy, run }

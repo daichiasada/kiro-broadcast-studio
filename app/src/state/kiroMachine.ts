@@ -9,6 +9,8 @@ export type StationState = Record<string, KiroRuntime>
 export type Action =
   | { type: 'load'; kiros: StationState }
   | { type: 'set'; slug: string; patch: Partial<KiroRuntime> }
+  /** Applies the patch only if the Kiro is still in state `from`. Lets two scenes share a Kiro without undoing each other. */
+  | { type: 'setIf'; slug: string; from: KiroState; patch: Partial<KiroRuntime> }
   | { type: 'resetAll' }
 
 export const initialStation = (): StationState =>
@@ -21,6 +23,9 @@ export function stationReducer(s: StationState, a: Action): StationState {
       return { ...initialStation(), ...a.kiros }
     case 'set':
       if (!s[a.slug]) return s
+      return { ...s, [a.slug]: { ...s[a.slug], ...a.patch } }
+    case 'setIf':
+      if (!s[a.slug] || s[a.slug].state !== a.from) return s
       return { ...s, [a.slug]: { ...s[a.slug], ...a.patch } }
     case 'resetAll':
       return initialStation()

@@ -46,7 +46,7 @@ export function CmPanel({ job, library, nextBreak, spot, now, reports }: Props) 
       <section className="rounded-xl border border-pink-200 bg-white p-3 shadow-sm">
         <h2 className="text-xs font-bold uppercase text-pink-700">2. Station schedule</h2>
         <p className="text-xs text-gray-500">
-          Producer Kiro decides which CM airs and when. Each CM can air up to {MAX_PLAYS} times.
+          Programming Kiro decides which CM airs and when. Each CM can air up to {MAX_PLAYS} times.
         </p>
         <p className="mt-1 text-sm text-gray-800">
           {next && nextBreak ? (

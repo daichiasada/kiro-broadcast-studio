@@ -5,9 +5,11 @@ import { KiroCharacter } from './KiroCharacter'
 
 const W = 900
 const ROOM_H = 182
+/** Height of the sky above the buildings, where the Engineer Kiro lives. */
+const SKY_H = 120
 
 /** Layout of each building and room, in SVG units. */
-const BUILDING_RECT: Record<BuildingId, { x: number; y: number; w: number; h: number }> = {
+const BUILDING_RECT: Record<Exclude<BuildingId, 'sky'>, { x: number; y: number; w: number; h: number }> = {
   agency: { x: 10, y: 10, w: 290, h: 216 },
   home: { x: 310, y: 10, w: 580, h: 216 },
   station: { x: 10, y: 262, w: 880, h: 596 },
@@ -20,8 +22,10 @@ const ROOM_RECT: Record<RoomId, { x: number; y: number; w: number }> = {
   programming: { x: 24, y: 286, w: 852 },
   gateway: { x: 24, y: 476, w: 852 },
   infra: { x: 24, y: 666, w: 852 },
+  cloud: { x: 24, y: -SKY_H, w: 852 },
 }
-const HEIGHT = 870
+const HEIGHT = 870 + 120
+const CLOUD_FEET = -22
 
 function Tape({ x, y }: { x: number; y: number }) {
   return (
@@ -57,9 +61,21 @@ export function Station({ station, selected, cmOn, tape, shelf, report, bubbles,
       viewBox={`0 0 ${W} ${HEIGHT}`}
       className="w-full max-w-4xl"
       role="img"
-      aria-label="Three buildings: an ad agency, a broadcast station with three floors, and the viewers' home"
+      aria-label="Three buildings: an ad agency, a broadcast station with three floors, and the viewers' homes, with the Engineer Kiro in the cloud above"
     >
+      {/* Sky: the Engineer Kiro builds the world from up here */}
+      <rect x="10" y="4" width={W - 20} height={SKY_H - 14} rx="14" fill="#e0f2fe" stroke="#7dd3fc" strokeWidth="2" strokeDasharray="6 5" />
+      <text x="26" y="24" fontSize="12" fontWeight="700" fill="#0369a1">THE CLOUD · outside every building</text>
+      <g aria-hidden="true" fill="#fff" stroke="#bae6fd" strokeWidth="2">
+        <ellipse cx="450" cy="100" rx="96" ry="16" />
+        <ellipse cx="400" cy="92" rx="40" ry="18" />
+        <ellipse cx="505" cy="92" rx="46" ry="18" />
+        <ellipse cx="120" cy="70" rx="60" ry="14" />
+        <ellipse cx="780" cy="60" rx="70" ry="14" />
+      </g>
+      <g transform={`translate(0 ${SKY_H})`}>
       {BUILDINGS.map((b) => {
+        if (b.id === 'sky') return null
         const r = BUILDING_RECT[b.id]
         return (
           <g key={b.id}>
@@ -78,7 +94,7 @@ export function Station({ station, selected, cmOn, tape, shelf, report, bubbles,
         <text x="600" y="248">↑ Broadcast signal</text>
       </g>
 
-      {ROOMS.map((r) => {
+      {ROOMS.filter((r) => r.building !== 'sky').map((r) => {
         const rr = ROOM_RECT[r.id]
         return (
           <g key={r.id}>
@@ -146,7 +162,8 @@ export function Station({ station, selected, cmOn, tape, shelf, report, bubbles,
         const away = rt.room !== k.homeRoom
         const rr = ROOM_RECT[rt.room]
         const x = away ? 330 + offsetIn(k.slug) * 110 : k.homeX
-        const y = rr.y + 170
+        const inSky = rt.room === 'cloud'
+        const y = inSky ? CLOUD_FEET : rr.y + 170
         const bubble = bubbles[k.slug]
         const bw = roomById(k.homeRoom).building === 'home' ? 170 : 200
         return (
@@ -160,7 +177,7 @@ export function Station({ station, selected, cmOn, tape, shelf, report, bubbles,
             />
             <text x="0" y="18" textAnchor="middle" fontSize="12" fill="#374151">{k.name}</text>
             {bubble && (
-              <foreignObject x={-bw / 2} y="-140" width={bw} height="55">
+              <foreignObject x={inSky ? 48 : -bw / 2} y={inSky ? -95 : -140} width={bw} height="55">
                 <div className="bubble-wrap">
                   <div className="bubble" role="status">{bubble}</div>
                 </div>
@@ -169,6 +186,7 @@ export function Station({ station, selected, cmOn, tape, shelf, report, bubbles,
           </g>
         )
       })}
+      </g>
     </svg>
   )
 }

@@ -20,13 +20,20 @@ All tables: `owner_id text not null default auth.uid() references auth."user"(id
 - `kiro_logs(id, owner_id, event_id, kiro_slug, message, source, created_at)`: source = bedrock|fallback.
 Static catalog (Kiro roles, rooms, event definitions) lives in code, not DB. First load seeds `kiros` for the guest.
 
-## Rooms and Kiros (initial)
-| Room | Layer | Kiro | Role |
+## Roles (R11)
+| Place | Layer | Kiro | Owns |
 |---|---|---|---|
-| Programming & Ops | Business | Producer Kiro | schedules, CM slots |
-| Integration Gateway | Integration | Gateway Kiro | routes feeds, API traffic |
-| Master & Infrastructure | Infra/Ops | Ops Kiro | monitoring, scaling, alerts |
-| (optional) Master & Infrastructure | Infra/Ops | Engineer Kiro | deploys, rollbacks |
+| The Cloud (outside) | Platform | Engineer | builds and deploys the whole world; no part in the broadcast chain |
+| Ad Agency | Business | CM Creator | gathers news, makes the CM, receives airing reports |
+| Station: Programming & Ops | Business | Programming (slug `producer`) | decides which CM airs and when; reports to the agency |
+| Station: Programming & Ops | Business | Program Creator | makes shows; pauses the show for a break |
+| Station: Integration Gateway | Integration | Gateway | receives the CM file; sends the signal out |
+| Station: Master & Infrastructure | Infrastructure & Ops | Master Control | plays the CM on air at the scheduled time |
+| Station: Master & Infrastructure | Infrastructure & Ops | Ops | monitors, scales, handles incidents |
+| Viewers' Homes | Audience | Viewer x3 | watch; show the effect of CMs and incidents |
+Slugs are unchanged where a Kiro was renamed (`producer`), so existing guest rows keep working. `engineer` moves to room `cloud`: on load, rows whose room differs from home are reset to home.
+Engineer sits in the sky band drawn above the buildings (`SKY_H`), with the speech bubble to the side.
+Scenes that share a Kiro use `setIf`: a scene resets a Kiro only if it is still in the state that scene set.
 
 ## Buildings (R9)
 `BUILDINGS` and `ROOMS` in `catalog.ts`; geometry in `Station.tsx`. Ad Agency and Viewers' Homes (rooms `home1`..`home3`, one Viewer Kiro and one TV each) sit side by side above the Broadcast Station (3 floors). Labels between them show the flow: CM material down to the station, broadcast signal up to the home.
@@ -41,14 +48,14 @@ New state `happy` needed migration `allow_happy_state`.
 2. Delivery (3.5 s): Gateway receives; a tape animates agency -> station shelf.
 3. Station decision (`cmScheduler.ts`, pure and unit-tested): delivered CMs join a library. `pickNext` chooses the least-aired, then oldest, skipping the one that just aired. `nextAirAt = max(now + 10 s, lastEnd + 4 s)`. After each airing the station plans the next break, until every CM has aired `MAX_PLAYS` (3) times and is retired. Station reaction to a delivery runs as event `add_cm_slot` (Bedrock lines, given the first update id).
 4. Airing: `cm_aired` event (with play number), TVs show CM, viewers happy, then idle.
-5. Report (3 s): after each airing Producer Kiro sends a report to the agency (envelope animation, label "Airing report"). CM Creator acknowledges and the agency panel lists it. Reports are kept in memory (last 5); the airing itself is already saved as `cm_aired`.
+5. Report (3 s): after each airing Programming Kiro sends a report to the agency (envelope animation, label "Airing report"). CM Creator acknowledges and the agency panel lists it. Reports are kept in memory (last 5); the airing itself is already saved as `cm_aired`.
 Library, next break and spot are in memory only (a reload drops them). Events are saved.
 `useEvents` resets only the Kiros an event touched, so incidents do not disturb a CM on air.
 Why curated and not live: external text in a prompt is an injection risk and a feed outage would break the demo. Next step (needs a decision): the server fetches fixed feed URLs, shows titles and links only, never sends them to the model.
 
 ## Events
-- `Add CM Slot`: Producer works, Gateway works, Ops idles. 
-- `Gateway Spike`: Gateway alert, Ops moves to Gateway room and works, Producer watches.
+- `Add CM Slot`: Programming works, Gateway works, Ops idles. 
+- `Gateway Spike`: Gateway alert, Ops moves to Gateway room and works, Programming watches. Master Control stands by on the backup feed.
 - Add 1-2 more later (e.g. `Deploy Release`) only if time permits.
 Flow: click -> insert `events` row -> client starts animations -> `POST /api/react` -> Bedrock returns JSON `{kiro_slug, message, new_state}[]` -> insert `kiro_logs`, update `kiros`, show bubbles.
 Fallback: 8s timeout or invalid JSON -> canned lines from a static table, `source = fallback`.

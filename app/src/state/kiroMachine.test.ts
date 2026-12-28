@@ -21,6 +21,11 @@ describe('stationReducer', () => {
     expect(s.ops.room).toBe('gateway')
     expect(s.engineer.state).toBe('idle')
   })
+  it('setIf only changes a Kiro that is still in the expected state', () => {
+    const alerting = stationReducer(initialStation(), { type: 'set', slug: 'gateway', patch: { state: 'alert' } })
+    expect(stationReducer(alerting, { type: 'setIf', slug: 'gateway', from: 'work', patch: { state: 'idle' } }).gateway.state).toBe('alert')
+    expect(stationReducer(alerting, { type: 'setIf', slug: 'gateway', from: 'alert', patch: { state: 'idle' } }).gateway.state).toBe('idle')
+  })
   it('validates states', () => {
     expect(isKiroState('work')).toBe(true)
     expect(isKiroState('dance')).toBe(false)
