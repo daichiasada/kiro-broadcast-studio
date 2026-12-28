@@ -1,0 +1,139 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  decide, touchesGate, gateLabels, missingSections, ciBrakeOn, dailyLimit,
+  DEFAULT_DAILY_LIMIT, jstDate, jstDayStartMs,
+} from './automerge-lib.mjs';
+
+const body = `## Change / 変更内容
+Fix a label.
+## Commands run and results / 実行したコマンド
+npm run check: exit 0
+## Decisions taken with defaults / 既定値で決めたこと
+none
+## Not verified / 未検証
+none
+## Screenshots (#33) / スクリーンショット
+N/A
+## How to revert / 戻し方
+git revert the PR
+`;
+const base = () => ({
+  pr: { number: 1, draft: false, body },
+  files: ['app/src/App.tsx'],
+  labels: [],
+  checkRuns: [{ name: 'check', conclusion: 'success' }],
+  e2eOk: true,
+  mergedToday: 0,
+  recentCiRuns: ['success', 'success'],
+  limit: 100,
+});
+
+test('default limit is 100 and env overrides it', () => {
+  assert.equal(DEFAULT_DAILY_LIMIT, 100);
+  assert.equal(dailyLimit({}), 100);
+  assert.equal(dailyLimit({ AUTOMERGE_DAILY_LIMIT: '5' }), 5);
+  assert.equal(dailyLimit({ AUTOMERGE_DAILY_LIMIT: 'x' }), 100);
+  assert.equal(dailyLimit({ AUTOMERGE_DAILY_LIMIT: '0' }), 100);
+});
+
+test('touchesGate flags every gated path', () => {
+  for (const f of [
+    '.github/workflows/ci.yml', '.github/CODEOWNERS', '.kiro/agents/a.json', '.kiro/hooks/guard.json',
+    '.kiro/settings/mcp.json', '.kiro/steering/factory.md', 'app/migrations/1.sql', 'AGENTS.md',
+    '.gitleaks.toml', 'amplify.jsonc', 'app/amplify.jsonc', './AGENTS.md', '.github\\x.yml',
+    'app/migrations/deep/nested/x.sql', 'app/../.github/x',
+  ]) assert.deepEqual(touchesGate([f]), [f.replace(/\\/g, '/').replace(/^\.\//, '')], f);
+});
+
+test('touchesGate ignores near-miss paths', () => {
+  for (const f of [
+    'app/migrationsX/1.sql', 'app/migrations', 'github/x.yml', '.githubx/a', '.kiro/specs/a.md',
+    '.kiro/hooksX/a', 'docs/AGENTS.md', 'app/src/.github/x', 'README.md', 'app/src/amplify.jsonc',
+    'AGENTS.md.bak', '.gitleaks.toml.bak',
+  ]) assert.deepEqual(touchesGate([f]), [], f);
+});
+
+test('gateLabels', () => {
+  assert.deepEqual(gateLabels(['cost', 'x', 'Brand']), ['cost', 'Brand']);
+  assert.deepEqual(gateLabels(['bug']), []);
+});
+
+test('missingSections', () => {
+  assert.deepEqual(missingSections(body), []);
+  assert.deepEqual(missingSections(''), ['change', 'commands', 'decisions', 'unverified', 'screenshots', 'revert']);
+  assert.deepEqual(missingSections(body.replace('## How to revert / 戻し方\ngit revert the PR\n', '')), ['revert']);
+  // empty section content counts as missing; HTML comments do not count as content
+  assert.deepEqual(missingSections(body.replace('N/A', '<!-- todo -->')), ['screenshots']);
+});
+
+test('ciBrakeOn', () => {
+  assert.equal(ciBrakeOn(['failure', 'failure']), true);
+  assert.equal(ciBrakeOn(['failure', 'timed_out']), true);
+  assert.equal(ciBrakeOn(['failure', 'success']), false);
+  assert.equal(ciBrakeOn(['success', 'failure']), false);
+  assert.equal(ciBrakeOn(['failure']), false);
+  assert.equal(ciBrakeOn([]), false);
+});
+
+test('decide: merges when everything passes', () => {
+  const d = decide(base());
+  assert.equal(d.merge, true);
+  assert.equal(d.code, 'ok');
+});
+
+test('decide: every refusal branch', () => {
+  const cases = [
+    ['draft', (a) => { a.pr.draft = true; }],
+    ['fork', (a) => { a.pr.fromFork = true; }],
+    ['paused', (a) => { a.labels = ['pause-automerge']; }],
+    ['no-files', (a) => { a.files = []; }],
+    ['gate-path', (a) => { a.files = ['app/src/a.ts', '.github/workflows/x.yml']; }],
+    ['gate-label', (a) => { a.labels = ['production']; }],
+    ['check', (a) => { a.checkRuns = [{ name: 'check', conclusion: 'failure' }]; }],
+    ['check', (a) => { a.checkRuns = []; }],
+    ['check', (a) => { a.checkRuns = [{ name: 'other', conclusion: 'success' }]; }],
+    ['e2e', (a) => { a.e2eOk = false; }],
+    ['body', (a) => { a.pr.body = 'no sections'; }],
+    ['brake-ci', (a) => { a.recentCiRuns = ['failure', 'failure']; }],
+    ['brake-limit', (a) => { a.mergedToday = 100; }],
+  ];
+  for (const [code, mutate] of cases) {
+    const a = base();
+    mutate(a);
+    const d = decide(a);
+    assert.equal(d.merge, false, code);
+    assert.equal(d.code, code);
+    assert.match(d.reason, / \/ /, 'reason is bilingual');
+  }
+});
+
+test('decide: limit boundary', () => {
+  const a = base();
+  a.mergedToday = 99;
+  assert.equal(decide(a).merge, true);
+  a.mergedToday = 100;
+  assert.equal(decide(a).merge, false);
+  a.limit = 3;
+  a.mergedToday = 3;
+  assert.equal(decide(a).code, 'brake-limit');
+});
+
+test('decide: a gated file always wins, even with everything else green', () => {
+  for (const f of ['.github/x', '.kiro/agents/x', '.kiro/hooks/x', '.kiro/settings/x', 'app/migrations/x']) {
+    const a = base();
+    a.files = ['app/src/a.ts', f];
+    assert.equal(decide(a).merge, false, f);
+  }
+});
+
+test('decide: missing input fails closed', () => {
+  assert.equal(decide().merge, false);
+  assert.equal(decide({}).merge, false);
+});
+
+test('JST helpers', () => {
+  assert.equal(jstDate(new Date('2026-01-01T14:59:59Z')), '2026-01-01');
+  assert.equal(jstDate(new Date('2026-01-01T15:00:00Z')), '2026-01-02');
+  assert.equal(new Date(jstDayStartMs('2026-01-02')).toISOString(), '2026-01-01T15:00:00.000Z');
+});

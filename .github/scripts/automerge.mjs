@@ -1,0 +1,97 @@
+// Post-report mode runner (issue #34). Runs from the default branch only: it reads PR data through the
+// API and never checks out or executes PR head code.
+import { api, gh, repo } from './gh.mjs';
+import { decide, dailyLimit, jstDate, jstDayStartMs } from './automerge-lib.mjs';
+
+const MARKER = '<!-- automerge-status -->';
+const LABELS = [
+  ['post-report', '0e8a16', 'Merged without the owner, reported afterwards / オーナー確認なしでマージ済み(事後報告)'],
+  ['confirmed', '1d76db', 'Owner has checked this post-report PR / オーナー確認済み'],
+  ['pause-automerge', 'b60205', 'Stops auto-merge for this PR / このPRの自動マージを止める'],
+];
+const R = repo();
+
+function ensureLabels() {
+  for (const [name, color, description] of LABELS) {
+    gh(['label', 'create', name, '--repo', R, '--color', color, '--description', description, '--force']);
+  }
+}
+
+function mergedTodayCount() {
+  const now = new Date();
+  const startMs = jstDayStartMs(jstDate(now));
+  const since = new Date(startMs - 24 * 3600_000).toISOString().slice(0, 10);
+  const q = encodeURIComponent(`repo:${R} is:pr is:merged label:post-report merged:>=${since}`);
+  const res = api(`search/issues?q=${q}&per_page=100`);
+  return res.items.filter((i) => Date.parse(i.pull_request?.merged_at ?? '') >= startMs).length;
+}
+
+function recentCiConclusions() {
+  const res = api(`repos/${R}/actions/workflows/ci.yml/runs?branch=main&event=push&status=completed&per_page=2`);
+  return res.workflow_runs.map((r) => r.conclusion);
+}
+
+function e2eOk(sha) {
+  const statuses = api(`repos/${R}/commits/${sha}/statuses?per_page=100`);
+  const latest = statuses.find((s) => s.context === 'e2e-preview'); // newest first
+  return latest?.state === 'success';
+}
+
+function upsertComment(number, text) {
+  const body = `${MARKER}\n${text}`;
+  const comments = api(`repos/${R}/issues/${number}/comments`, { paginate: true });
+  const mine = comments.find((c) => c.body?.startsWith(MARKER));
+  if (mine) {
+    if (mine.body !== body) api(`repos/${R}/issues/comments/${mine.id}`, { method: 'PATCH', fields: { body } });
+  } else {
+    api(`repos/${R}/issues/${number}/comments`, { method: 'POST', fields: { body } });
+  }
+}
+
+function main() {
+  ensureLabels();
+  const limit = dailyLimit(process.env);
+  const recentCiRuns = recentCiConclusions();
+  let mergedToday = mergedTodayCount();
+  const base = api(`repos/${R}`).default_branch;
+  const prs = api(`repos/${R}/pulls?state=open&base=${encodeURIComponent(base)}&per_page=100`, { paginate: true });
+
+  for (const item of prs) {
+    if (item.draft) continue;
+    const pr = api(`repos/${R}/pulls/${item.number}`);
+    const sha = pr.head.sha;
+    const files = api(`repos/${R}/pulls/${pr.number}/files?per_page=100`, { paginate: true })
+      .flatMap((f) => [f.filename, f.previous_filename].filter(Boolean));
+    const checkRuns = api(`repos/${R}/commits/${sha}/check-runs?filter=latest&per_page=100`).check_runs
+      .map((c) => ({ name: c.name, conclusion: c.conclusion }));
+    const verdict = decide({
+      pr: { number: pr.number, draft: pr.draft, body: pr.body, fromFork: pr.head.repo?.full_name !== R },
+      files,
+      labels: pr.labels.map((l) => l.name),
+      checkRuns,
+      e2eOk: e2eOk(sha),
+      mergedToday,
+      recentCiRuns,
+      limit,
+    });
+    console.log(`#${pr.number} ${verdict.merge ? 'MERGE' : 'skip'}: ${verdict.reason}`);
+
+    if (!verdict.merge) {
+      upsertComment(pr.number, `**自動マージしません / Not auto-merged**\n\n${verdict.reason}\n\nオーナーがレビューします。 / The owner will review.`);
+      continue;
+    }
+    try {
+      // Add the label first so a merged PR is always reported, then merge only if the head is unchanged.
+      gh(['pr', 'edit', String(pr.number), '--repo', R, '--add-label', 'post-report']);
+      gh(['pr', 'merge', String(pr.number), '--repo', R, '--squash', '--match-head-commit', sha]);
+      mergedToday += 1;
+      upsertComment(pr.number, `**自動マージしました (事後報告) / Auto-merged (post-report)**\n\nCI check: success / e2e-preview: success\n\n確認したらラベル \`confirmed\` を付けてください。戻すには \`git revert\` のPRを作ります。\nAdd the label \`confirmed\` once you have checked it. To undo, open a \`git revert\` PR.`);
+    } catch (err) {
+      gh(['pr', 'edit', String(pr.number), '--repo', R, '--remove-label', 'post-report']);
+      upsertComment(pr.number, `**自動マージに失敗しました / Auto-merge failed**\n\nThe merge call was rejected (for example branch protection or a new commit). The owner will review. / マージが拒否されました。オーナーが確認します。`);
+      console.error(`#${pr.number} merge failed: ${String(err.message).split('\n')[0]}`);
+    }
+  }
+}
+
+main();

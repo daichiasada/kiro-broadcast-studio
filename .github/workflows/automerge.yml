@@ -1,0 +1,37 @@
+name: automerge
+# Post-report mode (issue #34). Rules: .kiro/steering/autonomy.md.
+# Safety: this workflow only runs scripts from the default branch. It reads PR data through the API and
+# never checks out or executes code from a PR head.
+on:
+  workflow_run:
+    workflows: [ci, e2e-preview]
+    types: [completed]
+  pull_request_target:
+    types: [labeled, unlabeled, ready_for_review]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  checks: read
+  actions: read
+  statuses: read
+concurrency:
+  group: automerge
+  cancel-in-progress: false
+jobs:
+  automerge:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      AUTOMERGE_DAILY_LIMIT: ${{ vars.AUTOMERGE_DAILY_LIMIT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: node .github/scripts/automerge.mjs
