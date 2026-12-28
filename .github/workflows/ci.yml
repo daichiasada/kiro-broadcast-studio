@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # dispatched by automerge.yml after each auto-merge, so the main-branch brake sees it
 permissions:
   contents: read
 jobs:
@@ -23,6 +24,9 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: bash ../.kiro/hooks/scripts/guard.test.sh
+      - name: Workflow script tests
+        working-directory: .
+        run: node --test ".github/scripts/*.test.mjs"
       - name: Secret scan (full history)
         working-directory: .
         run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact --no-banner --config /repo/.gitleaks.toml /repo

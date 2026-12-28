@@ -1,15 +1,30 @@
-## What changed
-<!-- One task per PR. Link the issue: Closes #123 -->
+## 変更内容 / Change
+<!-- One task per PR. Link the issue: Closes #123 / 1タスク1PR。Issueへのリンクを書く -->
 
-## Checks (real results)
-- [ ] `npm run check` (exit code)
+## 実行したコマンドと結果 / Commands run and results
+<!-- Real exit codes, not guesses / 実際の終了コード -->
+- [ ] `cd app && npm run check` (exit code)
 - [ ] `npm run secrets`
-- [ ] e2e on the PR preview (Amplify posts the URL)
-- [ ] Spec updated (requirement, design, task ticked)
+- [ ] e2e on the PR preview (Amplify posts the URL) / プレビューでのe2e
+- [ ] Spec updated (requirement, design, task ticked) / 仕様の更新
 
-## Not verified
+## 既定値で決めたこと / Decisions taken with defaults
+<!-- What you decided without asking, and why. Write "none" if nothing. / 聞かずに決めたこととその理由。なければ none -->
 
-## Gates touched
+## 未検証 / Not verified
+<!-- Write "none" if everything was verified. / すべて検証済みなら none -->
+
+## スクリーンショット / Screenshots (#33)
+<!-- Attach screenshots for UI changes, or write "N/A" / UI変更なら添付、なければ N/A -->
+
+## 戻し方 / How to revert
+<!-- e.g. open a `git revert` PR for this PR's merge commit / 例: このPRのマージコミットを `git revert` するPR -->
+
+## 触れたゲート / Gates touched
 <!-- none, or: scope / paid API / migration / agents-hooks-CI / brand -->
 
-Merging this PR deploys `main` to production. The owner merges.
+---
+Merging this PR deploys `main` to production. / このPRのマージで `main` が本番にデプロイされます。
+
+- Gated PRs (touching `.github/`, `.kiro/agents|hooks|settings|steering/`, `app/migrations/`, `AGENTS.md`, production config, or labelled `cost` `permissions` `brand` `content-source` `production`): the owner reviews and merges. ゲート対象のPRはオーナーがレビューしてマージします。
+- Other PRs: auto-merged when CI `check` and `e2e-preview` pass and all sections above are filled (post-report mode, see `.kiro/steering/autonomy.md`). Add the label `pause-automerge` to stop it. それ以外のPRはCIとe2eが通り、上の必須セクションが埋まっていれば自動マージされます(事後報告)。止めるにはラベル `pause-automerge`。
