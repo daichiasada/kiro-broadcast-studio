@@ -1,0 +1,12 @@
+# Uses the default rule set, plus allow-lists for files that only hold placeholders.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "placeholders and generated output"
+paths = [
+  '''app/\.env\.example''',
+  '''app/package-lock\.json''',
+  '''(^|/)node_modules/''',
+  '''app/e2e-(report|results)/''',
+]

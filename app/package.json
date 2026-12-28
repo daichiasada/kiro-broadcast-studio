@@ -5,10 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:api": "node server/index.mjs",
+    "dev:api": "node --watch-path=server --watch-path=shared server/index.mjs",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "e2e:preview": "E2E_BASE_URL=${E2E_BASE_URL:?set E2E_BASE_URL to the preview URL} playwright test",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "secrets": "gitleaks git --redact --no-banner --config ../.gitleaks.toml ..",
+    "dev:api:bedrock": "./scripts/aws.sh env BEDROCK_REGION=ap-northeast-1 BEDROCK_MODEL_ID=jp.amazon.nova-2-lite-v1:0 node --watch-path=server --watch-path=shared server/index.mjs"
   },
   "dependencies": {
     "@aws-amplifygen3/auth-js": "^1.0.0",
@@ -23,6 +30,7 @@
   },
   "devDependencies": {
     "@aws-amplifygen3/adapter-nodejs": "^1.0.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

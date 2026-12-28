@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Blocks commits that contain secrets. Versioned in .githooks (git config core.hooksPath .githooks).
+set -euo pipefail
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner --config .gitleaks.toml . || {
+    echo "Commit blocked by gitleaks: a secret looks staged. Keep keys in app/.env (ignored by Git)." >&2; exit 1; }
+fi
+# Fallback when gitleaks is not installed.
+if git diff --cached -U0 | grep -E -q 'AKIA[0-9A-Z]{16}|AWS_SECRET_ACCESS_KEY=[A-Za-z0-9/+]{20,}'; then
+  echo "Commit blocked: it looks like an AWS secret is staged." >&2; exit 1
+fi
