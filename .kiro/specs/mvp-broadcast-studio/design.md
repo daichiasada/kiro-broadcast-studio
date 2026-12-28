@@ -160,7 +160,7 @@ One view box of 1200 x 720. Everything in it is pure data with unit tests.
 - No AWS logo or service icon: tiles stay text (factory gate). No Kiro logo in the town; characters follow `brand.md` decision 2.
 
 ## Agent activity viewer (R17)
-Spec change: needs owner approval (issue #5). Nothing here is built yet. Open questions Q1 to Q5 are in R17.
+Spec change: needs owner approval (issue #5). Nothing here is built yet. Open questions Q1 to Q6 are in R17. This spec pull request carries `pause-automerge` until the owner answers.
 
 ### Architecture
 1. Writers. Client hooks (`useCmPipeline`, `useProduction`, `useChannel`, `useHealth`, `useEvents`) call `record(agentSlug, kind, summary, detail)` from `src/activity.ts` (R17.13). The two Bedrock paths also return a sanitized `trace` (R17.12).
@@ -168,7 +168,7 @@ Spec change: needs owner approval (issue #5). Nothing here is built yet. Open qu
 3. Pure helper `src/activity.ts`: `buildRows(source, input)` turns hook input or a trace into rows (allowlisted fields, 200 character summary, 1000 character prompt and reply with a `truncated` flag, 2 KB detail), and `redact(text)` from a shared module used by server and client (`shared/redact.mjs`, new file, imported by both). The queue batches inserts at most every 2 s, under the guest's JWT, through the existing `src/backend.ts` client.
 4. Store. `public.agent_activity` (below). The client keeps the loaded rows in a small in-app store (`useActivity`), so new rows show at once and a reload reads the table (R17.10).
 5. Viewer. `components/ActivityPanel.tsx` (agent list, tabs, rows, disclosure), opened from an "Activity" dock button. It reuses the `InfoSheet` focus rules (R16.16) and is non-modal.
-6. Reset. "Start with a fresh station" deletes `agent_activity` with the other guest tables (R17.14); cascade on `owner_id` covers guest deletion.
+6. Reset. Today the button in `App.tsx` calls `resetGuest()` (`src/guest.ts`, removes the saved login only) and reloads; no guest table is deleted. R17.14 adds one step before it: delete the guest's `agent_activity` rows while still signed in (best effort, 2 s), then `resetGuest()`. Other tables are unchanged. If the delete fails, the 7 day rule removes the rows. The cascade on `owner_id` only helps if the auth user is deleted, which the app never does.
 
 ### Data model (sketch for the new migration)
 ```sql
@@ -179,7 +179,7 @@ create table public.agent_activity (
   kind       text not null check (kind in ('conversation','decision','api_call','llm_prompt','llm_reply','error')),
   ref        text,
   summary    text not null check (char_length(summary) <= 200),
-  detail     jsonb not null default '{}' check (pg_column_size(detail) <= 2048),
+  detail     jsonb not null default '{}' check (octet_length(detail::text) <= 2048),
   source     text not null check (source in ('bedrock','fallback','fixed','system')),
   created_at timestamptz not null default now()
 );
@@ -190,9 +190,9 @@ create policy aa_select on public.agent_activity for select to authenticated usi
 create policy aa_insert on public.agent_activity for insert to authenticated with check ((select auth.uid()) = owner_id);
 create policy aa_delete on public.agent_activity for delete to authenticated using ((select auth.uid()) = owner_id);
 grant select, insert, delete on public.agent_activity to authenticated;  -- no update, no anon
--- statement-level AFTER INSERT trigger: delete rows older than 7 days, and rows beyond the newest 200 per (owner_id, agent_slug)
+-- statement-level AFTER INSERT trigger (security definer, fixed search_path): delete rows older than 7 days for all owners; delete rows beyond the newest 200 per (owner_id, agent_slug) for the inserting owner only
 ```
-The exact SQL, the trigger and the table name follow the style of `20261228062017_create_station_tables.sql` and are final only in task 8.2. The trigger runs as the inserting guest, so it can only touch that guest's rows (RLS applies). `kiro_logs` and `events` stay unchanged; the Conversation tab may join `kiro_logs` for older bubble lines.
+The exact SQL, the trigger and the table name follow the style of `20261228062017_create_station_tables.sql` and are final only in task 8.2. The 200 row cap is applied to the inserting guest only. The 7 day rule runs across owners through the `security definer` function, so abandoned and reset guests are cleaned by the next insert of any guest; this is the one place that bypasses RLS and it is reviewed with the migration (task 8.2). Size estimate: about 4 MB per active guest in the worst case, bounded in total by the 7 day rule. `kiro_logs` and `events` stay unchanged; the Conversation tab may join `kiro_logs` for older bubble lines.
 
 ### Content per role (R17.2 to R17.6)
 | Agent | Conversation tab | Actions tab | Bedrock pair |
@@ -204,7 +204,7 @@ The exact SQL, the trigger and the table name follow the style of `2026122806201
 | Master Control | fixed lines | on-air changes, emergency order at t = 1.5 s, flash cut | no |
 | Ops | bubble lines | incident steps, scaling decisions, Bedrock reply or fallback | yes, per event |
 | Engineer | fixed lines | deploy-like notices; the view says "No real deploy is shown." | no |
-One `/api/react` call yields one prompt and one reply that all three agents share; the viewer shows the same pair under each agent and marks it "shared call" with the `ref` of the event. The pair is stored once, under the agent `producer`, and the other two rows point to it with `detail.ref_agent`.
+One `/api/react` call yields one prompt and one reply that all three agents share; the viewer shows the pair under each agent and marks it "shared call" with the `ref` of the event. The pair is stored under each of the three agents (about 4 KB more per event, texts of 1000 characters each) so the per-agent cap and the trim never leave a pointer without its target. The `ref` is the same, so the viewer marks it "shared call". Prompt and reply are inserted in one batch; if the cap still removes one half, the viewer shows "Earlier part removed" for the missing half.
 
 ### UI layout
 - 1024 px and wider: a full-height panel of about 520 px beside the town (the town keeps its aspect and shrinks inside its column; the On-air dock stays mounted, R16.17). Left column 180 px: agent list in four groups. Right: agent name, tabs "Conversation" and "Actions", rows, and the line "Activity of the Kiros in your own station. Nothing here is shared with other guests."
@@ -226,10 +226,10 @@ One `/api/react` call yields one prompt and one reply that all three agents shar
 The factory agents run in kiro-cli and Kiro cloud sessions. Their output holds repo content, tool output and possibly secrets, so it never goes into the guest-facing table (Q1). A later owner-only page can read pull request descriptions, issue comments and the daily report from GitHub. It needs its own requirement, its own gate for the new source, and its own redaction review.
 
 ### Risks
-- Database growth: capped by 200 rows per agent, 7 days, 2 KB detail, 1000 character texts. The trim trigger adds work to each insert; batching keeps it to a few inserts per event.
+- Database growth: capped by 200 rows per agent and guest, 2 KB detail, 1000 character texts, and by the 7 day rule across all guests (R17.9). The trim trigger adds work to each insert; batching keeps it to a few inserts per event.
 - Prompt leakage: prompts are built from curated data only. `redact` is a backstop, the allowlist is the main control, and the tests list one case per pattern. Raw prompts are visible to the guest by design (Q2).
 - Server change: `app/server` is an owner-gated paid path. The trace is additive, adds no Bedrock call, and `app.test.mjs` asserts the call count.
-- Owner-gated paths: the migration and the server change ship as separate pull requests (tasks 8.2 and 8.3). The client tasks can merge first because the helper drops rows silently when the table is missing (R17.13).
+- Owner-gated paths: the migration (with `app/scripts/rls-check.mjs`, a CI-defining path) and the server change ship as separate pull requests (tasks 8.2 and 8.3). The client tasks can merge first because the helper drops rows silently when the table is missing (R17.13).
 - Trace size: the response grows by up to about 3 KB per call; acceptable for two low-frequency endpoints.
 
 ## Events
