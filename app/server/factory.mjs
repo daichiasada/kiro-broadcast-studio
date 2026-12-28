@@ -53,7 +53,7 @@ export function deriveFactoryState({ prs, issues, runs, now }) {
 class RateLimited extends Error {}
 
 /** Fetches with a time limit and caches the answer. On a rate limit it serves the last good value, marked stale. */
-export function createFactoryReader({ fetchImpl = fetch, now = Date.now, ttlMs = 300_000, timeoutMs = 5000, failureMs = 30_000, repo = FACTORY_REPO, token = process.env.GITHUB_TOKEN } = {}) {
+export function createFactoryReader({ fetchImpl = fetch, now = Date.now, ttlMs = 300_000, timeoutMs = 5000, failureMs = 30_000, maxStaleMs = 1_800_000, repo = FACTORY_REPO, token = process.env.GITHUB_TOKEN } = {}) {
   let cache = null
   let failure = null
   let failedAt = 0
@@ -79,6 +79,7 @@ export function createFactoryReader({ fetchImpl = fetch, now = Date.now, ttlMs =
       failure = null
       return value
     } catch (e) {
+      if (cache && now() - cache.value.fetchedAt >= maxStaleMs) cache = null // too old to show: never serve an old reading
       if (cache) {
         cache = { at: now(), value: { ...cache.value, stale: true } } // any failure: serve the last good value and wait a full TTL
         return cache.value
@@ -89,7 +90,7 @@ export function createFactoryReader({ fetchImpl = fetch, now = Date.now, ttlMs =
     }
   }
   return async function readFactory() {
-    if (cache && now() - cache.at < ttlMs) return cache.value
+    if (cache && now() - cache.at < ttlMs && now() - cache.value.fetchedAt < maxStaleMs) return cache.value
     if (!cache && failure && now() - failedAt < failureMs) throw failure
     inflight ??= refresh().finally(() => {
       inflight = null

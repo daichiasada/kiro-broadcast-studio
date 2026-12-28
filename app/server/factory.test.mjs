@@ -99,6 +99,19 @@ describe('createFactoryReader', () => {
       expect(await read()).toMatchObject({ state: 'working', stale: true })
     }
   })
+  it('throws instead of serving a value older than 30 minutes', async () => {
+    let t = NOW
+    let down = false
+    const read = createFactoryReader({ fetchImpl: async (u) => (down ? body(500) : okFetch([])(u)), now: () => t, token: '' })
+    await read()
+    down = true
+    t += 1_500_000
+    expect(await read()).toMatchObject({ stale: true })
+    t += 290_000 // 29 min after the good read, cache still within its TTL
+    expect(await read()).toMatchObject({ stale: true })
+    t += 120_000 // past 30 min
+    await expect(read()).rejects.toThrow(/500/)
+  })
   it('shares one refresh between concurrent callers', async () => {
     const log = []
     const read = createFactoryReader({ fetchImpl: okFetch(log), token: '' })

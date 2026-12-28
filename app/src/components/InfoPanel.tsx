@@ -54,7 +54,7 @@ export function InfoPanel({ slug, onClose, health, factory }: { slug: string | n
             )}
             {factory.checkedAt > 0 && (
               <p className="mt-1 text-xs text-gray-500">
-                Checked at {new Date(factory.checkedAt).toISOString().slice(11, 16)} UTC{factory.stale ? ' (GitHub is rate limiting, this is the last good answer)' : ''}.
+                Checked at {new Date(factory.checkedAt).toISOString().slice(11, 16)} UTC{factory.stale ? ' (GitHub could not be read, this is the last good answer)' : ''}.
               </p>
             )}
           </>

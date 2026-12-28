@@ -51,7 +51,7 @@ describe('InfoPanel factory card (R17.5)', () => {
     expect(html).toContain('Open pull requests: 2')
     expect(html).toContain('Last activity: 3 hours ago')
     expect(html).toContain('Checked at 12:05 UTC')
-    expect(html).toContain('rate limiting')
+    expect(html).toContain('could not be read')
     expect(html).toContain('not shown')
   })
   it('does not show it on another tile card', () => {
