@@ -56,11 +56,11 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
 - [ ] 3i. Kiro Town (R16). Spec change: the owner approved it and answered Q1 to Q5 (issue #16); the sign name is "Kiro World Station". Still open before 3i.4: the owner's check of the `brand.md` handling of the Kiro name on the sign. The pure tasks 3i.1, 3i.2 and 3i.3 needed no approval, because they add new files only.
   Order: 3i.1, 3i.2 and 3i.3 are INDEPENDENT (new files only; they can run in parallel with each other and with 3h.3-3h.5). 3i.4 needs 3i.1 and 3h.5 done, because 3h.3 and 3h.5 also edit `Station.tsx`, `App.tsx` and the e2e files. Then 3i.5 and 3i.6 can run in parallel: 3i.5 edits only `RadioTower.tsx`, `Town.tsx` (tower slot) and `index.css`; 3i.6 edits only `InfoSheet.tsx`, the cards and `App.tsx`. Then 3i.7, then 3i.8, then 3i.9, then 3i.10, one after the other: they all edit `App.tsx` or `Town.tsx`.
   E2E for R16 goes in `e2e/town.spec.ts`. Each task adds its own tests there (write the test first).
-  - [ ] 3i.1 Palette and town layout data (R16.1, R16.6, R16.9 paths, R16.22 constants, R16.28). INDEPENDENT.
+  - [x] 3i.1 Palette and town layout data (R16.1, R16.6, R16.9 paths, R16.22 constants, R16.28). INDEPENDENT.
     Files: `src/town/palette.ts` (tokens, `TEXT_PAIRS`, `contrastRatio`), `src/town/layout.ts` (`VIEW`, `BUILDING_BOX`, `FLOOR_BOX`, `HOUSE_BOX`, `KIRO_SPOT`, `VISIT_SPOT`, `DOORS`, `STREETS`, `DELIVERY`, `TOWER`, `ANTENNAS`, `CUTAWAY_VIEW`, `MAP_FONT`, `MIN_TOWN_PX`), `src/town/layout.test.ts`, `src/town/palette.test.ts`.
     Tests: boxes do not overlap and lie inside `VIEW`; the station is widest and centered in the middle third; every `RoomId` and every Kiro slug has a spot inside its building or house; each `DELIVERY` path starts at a door, ends at the station door and lies on a `STREETS` segment; `MAP_FONT * MIN_TOWN_PX / VIEW.w >= 11`; every `TEXT_PAIRS` entry is 4.5:1 or more, and outline, focus and TV-state pairs are 3:1 or more.
     Done when: `npm run check` passes.
-  - [ ] 3i.2 Signal state (R16.3, R16.4, R16.5 constants, R16.26). INDEPENDENT.
+  - [x] 3i.2 Signal state (R16.3, R16.4, R16.5 constants, R16.26). INDEPENDENT.
     Files: `src/town/signal.ts` (`signalOf(block, spotPlaying)`, `signalLabel`, `FLICKER_MS`, `RING_CYCLE_MS`, `RING_BURST_MS`), `src/town/signal.test.ts`.
     Tests: `off` for no block, stand-by and resuming; `on` for a program and a CM break; `news` for the news block; labels for all three; `FLICKER_MS >= 1000`, `RING_CYCLE_MS >= 2000`, `RING_BURST_MS <= 5000`.
     Done when: `npm run check` passes.

@@ -1,0 +1,118 @@
+// Pure layout data of Kiro Town, in SVG units of one 1200 x 720 view box (design.md, "Kiro Town").
+import type { RoomId } from '../catalog'
+
+export interface Box { x: number; y: number; w: number; h: number }
+export interface Point { x: number; y: number }
+
+export const VIEW: Box = { x: 0, y: 0, w: 1200, h: 720 }
+
+export const SKY_BOX: Box = { x: 0, y: 0, w: 1200, h: 180 }
+
+export type TownBuildingId = 'agency' | 'production' | 'station'
+export type FloorId = 'programming' | 'gateway' | 'infra'
+export type HouseId = 'home1' | 'home2' | 'home3'
+
+export const BUILDING_BOX: Record<TownBuildingId, Box> = {
+  agency: { x: 30, y: 250, w: 240, h: 190 },
+  production: { x: 30, y: 470, w: 240, h: 180 },
+  station: { x: 350, y: 230, w: 420, h: 420 },
+}
+
+// Three glass floors of 130 under a 30-unit roof band (sign and tower base).
+export const FLOOR_BOX: Record<FloorId, Box> = {
+  programming: { x: 350, y: 260, w: 420, h: 130 },
+  gateway: { x: 350, y: 390, w: 420, h: 130 },
+  infra: { x: 350, y: 520, w: 420, h: 130 },
+}
+
+export const HOUSE_BOX: Record<HouseId, Box> = {
+  home1: { x: 860, y: 500, w: 100, h: 150 },
+  home2: { x: 970, y: 500, w: 100, h: 150 },
+  home3: { x: 1080, y: 500, w: 100, h: 150 },
+}
+
+/** Residential area that holds the three houses and their antennas. */
+export const RESIDENTIAL_BOX: Box = { x: 850, y: 470, w: 330, h: 180 }
+
+/** Size of the hit rectangle around a Kiro spot (R16.23: 40 units is 26 CSS px at the phone scale). */
+export const KIRO_HIT = 40
+
+/** Where each Kiro stands, as the center of its hit rectangle. Keyed by the stable slugs of `catalog.ts`. */
+export const KIRO_SPOT: Record<string, Point> = {
+  producer: { x: 420, y: 325 },
+  gateway: { x: 560, y: 455 },
+  ops: { x: 420, y: 585 },
+  master_control: { x: 700, y: 585 },
+  engineer: { x: 600, y: 80 },
+  cm_creator: { x: 150, y: 345 },
+  program_creator: { x: 150, y: 560 },
+  viewer1: { x: 910, y: 575 },
+  viewer2: { x: 1020, y: 575 },
+  viewer3: { x: 1130, y: 575 },
+}
+
+/** Windows of each station floor that a visiting Kiro can use (R16.9). */
+export const VISIT_SPOT: Record<FloorId, Point[]> = {
+  programming: [{ x: 520, y: 325 }, { x: 640, y: 325 }],
+  gateway: [{ x: 440, y: 455 }, { x: 680, y: 455 }],
+  infra: [{ x: 520, y: 585 }, { x: 610, y: 585 }],
+}
+
+export type DoorId = 'agency' | 'production' | 'station'
+
+/** Doors sit on the edge of the vertical street next to their building. */
+export const DOORS: Record<DoorId, Point> = {
+  agency: { x: 290, y: 420 },
+  production: { x: 290, y: 620 },
+  station: { x: 330, y: 620 },
+}
+
+export interface Street {
+  id: string
+  /** Walkable area. Delivery paths stay inside it. */
+  box: Box
+}
+
+export const STREETS: Street[] = [
+  { id: 'west', box: { x: 290, y: 230, w: 40, h: 470 } },
+  { id: 'east', box: { x: 790, y: 230, w: 40, h: 470 } },
+  { id: 'main', box: { x: 0, y: 660, w: 1200, h: 40 } },
+]
+
+/**
+ * Tape and reel paths from a building door to the station door. Envelopes travel the same points
+ * in reverse. Every leg is a straight horizontal or vertical segment inside a street.
+ */
+export const DELIVERY: Record<'agency' | 'production', Point[]> = {
+  agency: [DOORS.agency, { x: 310, y: 420 }, { x: 310, y: 620 }, DOORS.station],
+  production: [DOORS.production, { x: 310, y: 620 }, DOORS.station],
+}
+
+/** Radio tower on the station roof (x 560, up to y 40). */
+export const TOWER = { x: 560, baseY: 230, topY: 40 }
+
+/** Roof antenna tips of the three houses. */
+export const ANTENNAS: Record<HouseId, Point> = {
+  home1: { x: 910, y: 475 },
+  home2: { x: 1020, y: 475 },
+  home3: { x: 1130, y: 475 },
+}
+
+/** Camera targets of a cutaway, in the same 5:3 shape as VIEW. */
+export const CUTAWAY_VIEW: Record<TownBuildingId, Box> = {
+  agency: { x: 0, y: 225, w: 400, h: 240 },
+  production: { x: 0, y: 440, w: 400, h: 240 },
+  station: { x: 210, y: 230, w: 700, h: 420 },
+}
+
+/** Text size on the map in SVG units, and the smallest town width in CSS px (R16.22). */
+export const MAP_FONT = 18
+export const MIN_TOWN_PX = 780
+
+/** The box that a room belongs to (building, floor, house or the sky). */
+export function roomBox(room: RoomId): Box {
+  if (room === 'cloud') return SKY_BOX
+  if (room === 'agency' || room === 'production') return BUILDING_BOX[room]
+  if (room === 'home1' || room === 'home2' || room === 'home3') return HOUSE_BOX[room]
+  return FLOOR_BOX[room]
+}

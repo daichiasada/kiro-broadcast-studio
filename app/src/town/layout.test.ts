@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest'
+import { KIROS, ROOMS } from '../catalog'
+import {
+  ANTENNAS, BUILDING_BOX, CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, MAP_FONT,
+  MIN_TOWN_PX, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox,
+  type Box, type Point,
+} from './layout'
+
+const inside = (inner: Box, outer: Box) =>
+  inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h
+const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+const pointIn = (p: Point, b: Box) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
+const hitBox = (p: Point): Box => ({ x: p.x - KIRO_HIT / 2, y: p.y - KIRO_HIT / 2, w: KIRO_HIT, h: KIRO_HIT })
+
+const blocks: [string, Box][] = [
+  ...Object.entries(BUILDING_BOX),
+  ...Object.entries(HOUSE_BOX),
+]
+
+describe('town boxes', () => {
+  it('lie inside the view', () => {
+    const all: [string, Box][] = [...blocks, ['sky', SKY_BOX], ['residential', RESIDENTIAL_BOX], ...STREETS.map((s): [string, Box] => [s.id, s.box])]
+    for (const [id, b] of all) {
+      expect(inside(b, VIEW), id).toBe(true)
+    }
+  })
+  it('do not overlap each other', () => {
+    for (let i = 0; i < blocks.length; i++) {
+      for (let j = i + 1; j < blocks.length; j++) expect(overlap(blocks[i][1], blocks[j][1]), `${blocks[i][0]} / ${blocks[j][0]}`).toBe(false)
+    }
+  })
+  it('keep buildings and houses out of the sky band and off the streets', () => {
+    for (const [id, b] of blocks) {
+      expect(overlap(b, SKY_BOX), id).toBe(false)
+      for (const s of STREETS) expect(overlap(b, s.box), `${id} / ${s.id}`).toBe(false)
+    }
+  })
+  it('puts the houses in the residential area', () => {
+    for (const [id, b] of Object.entries(HOUSE_BOX)) expect(inside(b, RESIDENTIAL_BOX), id).toBe(true)
+  })
+  it('makes the station the widest building, centered in the middle third', () => {
+    const { station, agency, production } = BUILDING_BOX
+    expect(station.w).toBeGreaterThan(agency.w)
+    expect(station.w).toBeGreaterThan(production.w)
+    for (const h of Object.values(HOUSE_BOX)) expect(station.w).toBeGreaterThan(h.w)
+    const cx = station.x + station.w / 2
+    expect(cx).toBeGreaterThanOrEqual(VIEW.w / 3)
+    expect(cx).toBeLessThanOrEqual((VIEW.w * 2) / 3)
+  })
+  it('stacks three floors of the same size inside the station', () => {
+    const floors = Object.values(FLOOR_BOX)
+    expect(floors).toHaveLength(3)
+    for (const f of floors) {
+      expect(inside(f, BUILDING_BOX.station)).toBe(true)
+      expect(f.h).toBe(130)
+    }
+    for (let i = 0; i < floors.length; i++) for (let j = i + 1; j < floors.length; j++) expect(overlap(floors[i], floors[j])).toBe(false)
+  })
+  it('gives every cutaway camera the shape of the view, inside the view, around its building', () => {
+    for (const [id, c] of Object.entries(CUTAWAY_VIEW)) {
+      expect(inside(c, VIEW), id).toBe(true)
+      expect(c.w / c.h).toBeCloseTo(VIEW.w / VIEW.h, 5)
+      expect(inside(BUILDING_BOX[id as keyof typeof BUILDING_BOX], c), id).toBe(true)
+    }
+  })
+})
+
+describe('Kiro spots', () => {
+  it('has a box for every RoomId, inside the view', () => {
+    for (const r of ROOMS) expect(inside(roomBox(r.id), VIEW), r.id).toBe(true)
+  })
+  it('puts every Kiro slug at a spot inside its room, building or house', () => {
+    for (const k of KIROS) {
+      const spot = KIRO_SPOT[k.slug]
+      expect(spot, k.slug).toBeDefined()
+      expect(inside(hitBox(spot), roomBox(k.homeRoom)), k.slug).toBe(true)
+    }
+    expect(Object.keys(KIRO_SPOT).sort()).toEqual(KIROS.map((k) => k.slug).sort())
+  })
+  it('keeps hit boxes of Kiros apart', () => {
+    const all = [...Object.entries(KIRO_SPOT).map(([k, p]) => [k, p] as [string, Point]), ...Object.entries(VISIT_SPOT).flatMap(([f, ps]) => ps.map((p, i) => [`${f}${i}`, p] as [string, Point]))]
+    const homes = Object.entries(KIRO_SPOT)
+    for (let i = 0; i < homes.length; i++) for (let j = i + 1; j < homes.length; j++) expect(overlap(hitBox(homes[i][1]), hitBox(homes[j][1])), `${homes[i][0]} / ${homes[j][0]}`).toBe(false)
+    expect(all.length).toBeGreaterThan(homes.length)
+  })
+  it('gives each station floor visit spots inside that floor', () => {
+    for (const [floor, spots] of Object.entries(VISIT_SPOT)) {
+      expect(spots.length).toBeGreaterThanOrEqual(2)
+      for (const s of spots) expect(inside(hitBox(s), FLOOR_BOX[floor as keyof typeof FLOOR_BOX]), floor).toBe(true)
+    }
+  })
+})
+
+describe('streets and deliveries', () => {
+  const streetOf = (p: Point) => STREETS.filter((s) => pointIn(p, s.box))
+  it('has at least two streets', () => {
+    expect(STREETS.length).toBeGreaterThanOrEqual(2)
+  })
+  it('puts every door next to its building', () => {
+    const near = (p: Point, b: Box) => Math.max(b.x - p.x, 0, p.x - (b.x + b.w)) <= 24 && p.y >= b.y && p.y <= b.y + b.h
+    expect(near(DOORS.agency, BUILDING_BOX.agency)).toBe(true)
+    expect(near(DOORS.production, BUILDING_BOX.production)).toBe(true)
+    expect(near(DOORS.station, BUILDING_BOX.station)).toBe(true)
+  })
+  for (const id of ['agency', 'production'] as const) {
+    it(`${id} delivery starts at its door, ends at the station door and stays on a street`, () => {
+      const path = DELIVERY[id]
+      expect(path[0]).toEqual(DOORS[id])
+      expect(path[path.length - 1]).toEqual(DOORS.station)
+      for (let i = 0; i < path.length; i++) {
+        expect(streetOf(path[i]).length, `point ${i}`).toBeGreaterThan(0)
+        if (i === 0) continue
+        const [a, b] = [path[i - 1], path[i]]
+        expect(a.x === b.x || a.y === b.y, `leg ${i} is straight`).toBe(true)
+        // Both ends of a leg must share one street, so the whole leg lies on it.
+        const shared = streetOf(a).filter((s) => streetOf(b).includes(s))
+        expect(shared.length, `leg ${i}`).toBeGreaterThan(0)
+      }
+    })
+  }
+})
+
+describe('tower and antennas', () => {
+  it('stands on the station roof and reaches up into the sky band', () => {
+    const s = BUILDING_BOX.station
+    expect(TOWER.baseY).toBe(s.y)
+    expect(TOWER.x).toBeGreaterThan(s.x)
+    expect(TOWER.x).toBeLessThan(s.x + s.w)
+    expect(TOWER.topY).toBeGreaterThanOrEqual(VIEW.y)
+    expect(TOWER.topY).toBeLessThan(TOWER.baseY)
+  })
+  it('puts each antenna above its house, inside the residential area', () => {
+    for (const [id, p] of Object.entries(ANTENNAS)) {
+      const h = HOUSE_BOX[id as keyof typeof HOUSE_BOX]
+      expect(p.x).toBeGreaterThan(h.x)
+      expect(p.x).toBeLessThan(h.x + h.w)
+      expect(p.y).toBeLessThan(h.y)
+      expect(pointIn(p, RESIDENTIAL_BOX), id).toBe(true)
+    }
+  })
+})
+
+describe('map text size (R16.22)', () => {
+  it('is 11 CSS px or more at the smallest town width', () => {
+    expect((MAP_FONT * MIN_TOWN_PX) / VIEW.w).toBeGreaterThanOrEqual(11)
+  })
+})
