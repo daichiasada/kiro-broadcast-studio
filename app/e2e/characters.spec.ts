@@ -14,19 +14,27 @@ interface Seen {
   ambientAttrs: { ariaLive: string | null; role: string | null } | null
   /** Ambient bubbles seen while `armed` is true (the breaking news window). */
   ambientWhileArmed: number
-  /** True from just after the drill click until Master Control's all-clear bubble is gone. */
+  /** True from Gateway Kiro's alert bubble until Master Control's all-clear bubble is gone (R15.13). */
   armed: boolean
+  /** Set by the test just before it clicks the drill button. */
+  waitAlert: boolean
   sawAllClear: boolean
 }
 
 async function watchAlive(page: Page) {
   await page.evaluate(() => {
-    const seen: Seen = { closed: false, habit: null, ambientMax: 0, ambientAttrs: null, ambientWhileArmed: 0, armed: false, sawAllClear: false }
+    const seen: Seen = { closed: false, habit: null, ambientMax: 0, ambientAttrs: null, ambientWhileArmed: 0, armed: false, waitAlert: false, sawAllClear: false }
     ;(window as unknown as { __seen: Seen }).__seen = seen
     const look = () => {
       if (document.querySelector('[data-kiro] [data-eyes="closed"]')) seen.closed = true
       const h = document.querySelector('[data-kiro] [data-habit]')
       if (h) seen.habit = h.getAttribute('data-habit')
+      const bubbles = [...document.querySelectorAll('.bubble')]
+      // The quiet window starts with the alert bubble, in the same DOM snapshot: an ambient bubble must be gone by then.
+      if (seen.waitAlert && bubbles.some((b) => b.textContent?.includes('Passing it to Master Control'))) {
+        seen.waitAlert = false
+        seen.armed = true
+      }
       const amb = document.querySelectorAll('[data-ambient]')
       seen.ambientMax = Math.max(seen.ambientMax, amb.length)
       if (amb.length > 0) {
@@ -34,7 +42,7 @@ async function watchAlive(page: Page) {
         if (seen.armed) seen.ambientWhileArmed += 1
       }
       if (seen.armed) {
-        const allClear = [...document.querySelectorAll('.bubble')].some((b) => b.textContent?.includes('Handing the channel back'))
+        const allClear = bubbles.some((b) => b.textContent?.includes('Handing the channel back'))
         if (allClear) seen.sawAllClear = true
         else if (seen.sawAllClear) seen.armed = false // the quiet window is over
       }
@@ -108,14 +116,11 @@ test('no ambient bubble during the whole breaking news drill', async ({ page }) 
   await watchAlive(page)
   // Start the drill while an ambient bubble is on screen: it must be gone at once (R15.13).
   await expect(page.locator('[data-ambient]')).toHaveCount(1, { timeout: 40_000 })
-  // Arm 400 ms after the click, so the click has rendered.
-  await page.evaluate(async () => {
-    const w = window as unknown as { __seen: Seen }
-    const btn = [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Run a breaking news drill'))
-    btn?.click()
-    await new Promise((r) => setTimeout(r, 400))
-    w.__seen.armed = true
+  await page.evaluate(() => {
+    ;(window as unknown as { __seen: Seen }).__seen.waitAlert = true
   })
+  await page.getByRole('button', { name: 'Run a breaking news drill' }).click()
+  await expect.poll(async () => (await seenNow(page)).armed, { timeout: 5_000 }).toBe(true)
   await expect(page.locator('.bubble', { hasText: 'Handing the channel back to Programming' })).toBeVisible({ timeout: 60_000 })
   await expect.poll(async () => (await seenNow(page)).armed, { timeout: 10_000 }).toBe(false)
   const seen = await seenNow(page)
