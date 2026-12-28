@@ -2,11 +2,12 @@ import { serviceById } from '../awsServices'
 import { kiroBySlug } from '../catalog'
 import { personaLine } from '../persona'
 import type { BeaconState, HealthEvent } from '../health'
+import { sinceText, type FactoryInfo } from '../factory'
 
 /** What the AWS Health tile card shows besides the service text: the beacon sentence and the listed events. */
 export interface HealthInfo { state: BeaconState; text: string; events: HealthEvent[] }
 
-export function InfoPanel({ slug, onClose, health }: { slug: string | null; onClose: () => void; health?: HealthInfo }) {
+export function InfoPanel({ slug, onClose, health, factory }: { slug: string | null; onClose: () => void; health?: HealthInfo; factory?: FactoryInfo }) {
   const svc = slug?.startsWith('svc:') ? serviceById(slug.slice(4)) : undefined
   if (svc) {
     return (
@@ -36,6 +37,26 @@ export function InfoPanel({ slug, onClose, health }: { slug: string | null; onCl
               </ul>
             )}
             <p className="mt-1 text-xs text-gray-500">Only an alert in the home Region (Tokyo) interrupts the broadcast. Events elsewhere are listed, nothing more.</p>
+          </>
+        )}
+        {svc.id === 'factory' && factory && (
+          <>
+            <h3 className="mt-2 text-xs font-bold uppercase text-gray-500">Factory status</h3>
+            <p className="text-sm font-bold text-gray-800">{factory.sub}</p>
+            <p className="text-sm text-gray-700">{factory.text}</p>
+            {factory.counts && (
+              <ul className="mt-1 space-y-0.5 text-xs text-gray-600">
+                <li>Open pull requests: {factory.counts.openPrs}</li>
+                <li>Open issues labelled kiro: {factory.counts.kiroIssues}</li>
+                <li>Running or queued Actions runs: {factory.counts.runningRuns}</li>
+                {factory.lastActivityAt > 0 && <li>Last activity: {sinceText(factory.lastActivityAt, factory.checkedAt || factory.lastActivityAt)}</li>}
+              </ul>
+            )}
+            {factory.checkedAt > 0 && (
+              <p className="mt-1 text-xs text-gray-500">
+                Checked at {new Date(factory.checkedAt).toISOString().slice(11, 16)} UTC{factory.stale ? ' (GitHub is rate limiting, this is the last good answer)' : ''}.
+              </p>
+            )}
           </>
         )}
         <a className="mt-2 inline-block text-sm text-violet-700 underline" href={svc.docUrl} target="_blank" rel="noopener noreferrer">

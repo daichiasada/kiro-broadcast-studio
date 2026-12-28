@@ -34,3 +34,27 @@ describe('InfoPanel AWS Health card (R16.19)', () => {
     expect(html).not.toContain('Amazon EC2')
   })
 })
+
+describe('InfoPanel factory card (R17.5)', () => {
+  const factory = {
+    state: 'warn' as const,
+    sub: 'Idle',
+    text: 'The factory is idle, waiting for review or the next task.',
+    counts: { openPrs: 2, kiroIssues: 1, runningRuns: 0 },
+    lastActivityAt: Date.UTC(2027, 0, 1, 9, 0),
+    checkedAt: Date.UTC(2027, 0, 1, 12, 5),
+    stale: true,
+  }
+  it('shows the state, counts, last activity and check time on the Factory card', () => {
+    const html = renderToStaticMarkup(<InfoPanel slug="svc:factory" onClose={() => {}} factory={factory} />)
+    expect(html).toContain('Idle')
+    expect(html).toContain('Open pull requests: 2')
+    expect(html).toContain('Last activity: 3 hours ago')
+    expect(html).toContain('Checked at 12:05 UTC')
+    expect(html).toContain('rate limiting')
+    expect(html).toContain('not shown')
+  })
+  it('does not show it on another tile card', () => {
+    expect(renderToStaticMarkup(<InfoPanel slug="svc:bedrock" onClose={() => {}} factory={factory} />)).not.toContain('Open pull requests')
+  })
+})
