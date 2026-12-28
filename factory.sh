@@ -9,4 +9,4 @@ agent="${AGENT:-factory-lead}"
 if [ $# -eq 0 ]; then
   exec kiro-cli chat --v3 --trust-workspace --agent "$agent"
 fi
-exec kiro-cli chat --v3 --no-interactive --trust-workspace --require-mcp-startup --agent "$agent" --trust-tools='read,shell,web,subagent,@aws-mcp,@playwright' "$*"
+exec kiro-cli chat --v3 --no-interactive --trust-workspace --require-mcp-startup --agent "$agent" --trust-tools='read,write,shell,web,subagent,@aws-mcp,@playwright' "$*"

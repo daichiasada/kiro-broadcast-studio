@@ -12,4 +12,4 @@
 - The guard hook is the real boundary: the model refusing a command is not enough. Verified that the hook blocks reading app/.env even with --trust-all-tools.
 - Bedrock Nova Reel, Nova Canvas and Nova Sonic v1 reached end of life in Sept 2026. Do not plan on them; make videos with Remotion.
 - ARIB Japanese standards are paid; JBA T032 and the JBA/JAAA CM delivery rules are free. Summarise in our own words and link, never copy.
-- The Kiro icon in github.com/kirodotdev/Kiro has no license file (All Rights Reserved, and Kiro is an AWS trademark). The owner approved using it on 2026-12-28 under `brand.md`; it is fetched by hash, never committed.
+- The Kiro icon in github.com/kirodotdev/Kiro has no license file (All Rights Reserved, and Kiro is an AWS trademark). The owner approved using it on 2026-12-28 under `brand.md`; it is fetched by hash, never committed. The owner also approved customised Kiro characters traced from it (`kiroGhost.ts`).
