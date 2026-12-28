@@ -159,6 +159,79 @@ One view box of 1200 x 720. Everything in it is pure data with unit tests.
 - No AWS architecture change. The app stays a static Amplify frontend plus the `/api` server; no new AWS service, API or cost. The AWS Health tile and the news trigger still use the public AWS Health Dashboard, which needs no sign-in or AWS account (https://docs.aws.amazon.com/health/latest/ug/aws-health-dashboard-status.html, read 2026-12-29 through the AWS MCP Server).
 - No AWS logo or service icon: tiles stay text (factory gate). No Kiro logo in the town; characters follow `brand.md` decision 2.
 
+## Agent activity viewer (R17)
+Spec change: needs owner approval (issue #5). Nothing here is built yet. Open questions Q1 to Q5 are in R17.
+
+### Architecture
+1. Writers. Client hooks (`useCmPipeline`, `useProduction`, `useChannel`, `useHealth`, `useEvents`) call `record(agentSlug, kind, summary, detail)` from `src/activity.ts` (R17.13). The two Bedrock paths also return a sanitized `trace` (R17.12).
+2. Server trace. `/api/cm` and `/api/react` build `trace = { template, params, prompt, reply, latency_ms, tokens, status, error }` from values they already hold (the prompt from `buildCopyPrompt` or `buildPrompt`, the reply text, a timer around the one existing `ConverseCommand`, `res.usage` when present). It is returned on success and on failure (the 502 body gains `trace`). The server never writes the table and holds no admin key (R17.11). `callBedrock` and `callBedrockCm` change from returning text to returning `{ text, usage }`; the injected `generate` and `generateCm` in `app.test.mjs` keep working through a small adapter. The server does not log the trace (R17.21).
+3. Pure helper `src/activity.ts`: `buildRows(source, input)` turns hook input or a trace into rows (allowlisted fields, 200 character summary, 1000 character prompt and reply with a `truncated` flag, 2 KB detail), and `redact(text)` from a shared module used by server and client (`shared/redact.mjs`, new file, imported by both). The queue batches inserts at most every 2 s, under the guest's JWT, through the existing `src/backend.ts` client.
+4. Store. `public.agent_activity` (below). The client keeps the loaded rows in a small in-app store (`useActivity`), so new rows show at once and a reload reads the table (R17.10).
+5. Viewer. `components/ActivityPanel.tsx` (agent list, tabs, rows, disclosure), opened from an "Activity" dock button. It reuses the `InfoSheet` focus rules (R16.16) and is non-modal.
+6. Reset. "Start with a fresh station" deletes `agent_activity` with the other guest tables (R17.14); cascade on `owner_id` covers guest deletion.
+
+### Data model (sketch for the new migration)
+```sql
+create table public.agent_activity (
+  id         bigint generated always as identity primary key,
+  owner_id   text not null default auth.uid() references auth."user"(id) on delete cascade,
+  agent_slug text not null,
+  kind       text not null check (kind in ('conversation','decision','api_call','llm_prompt','llm_reply','error')),
+  ref        text,
+  summary    text not null check (char_length(summary) <= 200),
+  detail     jsonb not null default '{}' check (pg_column_size(detail) <= 2048),
+  source     text not null check (source in ('bedrock','fallback','fixed','system')),
+  created_at timestamptz not null default now()
+);
+create index agent_activity_owner_idx on public.agent_activity (owner_id, created_at desc);
+create index agent_activity_agent_idx on public.agent_activity (owner_id, agent_slug, created_at desc);
+alter table public.agent_activity enable row level security;
+create policy aa_select on public.agent_activity for select to authenticated using ((select auth.uid()) = owner_id);
+create policy aa_insert on public.agent_activity for insert to authenticated with check ((select auth.uid()) = owner_id);
+create policy aa_delete on public.agent_activity for delete to authenticated using ((select auth.uid()) = owner_id);
+grant select, insert, delete on public.agent_activity to authenticated;  -- no update, no anon
+-- statement-level AFTER INSERT trigger: delete rows older than 7 days, and rows beyond the newest 200 per (owner_id, agent_slug)
+```
+The exact SQL, the trigger and the table name follow the style of `20261228062017_create_station_tables.sql` and are final only in task 8.2. The trigger runs as the inserting guest, so it can only touch that guest's rows (RLS applies). `kiro_logs` and `events` stay unchanged; the Conversation tab may join `kiro_logs` for older bubble lines.
+
+### Content per role (R17.2 to R17.6)
+| Agent | Conversation tab | Actions tab | Bedrock pair |
+|---|---|---|---|
+| CM Creator | CM headline and line as written (source badge) | update ids gathered, parse accept or reject with reason, delivery to the station | yes, per CM (`/api/cm`) |
+| Program Creator | fixed lines | research, plan, produce, deliver; program id | no |
+| Programming | bubble lines | CM and program picks with reason (least aired, fewest plays), airing reports sent | yes, per event (`/api/react`) |
+| Gateway | bubble lines | received CM, program or alert; errors | yes, per event |
+| Master Control | fixed lines | on-air changes, emergency order at t = 1.5 s, flash cut | no |
+| Ops | bubble lines | incident steps, scaling decisions, Bedrock reply or fallback | yes, per event |
+| Engineer | fixed lines | deploy-like notices; the view says "No real deploy is shown." | no |
+One `/api/react` call yields one prompt and one reply that all three agents share; the viewer shows the same pair under each agent and marks it "shared call" with the `ref` of the event. The pair is stored once, under the agent `producer`, and the other two rows point to it with `detail.ref_agent`.
+
+### UI layout
+- 1024 px and wider: a full-height panel of about 520 px beside the town (the town keeps its aspect and shrinks inside its column; the On-air dock stays mounted, R16.17). Left column 180 px: agent list in four groups. Right: agent name, tabs "Conversation" and "Actions", rows, and the line "Activity of the Kiros in your own station. Nothing here is shared with other guests."
+- 390 px: bottom sheet of at most 90% of the height. The agent list is a horizontal row of buttons (24 px targets or more) above the tabs. The page does not scroll sideways.
+- Rows: time, speaker, text, source badge (a word: Bedrock, Fallback, Fixed, System). Prompt and reply sit in a `<details>`-style disclosure labelled "Show prompt / reply", closed by default, in a monospace block with wrapping text; a "Shortened" note when cut.
+- States: loading, empty (names the trigger), error with Retry, save-failed notice (R17.15, R17.13). New rows use no animation under reduced motion.
+- Colours come from the existing palette module; any new pair is added to `TEXT_PAIRS` (R17.18).
+
+### Storage comparison (Q4)
+| | Postgres 17 with RLS (chosen) | CloudWatch Logs |
+|---|---|---|
+| Per-guest access | RLS per row, same as R5 and R6 | none without a proxy that holds broader IAM (permissions gate) |
+| Cost | no new service; size capped (R17.9) | new ingest and query cost |
+| Local and e2e | works with the local stack and the preview | needs AWS credentials |
+| Append only and delete on reset | policies and cascade | retention by log group, no per-guest delete |
+| Risk | free-plan database size | prompt bodies in operator logs |
+
+### Factory agents, phase B (not built)
+The factory agents run in kiro-cli and Kiro cloud sessions. Their output holds repo content, tool output and possibly secrets, so it never goes into the guest-facing table (Q1). A later owner-only page can read pull request descriptions, issue comments and the daily report from GitHub. It needs its own requirement, its own gate for the new source, and its own redaction review.
+
+### Risks
+- Database growth: capped by 200 rows per agent, 7 days, 2 KB detail, 1000 character texts. The trim trigger adds work to each insert; batching keeps it to a few inserts per event.
+- Prompt leakage: prompts are built from curated data only. `redact` is a backstop, the allowlist is the main control, and the tests list one case per pattern. Raw prompts are visible to the guest by design (Q2).
+- Server change: `app/server` is an owner-gated paid path. The trace is additive, adds no Bedrock call, and `app.test.mjs` asserts the call count.
+- Owner-gated paths: the migration and the server change ship as separate pull requests (tasks 8.2 and 8.3). The client tasks can merge first because the helper drops rows silently when the table is missing (R17.13).
+- Trace size: the response grows by up to about 3 KB per call; acceptable for two low-frequency endpoints.
+
 ## Events
 - `Add CM Slot`: Programming works, Gateway works, Ops idles. 
 - `Gateway Spike`: Gateway alert, Ops moves to Gateway room and works, Programming watches. Master Control stands by on the backup feed.
