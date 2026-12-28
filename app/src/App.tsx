@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAlive } from './useAlive'
 import { useReducedMotion } from './useReducedMotion'
 import { resetGuest } from './guest'
@@ -8,7 +8,7 @@ import { OnAirDock, focusOnAir } from './components/OnAirDock'
 import { StatusStrip } from './components/StatusStrip'
 import { statusLines } from './town/status'
 import { EventPanel } from './components/EventPanel'
-import { Station } from './components/Station'
+import { Town } from './components/Town'
 import { serviceTiles } from './awsServices'
 import { beaconOf, DRILL_EVENT, type HealthEvent } from './health'
 import { useChannel } from './useChannel'
@@ -19,7 +19,7 @@ import { useEvents } from './useEvents'
 import { useStation } from './useStation'
 import { KIRO_TRADEMARK_NOTICE } from './brand'
 import { roomById } from './catalog'
-import type { TownBuildingId } from './town/layout'
+import { BUILDING_BOX, VIEW, type TownBuildingId } from './town/layout'
 
 const BUILDING_IDS: TownBuildingId[] = ['agency', 'production', 'station']
 
@@ -130,6 +130,15 @@ export default function App() {
     reducedMotion,
   })
 
+  // On a phone the town is MIN_TOWN_PX wide inside the pan area. Start with the station centered, once (R16.21).
+  const panRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const pan = panRef.current
+    if (!pan) return
+    const stationMid = (BUILDING_BOX.station.x + BUILDING_BOX.station.w / 2) / VIEW.w
+    pan.scrollLeft = Math.max(0, stationMid * pan.scrollWidth - pan.clientWidth / 2)
+  }, [])
+
   const lines = statusLines({ block: channel.block, spot: cm.spot, upNext: cm.upNext, job: cm.job, prodJob: prod.job })
 
   return (
@@ -154,7 +163,9 @@ export default function App() {
         {openBuilding && (
           <button data-back-to-town className="justify-self-start rounded border border-violet-300 bg-white px-3 py-1 text-sm font-semibold text-violet-900" onClick={closeCutaway}>Back to town</button>
         )}
-        <Station station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tiles={tiles} block={channel.block} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'delivering' ? 'transit' : 'desk') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={eventBubbles} blinking={alive.blinking} habit={alive.habit} ambient={alive.ambient} openBuilding={openBuilding} onAirLine={lines[0]} onWatch={focusOnAir} onSelect={select} />
+        <div ref={panRef} data-town-pan tabIndex={0} aria-label="Town map. Scroll sideways to see the rest of the town." className="min-w-0 overflow-x-auto">
+        <Town station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tiles={tiles} block={channel.block} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'delivering' ? 'transit' : 'desk') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={eventBubbles} blinking={alive.blinking} habit={alive.habit} ambient={alive.ambient} openBuilding={openBuilding} onAirLine={lines[0]} onWatch={focusOnAir} onSelect={select} />
+        </div>
         </div>
         <OnAirDock>
           <OnAir

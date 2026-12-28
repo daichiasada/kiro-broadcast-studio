@@ -478,3 +478,148 @@ test.describe('narrow dock', () => {
     }
   })
 })
+
+/** Screen sizes (R16.20 to R16.24). */
+const mapTextSizes = (page: Page) =>
+  page.evaluate(() => {
+    const svg = document.querySelector('svg[data-town]') as SVGSVGElement
+    const out: { what: string; px: number }[] = []
+    for (const t of Array.from(svg.querySelectorAll('text'))) {
+      const el = t as SVGTextElement
+      if (!el.getBoundingClientRect().width) continue
+      const scale = el.getScreenCTM()!.a
+      out.push({ what: `text "${el.textContent}"`, px: parseFloat(getComputedStyle(el).fontSize) * scale })
+    }
+    const scale = svg.getScreenCTM()!.a
+    for (const b of Array.from(document.querySelectorAll('.bubble'))) out.push({ what: `bubble "${b.textContent}"`, px: parseFloat(getComputedStyle(b).fontSize) * scale })
+    return out
+  })
+
+const reachable = async (page: Page) => {
+  // Tab through the page and collect what takes focus, then open each with Enter.
+  await page.locator('body').click({ position: { x: 1, y: 1 } })
+  const seen = new Set<string>()
+  const order: string[] = []
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press('Tab')
+    const id = await page.evaluate(() => {
+      const a = document.activeElement
+      if (!a) return null
+      const kiro = a.closest('[data-kiro]')?.getAttribute('data-kiro')
+      if (kiro) return `kiro:${kiro}`
+      const b = a.closest('[data-building]')?.getAttribute('data-building')
+      if (b) return `bld:${b}`
+      return a.classList.contains('svc-tile') ? `tile:${a.getAttribute('aria-label')}` : null
+    })
+    if (id && !seen.has(id)) {
+      seen.add(id)
+      order.push(id)
+    }
+  }
+  return order
+}
+
+test('1440 x 900: the town, the houses, the strip and the dock fit the first screen; map text is 11 px or more (R16.20, R16.22)', async ({ page }) => {
+  await page.goto('/')
+  await expect(town(page)).toBeVisible()
+  const vp = page.viewportSize()!
+  const boxes = [town(page), page.locator('[data-status-strip]'), page.locator('[data-onair]'), ...['home1', 'home2', 'home3'].map((h) => page.locator(`[data-house="${h}"]`))]
+  for (const l of boxes) {
+    const b = (await l.boundingBox())!
+    expect(b.x).toBeGreaterThanOrEqual(0)
+    expect(b.y + b.height).toBeLessThanOrEqual(vp.height + 1)
+    expect(b.x + b.width).toBeLessThanOrEqual(vp.width + 1)
+  }
+  for (const t of await mapTextSizes(page)) expect(t.px, t.what).toBeGreaterThanOrEqual(11)
+})
+
+test('1440 x 900: Tab reaches the 6 tiles, the 3 buildings and every Kiro in reading order (R16.24)', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
+  const order = await reachable(page)
+  expect(order.filter((o) => o.startsWith('tile:')).length).toBeGreaterThanOrEqual(6)
+  expect(order.filter((o) => o.startsWith('bld:')).length).toBe(3)
+  expect(order.filter((o) => o.startsWith('kiro:')).length).toBe(KIROS.length)
+  // The sky comes first.
+  expect(order[0].startsWith('tile:') || order[0] === 'kiro:engineer').toBe(true)
+})
+
+test.describe('phone: 390 x 844', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('no sideways page scroll; the pan area starts with the station centered (R16.21)', async ({ page }) => {
+    await page.goto('/')
+    await expect(town(page)).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    const pan = page.locator('[data-town-pan]')
+    await expect(pan).toHaveAttribute('tabindex', '0')
+    expect(((await pan.getAttribute('aria-label')) ?? '').trim()).not.toBe('')
+    const info = await pan.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, left: el.scrollLeft, ox: getComputedStyle(el).overflowX }))
+    expect(info.ox).toBe('auto')
+    expect(info.sw).toBeGreaterThanOrEqual(780)
+    expect(info.left).toBeGreaterThan(0)
+    const p = (await pan.boundingBox())!
+    const s = (await page.locator('[data-building="station"]').boundingBox())!
+    const off = s.x + s.width / 2 - (p.x + p.width / 2)
+    expect(Math.abs(off)).toBeLessThanOrEqual(24)
+  })
+
+  test('the strip stays visible after scrolling down 600 px, and the dock keeps its player mounted (R16.21)', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('[data-onair]')).toHaveCount(1)
+    await page.evaluate(() => {
+      ;(window as unknown as { __dock: Element | null }).__dock = document.querySelector('[data-onair]')
+    })
+    // Scroll down 600 px; the page may be shorter than that before a video loads, so the browser clamps it.
+    await page.evaluate(() => window.scrollBy(0, 600))
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
+    const b = (await page.locator('[data-status-strip]').boundingBox())!
+    expect(b.y).toBeGreaterThanOrEqual(-1)
+    expect(b.y + b.height).toBeLessThanOrEqual(844)
+    expect(await page.evaluate(() => (window as unknown as { __dock: Element | null }).__dock === document.querySelector('[data-onair]'))).toBe(true)
+  })
+
+  test('map text and bubbles are 11 px or more; targets are 24 px or more (R16.22, R16.23)', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
+    for (const t of await mapTextSizes(page)) expect(t.px, t.what).toBeGreaterThanOrEqual(11)
+    for (const k of KIROS) {
+      const b = (await page.locator(`[data-kiro="${k.slug}"]`).boundingBox())!
+      expect(b.width, k.slug).toBeGreaterThanOrEqual(24)
+      expect(b.height, k.slug).toBeGreaterThanOrEqual(24)
+    }
+    for (const sel of ['.svc-tile', '[data-building]']) {
+      for (const [w, h] of await page.locator(sel).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height] }))) {
+        expect(w, sel).toBeGreaterThanOrEqual(24)
+        expect(h, sel).toBeGreaterThanOrEqual(24)
+      }
+    }
+  })
+
+  test('tile text stays inside its tile', async ({ page }) => {
+    await page.goto('/')
+    const bad = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('.svc-tile')).flatMap((g) => {
+        const r = g.querySelector('rect')!.getBoundingClientRect()
+        return Array.from(g.querySelectorAll('text')).filter((t) => t.getBoundingClientRect().right > r.right + 0.5).map((t) => t.textContent)
+      }),
+    )
+    expect(bad).toEqual([])
+  })
+
+  test('Tab reaches the 6 tiles, the 3 buildings and every Kiro; Enter opens a sheet (R16.24)', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
+    const order = await reachable(page)
+    expect(order.filter((o) => o.startsWith('tile:')).length).toBeGreaterThanOrEqual(6)
+    expect(order.filter((o) => o.startsWith('bld:')).length).toBe(3)
+    expect(order.filter((o) => o.startsWith('kiro:')).length).toBe(KIROS.length)
+    await page.locator('[data-building="agency"]').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('[data-sheet]')).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await page.locator('[data-kiro="engineer"]').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('[data-sheet]')).toHaveCount(1)
+  })
+})
