@@ -262,7 +262,8 @@ export function Station({ station, selected, tv, tiles, emergency, tape, shelf, 
             <g key={k.slug} className="kiro-pos" style={{ transform: `translate(${x}px, ${y}px)` }}>
               <KiroCharacter
                 name={k.name}
-                color={k.color}
+                slug={k.slug}
+                persona={k.persona}
                 state={rt.state}
                 selected={selected === k.slug}
                 onClick={() => onSelect(k.slug)}
