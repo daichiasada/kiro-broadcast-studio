@@ -1,5 +1,5 @@
 ## 変更内容 / Change
-<!-- One task per PR. Link the issue with "Closes #123" so merging closes it (the owner only reviews and merges) / 1タスク1PR。"Closes #123" でIssueを結び、マージで閉じる(オーナーはレビューとマージだけ) -->
+<!-- One task per PR. Link the issue with "Closes #123" on the implementation PR (merging closes it); use "Refs #123" on a spec PR / 実装PRに "Closes #123"、仕様PRには "Refs #123" / 1タスク1PR -->
 
 ## 実行したコマンドと結果 / Commands run and results
 <!-- Real exit codes, not guesses / 実際の終了コード -->

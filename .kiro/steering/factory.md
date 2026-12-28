@@ -31,9 +31,9 @@ All work is managed through GitHub Issues. The owner only approves Issues and re
 
 1. Owner (or anyone) opens an Issue from the "Factory task" template. It gets `factory` and `needs-approval`. / Issueを「Factory task」テンプレートで作る。`factory` と `needs-approval` が付く。
 2. Owner approves the Issue: replace `needs-approval` with `approved`, and add `kiro` to start the agent. / オーナーが承認する: `needs-approval` を `approved` に替え、`kiro` を付けてエージェントを起動する。
-3. The Kiro agent works only on Issues labelled both `kiro` and `approved`. It sets `in progress`, and opens a PR (`Closes #N`). If the Issue asks for something new, the first PR is a spec PR marked "Spec change: needs owner approval"; the owner approves it by reviewing and merging it. / エージェントは `kiro` と `approved` の両方があるIssueだけ着手し、`in progress` を付けてPR(`Closes #N`)を作る。新機能は先に仕様PR(「Spec change: needs owner approval」)を出し、オーナーがレビューしてマージすることで承認する。
+3. The Kiro agent works only on Issues labelled both `kiro` and `approved`. It sets `in progress`, and opens a PR. If the Issue asks for something new, the first PR is a spec PR (`Refs #N`, marked "Spec change: needs owner approval"); the owner approves it by merging it, which does not close the Issue. Only the implementation PR carries `Closes #N`. / エージェントは `kiro` と `approved` の両方があるIssueだけ着手し、`in progress` を付ける。新機能は先に仕様PR(`Refs #N`、「Spec change: needs owner approval」)を出し、オーナーがマージして承認する(Issueは閉じない)。`Closes #N` は実装PRだけに書く。
 4. Implementation PR: CI and the PR preview run; the agent sets `in review`. / 実装PR: CIとプレビューが走り、エージェントが `in review` を付ける。
-5. Owner reviews and merges. Non-gated PRs are auto-merged under `autonomy.md` (post-report mode). Merging closes the Issue. / オーナーがレビューしてマージする。ゲート対象外は `autonomy.md` に従い自動マージ(事後報告)。マージでIssueはクローズされる。
+5. Owner reviews and merges. Non-gated PRs are auto-merged under `autonomy.md` (post-report mode). Merging the implementation PR closes the Issue. / オーナーがレビューしてマージする。ゲート対象外は `autonomy.md` に従い自動マージ(事後報告)。マージでIssueはクローズされる。
 
 Owner actions (the whole list) / オーナーの操作(これで全部):
 - Approve an Issue (labels `approved` + `kiro`) or answer the agent's questions in a comment. / Issueを承認する、またはエージェントの質問にコメントで答える。
@@ -45,8 +45,8 @@ Owner actions (the whole list) / オーナーの操作(これで全部):
 | `factory` | template | Factory task / ファクトリーのタスク |
 | `needs-approval` | template | Owner must approve the Issue or spec / オーナーの承認待ち |
 | `approved` | owner | Owner approved; the agent may build / 承認済み。着手してよい |
-| `kiro` | owner | Starts the Kiro agent (needs `approved`, unless a spec-free fix) / Kiroエージェントを起動 |
-| `in progress` | agent | Agent is working; removed when the PR is merged or closed / 作業中 |
+| `kiro` | owner | Starts the Kiro agent (always needs `approved`; no exception) / Kiroエージェントを起動 |
+| `in progress` | agent | Agent is working; removed when the PR is merged or closed (the agent clears stale ones at the next session; filter boards with `is:open`) / 作業中 |
 | `in review` | agent | Waiting for an owner decision or PR review / オーナーの判断・レビュー待ち |
 | `post-report` | automation | Auto-merged, owner reads the report / 自動マージ済み、事後報告 |
 | `confirmed` | owner | Owner confirmed a post-report / 報告を確認済み |
@@ -65,7 +65,7 @@ Create a GitHub Project (Board layout) with the Status columns Todo, In progress
 - Label-to-column mapping: `in progress` = In progress, `in review` = In review. The built-in workflows do not read labels; move the card when the agent changes the label, or add a saved view filtered by label. / ラベルと列の対応。組み込みワークフローはラベルを見ないので、ラベル変更時にカードを動かすか、ラベルで絞ったビューを使う。
 
 ## Where the factory runs
-- On GitHub (primary): follow the Issue-driven flow above. The Kiro Agent GitHub App runs a Kiro cloud session that clones the repo (it loads `.kiro/` and `AGENTS.md`), works on a branch and opens a PR. The `kiro` label (or a `/kiro` comment) starts it; `/kiro all` on a PR addresses review comments; failed checks are picked up too. / GitHub上で動かすのが基本。
+- On GitHub (primary): follow the Issue-driven flow above. The Kiro Agent GitHub App runs a Kiro cloud session that clones the repo (it loads `.kiro/` and `AGENTS.md`), works on a branch and opens a PR. The `kiro` label (or a `/kiro` comment) starts it, and both need `approved` first. Only the owner should add labels or comment `/kiro`; this gate is enforced by the agent reading `AGENTS.md` and by GitHub write access, not by a workflow, so limit write/triage access accordingly; `/kiro all` on a PR addresses review comments; failed checks are picked up too. / GitHub上で動かすのが基本。
 - Locally (optional, secondary): `./factory.sh` (lead in this terminal session, agents headless with the V3 engine, local Docker stack for e2e). / ローカルは任意。
 - Every PR: CI runs `npm run check`, the guard self-test and a full-history secret scan. Amplify deploys the PR to the `preview` environment and posts the URL. Run e2e on it with the `e2e-preview` workflow (or `E2E_BASE_URL=<url> npm run e2e`).
 - `main` is protected: changes only through PRs with green CI. Merging to `main` deploys to production.
