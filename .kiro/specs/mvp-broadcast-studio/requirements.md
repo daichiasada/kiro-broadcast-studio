@@ -43,8 +43,9 @@ User story: As a visitor, I see who makes ads, who makes shows and who watches, 
 User story: As a visitor, I see how a commercial about the latest AWS and Kiro updates travels from the ad agency to the viewers' TVs, and who decides what airs when.
 - A "CM" SHALL be a 15 or 30 second spot announcing the latest AWS and Kiro updates (15 s = one update, 30 s = three, mixing Kiro and AWS). Scene times SHALL add up to exactly the spot length.
 - WHEN the visitor asks the ad agency for a CM THEN CM Creator Kiro SHALL gather the news and make the CM, AND the CM SHALL be delivered to the station (a tape visibly travels between the buildings).
-- The station, not the visitor, SHALL decide which CM airs and when: first in, first out, at least 10 s after delivery and never overlapping another CM (4 s gap). The schedule SHALL be visible with a countdown and say Producer Kiro decides.
+- A delivered CM SHALL go into the station's library and MAY air many times. The station SHALL run each CM up to 3 times, then retire it.
+- The station, not the visitor, SHALL decide which CM airs and when. Rule: the CM aired the fewest times goes first, oldest delivery on ties, and the CM that just aired is skipped when another is available. A break starts at least 10 s after the decision and 4 s after the previous CM ends, so CMs never overlap. The next break and each CM's count (for example "aired 2/3") SHALL be visible, and the panel SHALL say Producer Kiro decides.
 - WHILE a CM is on air THEN every home's TV SHALL show it, a player SHALL show the scene, and the sources SHALL be listed as links.
-- Delivery and airing SHALL be saved as events (`add_cm_slot`, `cm_aired`).
+- Delivery and every airing SHALL be saved as events (`add_cm_slot`, `cm_aired` with the play number).
 - Update content SHALL come from a curated, human-reviewed list (`shared/updates.json`), rephrased, with source links. The agency's "gathering" is a simulation over that list in the MVP.
 - The Bedrock prompt MAY include one update by id from the curated list. Unknown ids SHALL be rejected.

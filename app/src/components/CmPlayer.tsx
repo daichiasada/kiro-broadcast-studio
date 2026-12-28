@@ -32,7 +32,7 @@ export function CmPlayer({ spot }: { spot: Spot | null }) {
       </div>
       {spot && (
         <div className="mt-3 text-xs text-gray-600">
-          <p className="font-bold">{spot.playing ? 'Sources for this spot' : 'Last spot aired'} ({spot.seconds}s)</p>
+          <p className="font-bold">{spot.playing ? 'Sources for this spot' : 'Last spot aired'} ({spot.seconds}s, play {spot.playNo})</p>
           <ul className="mt-1 space-y-0.5">
             {spot.items.map((u) => (
               <li key={u.id}>

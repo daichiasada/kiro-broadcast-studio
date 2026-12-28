@@ -1,9 +1,11 @@
-import { CREATE_MS, DELIVER_MS, type Job, type QueuedCm, type Spot } from '../useCmPipeline'
+import { MAX_PLAYS, isActive, type LibCm } from '../cmScheduler'
+import { CREATE_MS, DELIVER_MS, type Job, type NextBreak, type Spot } from '../useCmPipeline'
 import { CmPlayer } from './CmPlayer'
 
 interface Props {
   job: Job | null
-  queue: QueuedCm[]
+  library: LibCm[]
+  nextBreak: NextBreak | null
   spot: Spot | null
   now: number
 }
@@ -11,9 +13,10 @@ interface Props {
 const names = (items: { headline: string }[]) =>
   items.length > 1 ? `${items[0].headline} + ${items.length - 1} more` : items[0].headline
 
-/** Shows the three steps of the CM supply chain: agency, station decision, on air. */
-export function CmPanel({ job, queue, spot, now }: Props) {
+/** Shows the CM supply chain: agency, the station's library and next break, and what is on air. */
+export function CmPanel({ job, library, nextBreak, spot, now }: Props) {
   const secs = (t: number) => Math.max(0, Math.ceil((t - now) / 1000))
+  const next = nextBreak ? library.find((c) => c.id === nextBreak.cmId) : undefined
   return (
     <div className="flex w-full flex-col gap-3">
       <section className="rounded-xl border border-orange-200 bg-white p-3 shadow-sm">
@@ -28,18 +31,30 @@ export function CmPanel({ job, queue, spot, now }: Props) {
 
       <section className="rounded-xl border border-pink-200 bg-white p-3 shadow-sm">
         <h2 className="text-xs font-bold uppercase text-pink-700">2. Station schedule</h2>
-        <p className="text-xs text-gray-500">Producer Kiro decides which CM airs and when.</p>
-        {queue.length === 0 ? (
-          <p className="mt-1 text-sm text-gray-700">Nothing scheduled.</p>
-        ) : (
-          <ol className="mt-1 space-y-1 text-sm text-gray-700">
-            {queue.map((q) => (
-              <li key={q.id}>
-                <span className="font-medium">{q.seconds}s CM</span>: {names(q.items)}
-                <span className="ml-1 text-xs text-pink-700">on air in {secs(q.airAt)}s</span>
+        <p className="text-xs text-gray-500">
+          Producer Kiro decides which CM airs and when. Each CM can air up to {MAX_PLAYS} times.
+        </p>
+        <p className="mt-1 text-sm text-gray-800">
+          {next && nextBreak ? (
+            <>
+              <span className="font-medium">Next break in {secs(nextBreak.airAt)}s:</span> {names(next.items)} (play{' '}
+              {next.plays + 1} of {MAX_PLAYS})
+            </>
+          ) : spot?.playing ? (
+            'A CM is on air. Planning the next break after it.'
+          ) : (
+            'No break planned.'
+          )}
+        </p>
+        {library.length > 0 && (
+          <ul className="mt-2 space-y-0.5 text-xs text-gray-600">
+            {library.slice(-6).map((c) => (
+              <li key={c.id} className={isActive(c) ? '' : 'text-gray-400'}>
+                {c.seconds}s CM: {names(c.items)} · aired {c.plays}/{MAX_PLAYS}
+                {!isActive(c) && ' (retired)'}
               </li>
             ))}
-          </ol>
+          </ul>
         )}
       </section>
 

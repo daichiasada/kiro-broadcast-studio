@@ -1,26 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { backend, fire } from './backend'
 import { buildScenes, pickUpdates, type Scene, type SpotSeconds, type Update } from './cmSpot'
+import { MAX_PLAYS, isActive, nextAirAt, pickNext, type LibCm } from './cmScheduler'
 import type { RunOptions } from './useEvents'
 import type { EventType } from './events'
 import type { KiroRuntime } from './state/kiroMachine'
 
-/** Demo-time constants (real TV works in hours, a demo works in seconds). */
 export const CREATE_MS: Record<SpotSeconds, number> = { 15: 5000, 30: 8000 }
 export const DELIVER_MS = 3500
-export const MIN_LEAD_MS = 10000
-export const GAP_MS = 4000
-
-/** The station's rule: at least 10 s after delivery, and 4 s after the previous CM ends. */
-export function nextAirAt(now: number, lastEnd: number) {
-  return Math.max(now + MIN_LEAD_MS, lastEnd + GAP_MS)
-}
 const CURSOR_KEY = 'kbs.cmCursor'
 
 export interface Job { phase: 'creating' | 'delivering'; seconds: SpotSeconds; items: Update[] }
-export interface QueuedCm { id: number; seconds: SpotSeconds; items: Update[]; airAt: number }
+export interface NextBreak { cmId: number; airAt: number }
 export interface Spot {
   id: number
+  cmId: number
+  playNo: number
   seconds: SpotSeconds
   scenes: Scene[]
   index: number
@@ -36,20 +31,24 @@ const VIEWERS = ['viewer1', 'viewer2', 'viewer3']
 /**
  * The CM supply chain:
  *  1. The ad agency gathers the latest AWS and Kiro news and makes a CM.
- *  2. It delivers the CM to the station.
- *  3. The station (Producer Kiro) decides which CM airs and when: first in, first out.
+ *  2. It delivers the CM to the station, which keeps it in its library.
+ *  3. The station (Producer Kiro) decides which CM airs and when. A CM can air many times (up to MAX_PLAYS).
  *  4. The CM airs on every home's TV.
  */
 export function useCmPipeline(setKiro: SetKiro, runEvent: RunEvent) {
   const [job, setJob] = useState<Job | null>(null)
-  const [queue, setQueue] = useState<QueuedCm[]>([])
+  const [library, setLibrary] = useState<LibCm[]>([])
+  const [nextBreak, setNextBreak] = useState<NextBreak | null>(null)
   const [spot, setSpot] = useState<Spot | null>(null)
   const [bubbles, setBubbles] = useState<Record<string, string>>({})
   const [now, setNow] = useState(() => Date.now())
   const timers = useRef<number[]>([])
   const jobRef = useRef(false)
-  const queueRef = useRef<QueuedCm[]>([])
+  const libRef = useRef<LibCm[]>([])
+  const nextRef = useRef<NextBreak | null>(null)
+  const airingRef = useRef(false)
   const lastEndRef = useRef(0)
+  const lastAiredRef = useRef<number | null>(null)
 
   const later = useCallback((ms: number, fn: () => void) => {
     timers.current.push(window.setTimeout(fn, ms))
@@ -62,57 +61,74 @@ export function useCmPipeline(setKiro: SetKiro, runEvent: RunEvent) {
       return next
     })
   }, [])
+  const setLib = (lib: LibCm[]) => {
+    libRef.current = lib
+    setLibrary(lib)
+  }
 
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
   // Countdown clock, only while something is scheduled or on air.
-  const ticking = queue.length > 0 || !!spot?.playing
+  const ticking = !!nextBreak || !!spot?.playing
   useEffect(() => {
     if (!ticking) return
     const id = window.setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [ticking])
 
-  const air = useCallback(
-    (cm: QueuedCm) => {
-      queueRef.current = queueRef.current.filter((q) => q.id !== cm.id)
-      setQueue(queueRef.current)
-      const scenes = buildScenes(cm.seconds, cm.items)
-      setSpot({ id: cm.id, seconds: cm.seconds, scenes, index: 0, playing: true, items: cm.items })
+  // The two functions call each other, so they live in a ref.
+  const api = useRef<{ air: (cmId: number) => void; scheduleNext: () => void }>({ air: () => {}, scheduleNext: () => {} })
 
-      setKiro('producer', { state: 'work' })
-      setKiro('cm_creator', { state: 'happy' })
-      for (const v of VIEWERS) setKiro(v, { state: 'happy' })
-      say('viewer2', "Oh, I didn't know about that update!")
-      later(7000, () => say('viewer2', null))
-      fire(backend().from('events').insert({ type: 'cm_aired', payload: { seconds: cm.seconds, update_ids: cm.items.map((u) => u.id) } }))
+  api.current.scheduleNext = () => {
+    if (nextRef.current || airingRef.current) return
+    const cm = pickNext(libRef.current, lastAiredRef.current)
+    if (!cm) return
+    const airAt = nextAirAt(Date.now(), lastEndRef.current)
+    const nb = { cmId: cm.id, airAt }
+    nextRef.current = nb
+    setNextBreak(nb)
+    setNow(Date.now())
+    later(airAt - Date.now(), () => api.current.air(cm.id))
+  }
 
-      let t = 0
-      scenes.forEach((sc, i) => {
-        t += sc.ms
-        if (i < scenes.length - 1) later(t, () => setSpot((p) => (p ? { ...p, index: i + 1 } : p)))
-      })
-      later(cm.seconds * 1000, () => {
-        setSpot((p) => (p ? { ...p, playing: false } : p))
-        for (const s of ['producer', 'cm_creator', ...VIEWERS]) setKiro(s, { state: 'idle' })
-      })
-    },
-    [later, say, setKiro],
-  )
+  api.current.air = (cmId) => {
+    const cm = libRef.current.find((c) => c.id === cmId)
+    nextRef.current = null
+    setNextBreak(null)
+    if (!cm) return api.current.scheduleNext()
+    airingRef.current = true
+    lastAiredRef.current = cm.id
+    const playNo = cm.plays + 1
+    setLib(libRef.current.map((c) => (c.id === cm.id ? { ...c, plays: playNo } : c)))
 
-  /** The station decides. First in, first out, never earlier than 10 s from now and never on top of another CM. */
-  const schedule = useCallback(
-    (cm: Omit<QueuedCm, 'airAt'>) => {
-      const airAt = nextAirAt(Date.now(), lastEndRef.current)
-      lastEndRef.current = airAt + cm.seconds * 1000
-      const queued = { ...cm, airAt }
-      queueRef.current = [...queueRef.current, queued]
-      setQueue(queueRef.current)
-      setNow(Date.now())
-      later(airAt - Date.now(), () => air(queued))
-    },
-    [air, later],
-  )
+    const scenes = buildScenes(cm.seconds, cm.items)
+    setSpot({ id: Date.now(), cmId: cm.id, playNo, seconds: cm.seconds, scenes, index: 0, playing: true, items: cm.items })
+    lastEndRef.current = Date.now() + cm.seconds * 1000
+
+    setKiro('producer', { state: 'work' })
+    setKiro('cm_creator', { state: 'happy' })
+    for (const v of VIEWERS) setKiro(v, { state: 'happy' })
+    say('viewer2', playNo === 1 ? "Oh, I didn't know about that update!" : 'This one again! Good to know.')
+    later(7000, () => say('viewer2', null))
+    fire(
+      backend().from('events').insert({
+        type: 'cm_aired',
+        payload: { seconds: cm.seconds, update_ids: cm.items.map((u) => u.id), play: playNo },
+      }),
+    )
+
+    let t = 0
+    scenes.forEach((sc, i) => {
+      t += sc.ms
+      if (i < scenes.length - 1) later(t, () => setSpot((p) => (p ? { ...p, index: i + 1 } : p)))
+    })
+    later(cm.seconds * 1000, () => {
+      airingRef.current = false
+      setSpot((p) => (p ? { ...p, playing: false } : p))
+      for (const s of ['producer', 'cm_creator', ...VIEWERS]) setKiro(s, { state: 'idle' })
+      api.current.scheduleNext() // the station plans the next break
+    })
+  }
 
   const requestCm = useCallback(
     (seconds: SpotSeconds) => {
@@ -139,14 +155,15 @@ export function useCmPipeline(setKiro: SetKiro, runEvent: RunEvent) {
           say('cm_creator', null)
           say('gateway', null)
           setKiro('gateway', { state: 'idle' })
-          schedule({ id: Date.now(), seconds, items })
+          setLib([...libRef.current, { id: Date.now(), seconds, items, plays: 0, deliveredAt: Date.now() }])
+          api.current.scheduleNext() // no-op if a break is already planned or a CM is on air
           // The station reacts. Skipped quietly if another event is playing.
           void runEvent('add_cm_slot', { updateId: items[0].id, payload: { seconds, update_ids: items.map((u) => u.id) } })
         })
       })
     },
-    [later, runEvent, say, schedule, setKiro],
+    [later, runEvent, say, setKiro],
   )
 
-  return { job, queue, spot, now, bubbles, requestCm }
+  return { job, library, nextBreak, spot, now, bubbles, requestCm, shelf: library.filter(isActive).length, maxPlays: MAX_PLAYS }
 }

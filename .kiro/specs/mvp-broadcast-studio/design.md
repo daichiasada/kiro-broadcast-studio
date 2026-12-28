@@ -39,9 +39,9 @@ New state `happy` needed migration `allow_happy_state`.
 `src/useCmPipeline.ts` owns the flow. All times are compressed for the demo.
 1. Agency: CM Creator works (5 s for 15 s CM, 8 s for 30 s CM).
 2. Delivery (3.5 s): Gateway receives; a tape animates agency -> station shelf.
-3. Station decision: `airAt = max(now + 10 s, lastEnd + 4 s)`, FIFO. Station reaction runs as event `add_cm_slot` (Bedrock lines, given the first update id).
-4. Airing: `cm_aired` event, TVs show CM, viewers happy, then everyone idle.
-Queue and spot are in memory only (a reload drops them). Events are saved.
+3. Station decision (`cmScheduler.ts`, pure and unit-tested): delivered CMs join a library. `pickNext` chooses the least-aired, then oldest, skipping the one that just aired. `nextAirAt = max(now + 10 s, lastEnd + 4 s)`. After each airing the station plans the next break, until every CM has aired `MAX_PLAYS` (3) times and is retired. Station reaction to a delivery runs as event `add_cm_slot` (Bedrock lines, given the first update id).
+4. Airing: `cm_aired` event (with play number), TVs show CM, viewers happy, then idle.
+Library, next break and spot are in memory only (a reload drops them). Events are saved.
 `useEvents` resets only the Kiros an event touched, so incidents do not disturb a CM on air.
 Why curated and not live: external text in a prompt is an injection risk and a feed outage would break the demo. Next step (needs a decision): the server fetches fixed feed URLs, shows titles and links only, never sends them to the model.
 
