@@ -52,9 +52,9 @@ export const KIROS: KiroDef[] = [
     persona: {
       props: ['clipboard', 'glasses'], accent: '#7c3aed', habit: 'check-clipboard',
       smallTalk: [
-        'Let me check which program airs next.',
-        'Each program needs the right time to air.',
-        'One program, then one break.',
+        'Let me check which program is on next.',
+        'Every program has its own time on the schedule.',
+        'One program, then a short break for ads.',
       ],
     },
   },
@@ -65,9 +65,9 @@ export const KIROS: KiroDef[] = [
     persona: {
       props: ['antenna', 'parcel'], accent: '#0891b2', habit: 'tune-antenna',
       smallTalk: [
-        'Another parcel at the door.',
-        'Signal looks clear from here.',
-        'I pass things along. That is my job.',
+        'A new parcel just came to the door.',
+        'The signal is strong from here.',
+        'I get each message and send it to the right room.',
       ],
     },
   },
@@ -78,9 +78,9 @@ export const KIROS: KiroDef[] = [
     persona: {
       props: ['magnifier'], accent: '#15803d', habit: 'look-around',
       smallTalk: [
-        'All dashboards look calm.',
-        'Flat lines on the graph mean no problems.',
-        'Let me take one more look.',
+        'All my screens show no trouble.',
+        'My charts look normal. That is good news.',
+        'Let me look one more time.',
       ],
     },
   },
@@ -91,9 +91,9 @@ export const KIROS: KiroDef[] = [
     persona: {
       props: ['headset'], accent: '#ea580c', habit: 'adjust-headset',
       smallTalk: [
-        'The broadcast is playing without a stop.',
-        'We are on air, and all is well.',
-        'I am ready to play the next program.',
+        'The broadcast keeps playing. Nothing has stopped.',
+        'We are on air, and everything is fine.',
+        'I am ready to start the next program.',
       ],
     },
   },
@@ -104,8 +104,8 @@ export const KIROS: KiroDef[] = [
     persona: {
       props: ['helmet', 'wrench'], accent: '#2563eb', habit: 'turn-wrench',
       smallTalk: [
-        'One more small fix, then done.',
-        'I add new things to this world every day.',
+        'I will make one more small fix, then I am done.',
+        'I add new things to this town every day.',
         'My tools are here. What do we build next?',
       ],
     },
@@ -118,8 +118,8 @@ export const KIROS: KiroDef[] = [
       props: ['beret', 'brush'], accent: '#e11d48', habit: 'brush-stroke',
       smallTalk: [
         'A few good words can tell a whole story.',
-        'A CM is short, so I choose each word with care.',
-        'I am making this line clear and simple.',
+        'A CM is a short ad. I choose each word with care.',
+        'I am making this sentence clear and simple.',
       ],
     },
   },
@@ -132,7 +132,7 @@ export const KIROS: KiroDef[] = [
       smallTalk: [
         'Please be quiet. We are recording now.',
         'First I plan, then I make the program.',
-        'Let us record that part again.',
+        'That part was not right. Let us record it again.',
       ],
     },
   },
@@ -144,8 +144,8 @@ export const KIROS: KiroDef[] = [
       props: ['popcorn'], accent: '#dc2626', habit: 'munch',
       smallTalk: [
         'More popcorn before the next program.',
-        'The picture looks clear and smooth tonight.',
-        'Time to sit back and watch.',
+        'The TV picture is very clear tonight.',
+        'Time to relax and watch.',
       ],
     },
   },
@@ -156,9 +156,9 @@ export const KIROS: KiroDef[] = [
     persona: {
       props: ['remote'], accent: '#4f46e5', habit: 'click-remote',
       smallTalk: [
-        'Where did I put the remote?',
+        'Where did I put the remote control?',
         'Let me turn the volume up a bit.',
-        'I will stay on this channel.',
+        'I will keep watching this channel.',
       ],
     },
   },
@@ -169,8 +169,8 @@ export const KIROS: KiroDef[] = [
     persona: {
       props: ['cushion'], accent: '#d97706', habit: 'hug-cushion',
       smallTalk: [
-        'This cushion is just right.',
-        'What a cozy evening with a good program.',
+        'This soft cushion feels perfect.',
+        'A warm, quiet evening with a good program.',
         'I like this part. I want to see more.',
       ],
     },
