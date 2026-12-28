@@ -116,10 +116,15 @@ test('no ambient bubble during the whole breaking news drill', async ({ page }) 
   await watchAlive(page)
   // Start the drill while an ambient bubble is on screen: it must be gone at once (R15.13).
   await expect(page.locator('[data-ambient]')).toHaveCount(1, { timeout: 40_000 })
-  await page.evaluate(() => {
+  // Check and click in one step, so the 5 s bubble cannot run out in between.
+  const ambientAtClick = await page.evaluate(() => {
+    const shown = document.querySelectorAll('[data-ambient]').length
     ;(window as unknown as { __seen: Seen }).__seen.waitAlert = true
+    const btn = [...document.querySelectorAll('button')].find((x) => x.textContent?.includes('Run a breaking news drill'))
+    btn?.click()
+    return shown
   })
-  await page.getByRole('button', { name: 'Run a breaking news drill' }).click()
+  expect(ambientAtClick).toBe(1)
   await expect.poll(async () => (await seenNow(page)).armed, { timeout: 5_000 }).toBe(true)
   await expect(page.locator('.bubble', { hasText: 'Handing the channel back to Programming' })).toBeVisible({ timeout: 60_000 })
   await expect.poll(async () => (await seenNow(page)).armed, { timeout: 10_000 }).toBe(false)
