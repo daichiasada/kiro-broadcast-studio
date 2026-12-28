@@ -30,6 +30,8 @@ node scripts/rls-check.mjs         # needs the two env vars above
 ```
 
 ## Software factory
+Work is managed through GitHub Issues: the owner only approves Issues and reviews/merges PRs (see "Issue-driven flow" in `.kiro/steering/factory.md`). 作業はIssueで管理し、オーナーはIssueの承認とPRのレビュー・マージだけを行います(`.kiro/steering/factory.md` の「Issueで進める流れ」)。
+
 Run `./factory.sh` from the repo root to work with the factory lead agent, or `./factory.sh "<intent>"` for a headless run. Roles, the loop, the definition of done and the human gates are in `.kiro/steering/factory.md`.
 
 ## Post-report mode / 事後報告モード
