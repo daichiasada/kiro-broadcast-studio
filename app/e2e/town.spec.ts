@@ -245,3 +245,117 @@ test('reduced motion: rings are static and never flicker, the signal still chang
   const flicker = await page.locator('[data-rings]').evaluate((e) => getComputedStyle(e).animationName)
   expect(flicker).toBe('none')
 })
+
+/** Cutaways (R16.10 to R16.13). */
+const station = (page: Page) => page.locator('[data-building="station"]')
+
+test('Enter on the station opens the cutaway with three floors and their layers (R16.10)', async ({ page }) => {
+  await page.goto('/')
+  await expect(station(page)).toHaveAttribute('aria-expanded', 'false')
+  await expect(station(page)).toHaveAttribute('aria-label', 'Broadcast Station, open the inside view')
+  await expect(page.locator('[data-cutaway]')).toHaveCount(0)
+  // Tab from the page start to the station.
+  await page.locator('body').click({ position: { x: 1, y: 1 } })
+  for (let i = 0; i < 40 && !(await station(page).evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab')
+  await expect(station(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(station(page)).toHaveAttribute('aria-expanded', 'true')
+  const cut = page.locator('[data-cutaway="station"]')
+  await expect(cut).toHaveCount(1)
+  for (const [name, layer] of [['Programming & Operations', 'Business'], ['Integration Gateway', 'Integration'], ['Master & Infrastructure', 'Infrastructure & Ops']]) {
+    await expect(cut).toContainText(name)
+    await expect(cut).toContainText(`Layer: ${layer}`)
+  }
+  await expect(page.locator('[data-camera]')).toHaveAttribute('data-view', 'station')
+  await expect(page.locator('[data-facade="station"]')).toHaveCSS('opacity', '0')
+  await expect(page.getByRole('button', { name: 'Back to town' })).toBeVisible()
+})
+
+test('the agency and the production company open cutaways with one room and its layer (R16.10)', async ({ page }) => {
+  await page.goto('/')
+  for (const [id, room, layer] of [['agency', 'Creative Studio', 'Business'], ['production', 'Production Studio', 'Business']]) {
+    await page.locator(`[data-building="${id}"]`).focus()
+    await page.keyboard.press('Space')
+    await expect(page.locator(`[data-building="${id}"]`)).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.locator(`[data-cutaway="${id}"]`)).toContainText(room)
+    await expect(page.locator(`[data-cutaway="${id}"]`)).toContainText(`Layer: ${layer}`)
+    await page.getByRole('button', { name: 'Back to town' }).click()
+    await expect(page.locator(`[data-building="${id}"]`)).toHaveAttribute('aria-expanded', 'false')
+  }
+})
+
+test('Back to town and Esc close the cutaway and return focus to the building (R16.11)', async ({ page }) => {
+  await page.goto('/')
+  await station(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(station(page)).toHaveAttribute('aria-expanded', 'true')
+  await page.getByRole('button', { name: 'Back to town' }).click()
+  await expect(station(page)).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('[data-cutaway]')).toHaveCount(0)
+  await expect(station(page)).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Back to town' })).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect(station(page)).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await expect(station(page)).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('[data-sheet]')).toHaveCount(0)
+  await expect(station(page)).toBeFocused()
+})
+
+test('tabbing past the last station Kiro closes the cutaway; a Kiro of the station keeps it open (R16.11)', async ({ page }) => {
+  await page.goto('/')
+  await station(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(station(page)).toHaveAttribute('aria-expanded', 'true')
+  // Back from the sheet to the building, then through the station Kiros (still open), then past them.
+  await station(page).focus()
+  await page.keyboard.press('Tab')
+  await expect(station(page)).toHaveAttribute('aria-expanded', 'true')
+  for (let i = 0; i < 12 && (await station(page).getAttribute('aria-expanded')) === 'true'; i++) await page.keyboard.press('Tab')
+  await expect(station(page)).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('[data-cutaway]')).toHaveCount(0)
+})
+
+test('opening and closing a cutaway keeps the same Kiro node (R16.12)', async ({ page }) => {
+  await page.goto('/')
+  const ops = page.locator('[data-kiro="ops"]')
+  const handle = await ops.elementHandle()
+  const count = await page.locator('[data-kiro]').count()
+  await station(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(station(page)).toHaveAttribute('aria-expanded', 'true')
+  expect(await handle!.evaluate((n) => n.isConnected)).toBe(true)
+  expect(await page.locator('[data-kiro]').count()).toBe(count)
+  await page.getByRole('button', { name: 'Back to town' }).click()
+  await expect(station(page)).toHaveAttribute('aria-expanded', 'false')
+  expect(await page.evaluate((n) => n === document.querySelector('[data-kiro="ops"]'), handle)).toBe(true)
+})
+
+test('the drill with the station cutaway open shows the emergency frame and the Breaking news region (R16.13)', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Run a breaking news drill' })).toBeEnabled({ timeout: 30_000 })
+  await station(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(station(page)).toHaveAttribute('aria-expanded', 'true')
+  await page.getByRole('button', { name: 'Run a breaking news drill' }).click()
+  await expect(page.locator('.emergency-frame')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('region', { name: 'Breaking news' })).toBeVisible()
+  await expect(station(page)).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('reduced motion: the camera moves without a transition (R16.11)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(page.locator('[data-camera]')).toHaveCSS('transition-duration', '0s')
+  await station(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-camera]')).toHaveCSS('transition-duration', '0s')
+})
+
+test('the camera zoom takes 400 ms or less (R16.11)', async ({ page }) => {
+  await page.goto('/')
+  const ms = await page.locator('[data-camera]').evaluate((e) => parseFloat(getComputedStyle(e).transitionDuration) * 1000)
+  expect(ms).toBeGreaterThan(0)
+  expect(ms).toBeLessThanOrEqual(400)
+})

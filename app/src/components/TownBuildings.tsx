@@ -1,5 +1,5 @@
-import { BUILDINGS, ROOMS } from '../catalog'
-import { ANTENNAS, BUILDING_BOX, FLOOR_BOX, HOUSE_BOX, MAP_FONT, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
+import { BUILDINGS, ROOMS, type RoomId } from '../catalog'
+import { ANTENNAS, type Box, BUILDING_BOX, FLOOR_BOX, HOUSE_BOX, MAP_FONT, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
 
 /** The words on the signboard of the Broadcast Station (R16.1, Q1). Plain text only. */
@@ -57,22 +57,26 @@ export function TownGround() {
 interface BuildingProps {
   id: TownBuildingId
   selected: string | null
+  /** True while this building's cutaway is open (R16.10). */
+  open?: boolean
   onSelect: (id: string) => void
 }
 
 /** A building facade as one button. Kiros, shelves and bubbles are drawn on top of it, not inside it. */
-export function TownBuilding({ id, selected, onSelect }: BuildingProps) {
+export function TownBuilding({ id, selected, open = false, onSelect }: BuildingProps) {
   const b = BUILDING_BOX[id]
   const name = BUILDINGS.find((x) => x.id === id)?.name ?? BUILDING_LABEL[id]
   const pick = () => onSelect(`bld:${id}`)
   const isSel = selected === `bld:${id}`
   const fill = PALETTE.building[id]
+  const facadeStyle = { opacity: open ? 0 : 1, transition: 'opacity 300ms ease-in-out' }
   return (
     <g
       data-building={id}
       role="button"
       tabIndex={0}
-      aria-label={`${BUILDING_LABEL[id]} building`}
+      aria-label={`${BUILDING_LABEL[id]}, open the inside view`}
+      aria-expanded={open}
       className="town-building"
       onClick={pick}
       onKeyDown={(e) => {
@@ -85,8 +89,10 @@ export function TownBuilding({ id, selected, onSelect }: BuildingProps) {
       <rect className="town-building-outline" x={b.x} y={b.y} width={b.w} height={b.h} rx="10" fill={fill} stroke={isSel ? PALETTE.focus : PALETTE.outline} strokeWidth={isSel ? 5 : 3} />
       {id === 'station' ? (
         <>
-          <rect x={b.x} y={b.y} width={b.w} height={ROOF_H} rx="10" fill={PALETTE.roof} stroke={PALETTE.outline} strokeWidth="2" />
-          <text data-station-sign x={b.x + b.w / 2} y={b.y + 22} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{STATION_SIGN}</text>
+          <g data-facade={id} style={facadeStyle}>
+            <rect x={b.x} y={b.y} width={b.w} height={ROOF_H} rx="10" fill={PALETTE.roof} stroke={PALETTE.outline} strokeWidth="2" />
+            <text data-station-sign x={b.x + b.w / 2} y={b.y + 22} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{STATION_SIGN}</text>
+          </g>
           {FLOORS.map((f) => {
             const r = FLOOR_BOX[f]
             const room = ROOMS.find((x) => x.id === f)
@@ -95,10 +101,32 @@ export function TownBuilding({ id, selected, onSelect }: BuildingProps) {
         </>
       ) : (
         <>
-          <text x={b.x + b.w / 2} y={b.y + 26} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{name}</text>
+          <text data-facade={id} style={facadeStyle} x={b.x + b.w / 2} y={b.y + 26} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{name}</text>
           <rect x={b.x + 30} y={b.y + 40} width={b.w - 60} height={b.h - 56} rx="6" fill={PALETTE.window} stroke={PALETTE.outline} strokeWidth="1" aria-hidden="true" />
         </>
       )}
+      {open && <CutawayLabels id={id} />}
+    </g>
+  )
+}
+
+/** Floor and room labels with their IT layer. They exist only while the building is open (R16.10). */
+function CutawayLabels({ id }: { id: TownBuildingId }) {
+  const rooms: { room: RoomId; box: Box }[] =
+    id === 'station' ? FLOORS.map((f) => ({ room: f, box: FLOOR_BOX[f] })) : [{ room: id, box: BUILDING_BOX[id] }]
+  return (
+    <g data-cutaway={id} aria-hidden="false">
+      {rooms.map(({ room, box }) => {
+        const r = ROOMS.find((x) => x.id === room)
+        if (!r) return null
+        return (
+          <g key={room} data-floor={room}>
+            <rect x={box.x + 12} y={box.y + 10} width={id === 'station' ? 260 : 210} height="46" rx="6" fill={PALETTE.cardFill} fillOpacity="0.9" stroke={PALETTE.outline} strokeWidth="1" />
+            <text x={box.x + 20} y={box.y + 30} fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{r.name}</text>
+            <text x={box.x + 20} y={box.y + 50} fontSize={MAP_FONT} fill={PALETTE.text}>{`Layer: ${r.layer}`}</text>
+          </g>
+        )
+      })}
     </g>
   )
 }

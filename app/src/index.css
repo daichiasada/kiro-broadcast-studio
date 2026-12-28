@@ -32,6 +32,7 @@
   .kiro-body, .kiro-gear { animation: none !important; }
   .kiro-pos { transition: none; }
   .town-travel { transition: none !important; }
+  [data-camera] { transition: none !important; }
 }
 
 .cm-progress { width: 0; animation-name: cmfill; animation-timing-function: linear; animation-fill-mode: forwards; }

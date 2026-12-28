@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAlive } from './useAlive'
 import { useReducedMotion } from './useReducedMotion'
 import { resetGuest } from './guest'
@@ -15,6 +15,10 @@ import { useProduction } from './useProduction'
 import { useEvents } from './useEvents'
 import { useStation } from './useStation'
 import { KIRO_TRADEMARK_NOTICE } from './brand'
+import { roomById } from './catalog'
+import type { TownBuildingId } from './town/layout'
+
+const BUILDING_IDS: TownBuildingId[] = ['agency', 'production', 'station']
 
 export default function App() {
   const { station, status, error, retry, setKiro, setKiroIf } = useStation()
@@ -69,6 +73,50 @@ export default function App() {
   const beacon = beaconOf(health.status, health.events, drillOn)
   const tiles = serviceTiles({ beacon, lastSource })
   const [selected, setSelected] = useState<string | null>(null)
+  // The building whose cutaway is open (R16.10). It is set by selecting a building and never moves a Kiro.
+  const [openBuilding, setOpenBuilding] = useState<TownBuildingId | null>(null)
+  const buildingOf = (slug: string): string | null => {
+    const rt = station[slug]
+    return rt ? roomById(rt.room).building : null
+  }
+  const select = (id: string) => {
+    setSelected(id)
+    if (id.startsWith('bld:')) {
+      const b = id.slice(4) as TownBuildingId
+      if (BUILDING_IDS.includes(b)) setOpenBuilding(b)
+      return
+    }
+    // Another Kiro of the open building keeps the cutaway; anything else closes it.
+    setOpenBuilding((cur) => (cur && buildingOf(id) === cur ? cur : null))
+  }
+  const focusBuilding = (b: TownBuildingId) => document.querySelector<HTMLElement | SVGElement>(`[data-building="${b}"]`)?.focus()
+  const closeCutaway = () => {
+    const b = openBuilding
+    setOpenBuilding(null)
+    setSelected(null)
+    // The sheet returns focus to its opener first; the cutaway returns it to the building (R16.11).
+    if (b) window.setTimeout(() => focusBuilding(b), 0)
+  }
+  const openRef = useRef({ openBuilding, station })
+  useEffect(() => {
+    openRef.current = { openBuilding, station }
+  })
+  // Keyboard focus moving to an element outside the open building (and its sheet) closes the cutaway.
+  useEffect(() => {
+    const onFocus = (e: FocusEvent) => {
+      const { openBuilding: b, station: st } = openRef.current
+      const t = e.target
+      // Only keyboard focus counts: a mouse click on a button elsewhere (the drill, say) leaves the cutaway open.
+      if (!b || !(t instanceof Element) || !t.matches(':focus-visible')) return
+      if (t.closest('[data-sheet]') || t.closest(`[data-building="${b}"]`) || t.closest('[data-back-to-town]')) return
+      const kiro = t.closest('[data-kiro]')?.getAttribute('data-kiro')
+      if (kiro && st[kiro] && roomById(st[kiro].room).building === b) return
+      setOpenBuilding(null)
+      setSelected((cur) => (cur === `bld:${b}` ? null : cur))
+    }
+    document.addEventListener('focusin', onFocus)
+    return () => document.removeEventListener('focusin', onFocus)
+  }, [])
   const eventBubbles = { ...cm.bubbles, ...prod.bubbles, ...bubbles }
   const reducedMotion = useReducedMotion()
   const alive = useAlive({
@@ -95,7 +143,10 @@ export default function App() {
       )}
 
       <div className="grid w-full gap-4">
-        <Station station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tiles={tiles} block={channel.block} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'delivering' ? 'transit' : 'desk') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={eventBubbles} blinking={alive.blinking} habit={alive.habit} ambient={alive.ambient} onSelect={setSelected} />
+        {openBuilding && (
+          <button data-back-to-town className="justify-self-start rounded border border-violet-300 bg-white px-3 py-1 text-sm font-semibold text-violet-900" onClick={closeCutaway}>Back to town</button>
+        )}
+        <Station station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tiles={tiles} block={channel.block} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'delivering' ? 'transit' : 'desk') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={eventBubbles} blinking={alive.blinking} habit={alive.habit} ambient={alive.ambient} openBuilding={openBuilding} onSelect={select} />
         <div>
           <h2 className="mb-1 text-xs font-bold uppercase text-amber-700">4. On air</h2>
           <OnAir
@@ -112,7 +163,7 @@ export default function App() {
       <EventPanel busy={busy} agencyBusy={!!cm.job} newsOn={!!channel.newsEvent} health={{ ...beacon, events: health.events }} onDrill={() => channel.interrupt(DRILL_EVENT)} disabled={status !== 'ready'} onRun={(t) => void run(t)} nextRunAt={cm.nextRunAt} onRunAgent={cm.runNow} />
       <InfoSheet
         selected={selected}
-        onClose={() => setSelected(null)}
+        onClose={() => (openBuilding ? closeCutaway() : setSelected(null))}
         agency={{ job: cm.job, nextRunAt: cm.nextRunAt, lastRun: cm.lastRun, reports: cm.reports, disabled: status !== 'ready', onRunAgent: cm.runNow }}
         production={{ prodJob: prod.job, programLibrary: prod.library, programReports: prod.reports }}
         station={{ block: channel.block, upNext: cm.upNext, guide: prod.guide, programLibrary: prod.library, library: cm.library, log }}

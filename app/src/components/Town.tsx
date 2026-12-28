@@ -6,7 +6,7 @@ import type { Tile } from '../awsServices'
 import { KiroCharacter } from './KiroCharacter'
 import { bubbleFor, type AmbientBubble } from '../ambient'
 import type { HabitPlay } from '../useAlive'
-import { DELIVERY, DOORS, FLOOR_BOX, KIRO_SPOT, VIEW, VISIT_SPOT, roomBox, type FloorId, type Point } from '../town/layout'
+import { CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, KIRO_SPOT, VIEW, VISIT_SPOT, roomBox, type FloorId, type Point, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
 import { signalOf } from '../town/signal'
 import { ServiceTiles, SkyBackdrop } from './TownSky'
@@ -17,6 +17,8 @@ import type { Block } from '../useChannel'
 export { STATION_SIGN } from './TownBuildings'
 
 /** Kiros are drawn at this scale in the town; the figure is about 90 units tall. */
+/** The camera zoom takes 350 ms (R16.11: 400 ms or less). */
+const CAMERA_MS = 350
 const KIRO_SCALE = 0.6
 /** Distance from a spot (the center of the hit box) down to the feet. */
 const FEET = 27
@@ -99,12 +101,14 @@ interface Props {
   ambient: AmbientBubble | null
   /** The block on air; it sets the tower signal. */
   block?: Block | null
+  /** The building whose cutaway is open, or null for the whole town (R16.10). */
+  openBuilding?: TownBuildingId | null
   onSelect: (slug: string) => void
 }
 
 const isFloor = (room: RoomId): room is FloorId => room === 'programming' || room === 'gateway' || room === 'infra'
 
-export function Town({ station, selected, tv, tiles, emergency, tape, shelf, report, reel, programShelf, programReport, bubbles, blinking, habit, ambient, block, onSelect }: Props) {
+export function Town({ station, selected, tv, tiles, emergency, tape, shelf, report, reel, programShelf, programReport, bubbles, blinking, habit, ambient, block, openBuilding = null, onSelect }: Props) {
   // Kiros visiting another room are spread over the windows of that floor so they do not overlap.
   const visitIndex = (slug: string) => {
     const room = station[slug].room
@@ -126,6 +130,11 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
   const programPath = [...DELIVERY.production, { x: DOORS.station.x, y: SHELF_Y + 9 }, { x: PROGRAM_SHELF_X + 12 + Math.min(programShelf, 6) * 30, y: SHELF_Y + 9 }]
   const reversed = (pts: Point[]) => [...pts].reverse()
 
+  // One camera for the whole map: a cutaway only changes this transform, so no element is created or copied (R16.12).
+  const cam = openBuilding ? CUTAWAY_VIEW[openBuilding] : VIEW
+  const k = VIEW.w / cam.w
+  const camera = `translate(${-cam.x * k}px, ${-cam.y * k}px) scale(${k})`
+
   return (
     <svg
       data-town
@@ -134,13 +143,14 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       role="img"
       aria-label="Kiro Town: an ad agency, a production company, the Kiro World Station with three floors and a radio tower, three viewer houses, and the Engineer Kiro in the cloud above"
     >
+      <g data-camera data-view={openBuilding ?? 'town'} style={{ transform: camera, transformOrigin: '0 0', transition: `transform ${CAMERA_MS}ms ease-in-out` }}>
       <SkyBackdrop />
       <TownGround />
       <RadioTower signal={signalOf(block)} />
       <ServiceTiles tiles={tiles} selected={selected} onSelect={onSelect} />
-      <TownBuilding id="agency" selected={selected} onSelect={onSelect} />
-      <TownBuilding id="production" selected={selected} onSelect={onSelect} />
-      <TownBuilding id="station" selected={selected} onSelect={onSelect} />
+      <TownBuilding id="agency" open={openBuilding === 'agency'} selected={selected} onSelect={onSelect} />
+      <TownBuilding id="production" open={openBuilding === 'production'} selected={selected} onSelect={onSelect} />
+      <TownBuilding id="station" open={openBuilding === 'station'} selected={selected} onSelect={onSelect} />
       <TownHouses tv={tv} />
 
       {/* CM tapes and program reels waiting on the station's shelves */}
@@ -198,6 +208,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
           </g>
         )
       })}
+      </g>
       {emergency && (
         <rect x="4" y="4" width={VIEW.w - 8} height={VIEW.h - 8} rx="18" fill="none" stroke={PALETTE.emergency} strokeWidth="8" className="emergency-frame" pointerEvents="none" aria-hidden="true" />
       )}
