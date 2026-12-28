@@ -60,7 +60,7 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
     Files: `src/town/palette.ts` (tokens, `TEXT_PAIRS`, `contrastRatio`), `src/town/layout.ts` (`VIEW`, `BUILDING_BOX`, `FLOOR_BOX`, `HOUSE_BOX`, `KIRO_SPOT`, `VISIT_SPOT`, `DOORS`, `STREETS`, `DELIVERY`, `TOWER`, `ANTENNAS`, `CUTAWAY_VIEW`, `MAP_FONT`, `MIN_TOWN_PX`), `src/town/layout.test.ts`, `src/town/palette.test.ts`.
     Tests: boxes do not overlap and lie inside `VIEW`; the station is widest and centered in the middle third; every `RoomId` and every Kiro slug has a spot inside its building or house; each `DELIVERY` path starts at a door, ends at the station door and lies on a `STREETS` segment; `MAP_FONT * MIN_TOWN_PX / VIEW.w >= 11`; every `TEXT_PAIRS` entry is 4.5:1 or more, and outline, focus and TV-state pairs are 3:1 or more.
     Done when: `npm run check` passes.
-  - [ ] 3i.2 Signal state (R16.3, R16.4, R16.5 constants, R16.26). INDEPENDENT.
+  - [x] 3i.2 Signal state (R16.3, R16.4, R16.5 constants, R16.26). INDEPENDENT.
     Files: `src/town/signal.ts` (`signalOf(block, spotPlaying)`, `signalLabel`, `FLICKER_MS`, `RING_CYCLE_MS`, `RING_BURST_MS`), `src/town/signal.test.ts`.
     Tests: `off` for no block, stand-by and resuming; `on` for a program and a CM break; `news` for the news block; labels for all three; `FLICKER_MS >= 1000`, `RING_CYCLE_MS >= 2000`, `RING_BURST_MS <= 5000`.
     Done when: `npm run check` passes.
