@@ -8,7 +8,11 @@
     "render:hello": "remotion render src/index.ts Hello out/hello.mp4",
     "still:hello": "remotion still src/index.ts Hello out/hello.png --frame=45",
     "loudnorm": "node scripts/loudnorm.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "brand": "node scripts/fetch-brand.mjs",
+    "prestudio": "node scripts/fetch-brand.mjs",
+    "prerender:hello": "node scripts/fetch-brand.mjs",
+    "prestill:hello": "node scripts/fetch-brand.mjs"
   },
   "dependencies": {
     "@remotion/cli": "4.0.551",

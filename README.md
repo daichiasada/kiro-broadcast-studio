@@ -46,3 +46,6 @@ aws amplifygen3 create --name kiro-broadcast-studio --region ap-northeast-1
 aws amplifygen3 deploy
 ```
 See `.kiro/specs/mvp-broadcast-studio/` for requirements, design and tasks.
+
+## Trademarks
+Kiro and the Kiro logo are trademarks of Amazon.com, Inc. or its affiliates. Kiro Broadcast Studio is an independent project and is not endorsed by Amazon. The Kiro logo is not stored in this repository; `media/scripts/fetch-brand.mjs` downloads it from the official Kiro repository.

@@ -1,4 +1,5 @@
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion'
+import { KIRO_TRADEMARK_NOTICE, KiroLogo } from './brand/KiroLogo'
 
 /** Placeholder ghost (same shape as the app's KiroCharacter, no logo). Replace with the shared component later. */
 const Ghost = ({ color }: { color: string }) => (
@@ -24,6 +25,15 @@ export const Hello = () => {
         <Ghost color="#b08cff" />
       </div>
       <div style={{ opacity: title, fontSize: 72, fontWeight: 800, color: '#4c1d95', marginTop: 24 }}>Kiro Broadcast Studio</div>
+      {/* Brand smoke test: "Built with Kiro" badge and the trademark notice. */}
+      <div style={{ opacity: title, position: 'absolute', bottom: 40, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'center', fontSize: 32, color: '#374151' }}>
+          Built with
+          <KiroLogo size={64} />
+          <b>Kiro</b>
+        </div>
+        <div style={{ fontSize: 18, color: '#6b7280' }}>{KIRO_TRADEMARK_NOTICE}</div>
+      </div>
     </AbsoluteFill>
   )
 }

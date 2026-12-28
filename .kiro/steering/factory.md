@@ -31,7 +31,8 @@ The human sets direction and owns outcomes. Agents build, verify and report. Bou
 - Anything that costs money beyond the free plan, IAM or account changes, connecting new integrations.
 - Deleting data or apps (`app delete`, `local destroy`, dropping tables), force pushes, history rewrites.
 - Adding a content source outside the official list.
-- Publishing anything (YouTube, X, any public upload), and using the official Kiro or AWS logos.
+- Publishing anything (YouTube, X, any public upload).
+- Using the AWS logo or AWS service icons. (The Kiro logo is approved under `brand.md`.)
 - The first paid call to a new AWS API (for example Polly, Transcribe) and any external generation service.
 
 ## Boundaries (enforced by hooks and agent settings)

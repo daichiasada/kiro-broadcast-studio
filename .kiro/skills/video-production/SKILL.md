@@ -8,7 +8,8 @@ Workspace: `media/` (separate from the app). Remotion `4.0.551` pinned. Render l
 Remotion's own skills (remotion-best-practices, -create, -render, -captions, -multimedia and others) are installed per user in `~/.kiro/skills/`. Start from `remotion-best-practices`.
 
 ## Rules (read first)
-- Kiro characters: use our own ghost art (same shape as `app/src/components/KiroCharacter.tsx`). Do not put the official Kiro logo, the AWS logo or any AWS service icon into a video until the owner confirms the brand rules. Saying "Built with Kiro" or "runs on AWS Amplify" in text is fine.
+- Kiro characters: use our own ghost art (same shape as `app/src/components/KiroCharacter.tsx`).
+- The official Kiro logo is approved, under `.kiro/steering/brand.md`: only through `<KiroLogo />` from `src/brand/KiroLogo.tsx`, unaltered, with the trademark notice (`KIRO_TRADEMARK_NOTICE`) on the end card or in the description. Run `npm run brand` first. The AWS logo and AWS service icons are not approved.
 - YouTube: never download, cut or re-edit YouTube videos (including the official Kiro videos the app embeds). Link to them instead.
 - Facts in narration or on screen follow `.kiro/steering/edu-fact-sources.md`. Text follows `edu-writing-style.md`. Captions and motion follow `edu-accessibility.md` and `broadcast-captions.md`.
 - Every published video needs captions (WebVTT or burned in by Remotion) and loudness measured (see below).
