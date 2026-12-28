@@ -26,3 +26,8 @@ dist-ssr
 .secrets/
 /amplify.local.json
 .amplify/
+
+# Secrets: never commit these
+.env
+.env.*
+!.env.example

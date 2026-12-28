@@ -29,6 +29,9 @@ npm test
 node scripts/rls-check.mjs         # needs the two env vars above
 ```
 
+## Credentials
+Keep AWS keys in `app/.env` (copy `app/.env.example`). The file is ignored by Git and a pre-commit check blocks commits that contain an AWS key. Run AWS commands through `app/scripts/aws.sh`, for example `./scripts/aws.sh aws sts get-caller-identity`. Prefer short-lived credentials (`aws login`) when you can.
+
 ## Deploy
 ```bash
 aws login
