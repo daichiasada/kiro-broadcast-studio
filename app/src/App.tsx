@@ -12,6 +12,7 @@ import { useCmPipeline } from './useCmPipeline'
 import { useProduction } from './useProduction'
 import { useEvents } from './useEvents'
 import { useStation } from './useStation'
+import { KIRO_TRADEMARK_NOTICE } from './brand'
 
 export default function App() {
   const { station, status, error, retry, setKiro, setKiroIf } = useStation()
@@ -112,6 +113,7 @@ export default function App() {
         >
           Start with a fresh station
         </button>
+        <p className="mt-2" data-testid="trademark-notice">{KIRO_TRADEMARK_NOTICE}</p>
       </footer>
     </main>
   )
