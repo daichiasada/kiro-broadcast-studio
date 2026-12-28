@@ -4,7 +4,7 @@ import type { Job } from '../useCmPipeline'
 import type { LibCm } from '../cmScheduler'
 import type { ProductionJob, JobPhase } from '../useProduction'
 import type { Program } from '../programs'
-import { MAX_LINE, statusLines, type StatusInput } from './status'
+import { MAX_LINE, SIGN_MAX, signText, statusLines, type StatusInput } from './status'
 
 const program = (title: string): Program => ({ id: 'p', kind: 'article', title, source: { name: 's', url: 'u' }, seconds: 60, summary: '' })
 const cm = (headline: string, n = 1, plays = 0): LibCm =>
@@ -72,5 +72,17 @@ describe('statusLines agency and production line', () => {
   })
   it('every combination fits', () => {
     for (const a of agency) for (const p of prod) check(lines({ job: { phase: a, items: [] }, prodJob: { phase: p, program: null } }))
+  })
+})
+
+describe('signText (the On air sign above the station)', () => {
+  it('keeps short lines as they are, with the state in words', () => {
+    for (const line of ['On air: Stand by', 'On air: CM break', 'On air: Breaking news']) expect(signText(line)).toBe(line)
+  })
+  it('cuts a long program title, keeps the "On air:" start and stays within SIGN_MAX', () => {
+    const t = signText(lines({ block: { type: 'program', program: program('z'.repeat(200)), startedAt: 0, endsAt: 1 } })[0])
+    expect(t).toHaveLength(SIGN_MAX)
+    expect(t.startsWith('On air: ')).toBe(true)
+    expect(t.endsWith('...')).toBe(true)
   })
 })

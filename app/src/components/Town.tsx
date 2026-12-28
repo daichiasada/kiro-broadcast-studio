@@ -11,7 +11,7 @@ import { PALETTE } from '../town/palette'
 import { signalOf } from '../town/signal'
 import { ServiceTiles, SkyBackdrop } from './TownSky'
 import { RadioTower } from './RadioTower'
-import { TownBuilding, TownGround, TownHouses, type TvState } from './TownBuildings'
+import { OnAirSign, TownBuilding, TownGround, TownHouses, type TvState } from './TownBuildings'
 import type { Block } from '../useChannel'
 
 export { STATION_SIGN } from './TownBuildings'
@@ -103,12 +103,15 @@ interface Props {
   block?: Block | null
   /** The building whose cutaway is open, or null for the whole town (R16.10). */
   openBuilding?: TownBuildingId | null
+  /** The "On air: ..." status line shown on the sign above the station, and the action of its button (R16.17). */
+  onAirLine?: string
+  onWatch?: () => void
   onSelect: (slug: string) => void
 }
 
 const isFloor = (room: RoomId): room is FloorId => room === 'programming' || room === 'gateway' || room === 'infra'
 
-export function Town({ station, selected, tv, tiles, emergency, tape, shelf, report, reel, programShelf, programReport, bubbles, blinking, habit, ambient, block, openBuilding = null, onSelect }: Props) {
+export function Town({ station, selected, tv, tiles, emergency, tape, shelf, report, reel, programShelf, programReport, bubbles, blinking, habit, ambient, block, openBuilding = null, onAirLine = 'On air: Stand by', onWatch = () => {}, onSelect }: Props) {
   // Kiros visiting another room are spread over the windows of that floor so they do not overlap.
   const visitIndex = (slug: string) => {
     const room = station[slug].room
@@ -139,7 +142,8 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
     <svg
       data-town
       viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
-      className="w-full"
+      className="mx-auto w-full"
+      style={{ maxHeight: 'calc(100vh - 170px)' }}
       role="img"
       aria-label="Kiro Town: an ad agency, a production company, the Kiro World Station with three floors and a radio tower, three viewer houses, and the Engineer Kiro in the cloud above"
     >
@@ -148,6 +152,8 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <TownGround />
       <RadioTower signal={signalOf(block)} />
       <ServiceTiles tiles={tiles} selected={selected} onSelect={onSelect} />
+      {/* Before the buildings in the tab order, so tabbing from the station still reaches its Kiros (R16.11) */}
+      <OnAirSign line={onAirLine} onWatch={onWatch} />
       <TownBuilding id="agency" open={openBuilding === 'agency'} selected={selected} onSelect={onSelect} />
       <TownBuilding id="production" open={openBuilding === 'production'} selected={selected} onSelect={onSelect} />
       <TownBuilding id="station" open={openBuilding === 'station'} selected={selected} onSelect={onSelect} />

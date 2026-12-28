@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { AgencyCard } from './AgencyCard'
-import { InfoPanel } from './InfoPanel'
+import { InfoPanel, type HealthInfo } from './InfoPanel'
 import { ProductionCard } from './ProductionCard'
 import { StationCard } from './StationCard'
 
@@ -15,6 +15,7 @@ interface Props {
   agency: Agency
   production: Production
   station: Station
+  health?: HealthInfo
 }
 
 const WIDE = '(min-width: 1024px)'
@@ -40,7 +41,7 @@ const hasContent = (id: string | null) => !!id && (id.startsWith('bld:') || id.s
  * element would be hidden under it). Narrow: a bottom sheet of at most 70% of the viewport height.
  * Focus goes to the heading when it opens; Esc or the close button returns focus to the opener.
  */
-export function InfoSheet({ selected, onClose, agency, production, station }: Props) {
+export function InfoSheet({ selected, onClose, agency, production, station, health }: Props) {
   const wide = useWide()
   const ref = useRef<HTMLElement>(null)
   const opener = useRef<HTMLElement | SVGElement | null>(null)
@@ -118,7 +119,7 @@ export function InfoSheet({ selected, onClose, agency, production, station }: Pr
           <button className="absolute right-2 top-2 rounded px-1 text-sm text-gray-500 hover:text-gray-800" onClick={close} aria-label="Close">✕</button>
         </div>
       ) : (
-        <InfoPanel slug={selected} onClose={close} />
+        <InfoPanel slug={selected} onClose={close} health={health} />
       )}
     </section>
   )

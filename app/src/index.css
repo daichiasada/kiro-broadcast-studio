@@ -52,3 +52,6 @@
 
 .town-building { cursor: pointer; outline: none; }
 .town-building:focus-visible .town-building-outline { stroke: #1d4ed8; stroke-width: 6; }
+
+.town-sign { cursor: pointer; outline: none; }
+.town-sign:focus-visible rect { stroke: #1d4ed8; stroke-width: 5; }

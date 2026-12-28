@@ -1,70 +1,44 @@
 import { EVENTS, EVENT_TYPES, type EventType } from '../events'
-import { Countdown } from './Countdown'
-import type { BeaconState, HealthEvent } from '../health'
 
 interface Props {
   busy: boolean
   disabled: boolean
   agencyBusy: boolean
   newsOn: boolean
-  health: { state: BeaconState; text: string; events: HealthEvent[] }
   onDrill: () => void
   onRun: (type: EventType) => void
-  nextRunAt: number | null
   onRunAgent: () => void
 }
 
-export function EventPanel({ busy, disabled, agencyBusy, newsOn, health, onDrill, onRun, nextRunAt, onRunAgent }: Props) {
+/** The demo bar: one row of buttons under the status strip (R16.19). The AWS Health list lives on its tile card. */
+export function EventPanel({ busy, disabled, agencyBusy, newsOn, onDrill, onRun, onRunAgent }: Props) {
   return (
-    <section className="w-full rounded-xl border border-violet-200 bg-white p-4 shadow-sm">
-      <h2 className="mb-2 text-sm font-bold text-violet-900">Ad agency agent</h2>
-      <p className="text-sm text-gray-700">
-        Makes a 15s and a 30s CM on its own, started by a timer. Next run in <b><Countdown at={nextRunAt} /></b>.
-      </p>
+    <section aria-label="Demo controls" className="flex w-full flex-wrap items-center gap-2">
       <button
         disabled={agencyBusy || disabled}
         onClick={onRunAgent}
-        className="mt-2 rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50"
+        className="rounded-lg bg-orange-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-50"
       >
         Run the trigger now (demo)
       </button>
-
-      <h2 className="mb-2 mt-4 text-sm font-bold text-violet-900">Trigger an incident</h2>
-      <div className="flex flex-wrap gap-2">
-        {EVENT_TYPES.filter((t) => !EVENTS[t].internal).map((t) => (
-          <button
-            key={t}
-            disabled={busy || disabled}
-            onClick={() => onRun(t)}
-            className="rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
-          >
-            {EVENTS[t].label}
-          </button>
-        ))}
+      {EVENT_TYPES.filter((t) => !EVENTS[t].internal).map((t) => (
         <button
-          disabled={newsOn || disabled}
-          onClick={onDrill}
-          className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+          key={t}
+          disabled={busy || disabled}
+          onClick={() => onRun(t)}
+          className="rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
         >
-          Run a breaking news drill
+          {EVENTS[t].label}
         </button>
-      </div>
-      <p className="mt-1 text-xs text-gray-500">
-        The drill stops the broadcast for an emergency bulletin, like a station does for an earthquake. It is a practice alert from a generic example event.
-      </p>
-      <h3 className="mb-1 mt-3 text-xs font-bold uppercase text-gray-500">AWS Health (public events)</h3>
-      <p className="text-sm text-gray-700">{health.text}</p>
-      {health.events.length > 0 && (
-        <ul className="mt-1 space-y-0.5 text-xs text-gray-600">
-          {health.events.slice(0, 4).map((e) => (
-            <li key={e.id}>
-              {e.regionName || 'Global'} ({e.regionCode || 'global'}) · {e.serviceName}
-              {e.startedAt > 0 && <span className="text-gray-400"> · since {new Date(e.startedAt).toISOString().slice(0, 10)}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="mt-1 text-xs text-gray-500">Only an alert in the home Region (Tokyo) interrupts the broadcast. Events elsewhere are listed, nothing more.</p>
+      ))}
+      <button
+        disabled={newsOn || disabled}
+        onClick={onDrill}
+        title="A practice alert from a generic example event. It stops the broadcast for an emergency bulletin."
+        className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+      >
+        Run a breaking news drill
+      </button>
     </section>
   )
 }
