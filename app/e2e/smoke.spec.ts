@@ -34,7 +34,7 @@ test('guest signs in without a password and the station starts', async ({ page }
 test('the cloud shows the AWS services, and a tile explains itself', async ({ page }) => {
   const problems = watch(page)
   await page.goto('/')
-  for (const name of ['AWS Amplify', 'PostgreSQL 17', 'Better Auth', 'Amazon Bedrock', 'AWS Health', 'Kiro']) {
+  for (const name of ['AWS Amplify', 'PostgreSQL 17', 'Better Auth', 'Amazon Bedrock', 'AWS Health', 'Kiro', 'Factory']) {
     await expect(page.locator(`.svc-tile[aria-label^="${name}"]`)).toBeVisible()
   }
   await page.locator('.svc-tile[aria-label^="Amazon Bedrock"]').click({ force: true })

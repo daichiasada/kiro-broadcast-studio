@@ -159,6 +159,12 @@ One view box of 1200 x 720. Everything in it is pure data with unit tests.
 - No AWS architecture change. The app stays a static Amplify frontend plus the `/api` server; no new AWS service, API or cost. The AWS Health tile and the news trigger still use the public AWS Health Dashboard, which needs no sign-in or AWS account (https://docs.aws.amazon.com/health/latest/ug/aws-health-dashboard-status.html, read 2026-12-29 through the AWS MCP Server).
 - No AWS logo or service icon: tiles stay text (factory gate). No Kiro logo in the town; characters follow `brand.md` decision 2.
 
+## Factory status (R17)
+Spec change: needs owner approval (issue #11).
+- `server/factory.mjs` follows `health.mjs`: `createFactoryReader({ fetchImpl, now, ttlMs = 300000, timeoutMs })` reads the project repository (a constant) through `https://api.github.com` without a token: `/pulls?state=open`, `/issues?labels=kiro&state=open` (entries with `pull_request` are dropped) and `/actions/runs?per_page=10`. Three calls per refresh and a 5 minute cache keep it under 60 requests per hour. An optional `GITHUB_TOKEN` environment variable only raises the limit and is never logged.
+- `deriveFactoryState({ prs, issues, runs, now })` is pure and returns `{ state, text, counts, lastActivityAt }` with a fixed text per state. Only counts and timestamps leave the server, never titles. The data source is public GitHub data, so the tile shows what is verifiable. Kiro cloud session status is not shown because there is no verified public API.
+- On a 403 or 429 the reader serves the last good value with `stale: true`; with none it throws and the route answers 502. `GET /api/factory` uses the same Bearer guard as `/api/health` and an injectable `readFactory` for tests.
+
 ## Events
 - `Add CM Slot`: Programming works, Gateway works, Ops idles. 
 - `Gateway Spike`: Gateway alert, Ops moves to Gateway room and works, Programming watches. Master Control stands by on the backup feed.

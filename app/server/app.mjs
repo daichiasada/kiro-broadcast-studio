@@ -4,6 +4,7 @@ import { createClient } from '@aws-amplifygen3/backend-client-js'
 import events from '../shared/events.json' with { type: 'json' }
 import updates from '../shared/updates.json' with { type: 'json' }
 import { createHealthReader } from './health.mjs'
+import { createFactoryReader } from './factory.mjs'
 import { buildCopyPrompt, findUpdates, parseCopy } from './cmCopy.mjs'
 
 const KIRO_ROLES = {
@@ -80,7 +81,7 @@ async function callBedrockCm(list) {
   return res.output?.message?.content?.[0]?.text ?? ''
 }
 
-export function createApp({ verifyUser, generate = callBedrock, generateCm = callBedrockCm, readHealth = createHealthReader() } = {}) {
+export function createApp({ verifyUser, generate = callBedrock, generateCm = callBedrockCm, readHealth = createHealthReader(), readFactory = createFactoryReader() } = {}) {
   const app = new Hono()
 
   // Public AWS Health events, cleaned. Needs a signed-in guest so strangers cannot use us as a proxy.
@@ -93,6 +94,19 @@ export function createApp({ verifyUser, generate = callBedrock, generateCm = cal
     } catch (e) {
       console.error('health failed', e?.message)
       return c.json({ error: 'AWS Health unavailable.' }, 502)
+    }
+  })
+
+  // Factory state from public GitHub data: counts and a fixed text only. Same guard as /api/health.
+  app.get('/api/factory', async (c) => {
+    const jwt = c.req.header('authorization')?.replace(/^Bearer\s+/i, '')
+    if (!jwt) return c.json({ error: 'Sign in first.' }, 401)
+    if (!(await (verifyUser ?? defaultVerify)(jwt))) return c.json({ error: 'Invalid session.' }, 401)
+    try {
+      return c.json(await readFactory())
+    } catch (e) {
+      console.error('factory failed', e?.message)
+      return c.json({ error: 'Factory status unavailable.' }, 502)
     }
   })
 

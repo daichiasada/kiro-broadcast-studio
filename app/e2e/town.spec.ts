@@ -533,11 +533,11 @@ test('1440 x 900: the town, the houses, the strip and the dock fit the first scr
   for (const t of await mapTextSizes(page)) expect(t.px, t.what).toBeGreaterThanOrEqual(11)
 })
 
-test('1440 x 900: Tab reaches the 6 tiles, the 3 buildings and every Kiro in reading order (R16.24)', async ({ page }) => {
+test('1440 x 900: Tab reaches the 7 tiles, the 3 buildings and every Kiro in reading order (R16.24)', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
   const order = await reachable(page)
-  expect(order.filter((o) => o.startsWith('tile:')).length).toBeGreaterThanOrEqual(6)
+  expect(order.filter((o) => o.startsWith('tile:')).length).toBeGreaterThanOrEqual(7)
   expect(order.filter((o) => o.startsWith('bld:')).length).toBe(3)
   expect(order.filter((o) => o.startsWith('kiro:')).length).toBe(KIROS.length)
   // The sky comes first.
@@ -607,11 +607,11 @@ test.describe('phone: 390 x 844', () => {
     expect(bad).toEqual([])
   })
 
-  test('Tab reaches the 6 tiles, the 3 buildings and every Kiro; Enter opens a sheet (R16.24)', async ({ page }) => {
+  test('Tab reaches the 7 tiles, the 3 buildings and every Kiro; Enter opens a sheet (R16.24)', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
     const order = await reachable(page)
-    expect(order.filter((o) => o.startsWith('tile:')).length).toBeGreaterThanOrEqual(6)
+    expect(order.filter((o) => o.startsWith('tile:')).length).toBeGreaterThanOrEqual(7)
     expect(order.filter((o) => o.startsWith('bld:')).length).toBe(3)
     expect(order.filter((o) => o.startsWith('kiro:')).length).toBe(KIROS.length)
     await page.locator('[data-building="agency"]').focus()
