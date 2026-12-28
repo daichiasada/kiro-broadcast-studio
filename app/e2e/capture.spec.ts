@@ -10,6 +10,8 @@ import path from 'node:path'
  *
  *   CAPTURE_DIR=capture-out/after E2E_BASE_URL=https://... npx playwright test e2e/capture.spec.ts
  *   CAPTURE_ONLY=town,kiro-info limits the screens (an unknown id fails the run).
+ *   CAPTURE_SOFT=1 (the "before" run) turns a missing element into a warning and no picture, because
+ *   production may not have the screen a PR adds. The "after" run is strict.
  */
 
 const VIEWPORTS = [
@@ -20,6 +22,7 @@ const VIEWPORTS = [
 /**
  * The screens to capture. Tasks add or change entries here (one id, one set of steps).
  * `prepare` brings the page to the state to shoot and must fail loudly if an element is missing.
+ * Shoot only public demo data (guest session): no secrets, no personal data, in any screen you add.
  * The same code runs before and after, so the selectors accept the old and the new markup.
  */
 const SCREENS: { id: string; prepare: (page: Page) => Promise<void> }[] = [
@@ -60,6 +63,7 @@ if (dir) {
   const unknown = only.filter((id) => !SCREENS.some((s) => s.id === id))
   if (unknown.length) throw new Error(`CAPTURE_ONLY has unknown screen id(s): ${unknown.join(', ')}. Known: ${SCREENS.map((s) => s.id).join(', ')}`)
 }
+const soft = process.env.CAPTURE_SOFT === '1'
 const screens = only.length ? SCREENS.filter((s) => only.includes(s.id)) : SCREENS
 
 for (const vp of VIEWPORTS) {
@@ -69,21 +73,30 @@ for (const vp of VIEWPORTS) {
 
     for (const screen of screens) {
       test(screen.id, async ({ page }) => {
-        await page.goto('/')
-        await expect(townLocator(page), 'the town map did not load').toBeVisible()
-        // The production company delivers the first program on its own, then the station puts it on air.
-        await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ }), 'the station did not start').toBeVisible({ timeout: 45_000 })
-        await screen.prepare(page)
-        // Settle: let transitions end, then shoot only the viewport (bounded file size).
-        await page.waitForTimeout(1_000)
         const outDir = path.resolve(dir ?? '.')
-        mkdirSync(outDir, { recursive: true })
-        await page.screenshot({
-          path: path.join(outDir, `${vp.id}-${screen.id}.png`),
-          animations: 'disabled',
-          caret: 'hide',
-          mask: [page.locator('iframe')],
-        })
+        const shoot = async () => {
+          await page.goto('/')
+          await expect(townLocator(page), 'the town map did not load').toBeVisible()
+          // The production company delivers the first program on its own, then the station puts it on air.
+          await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ }), 'the station did not start').toBeVisible({ timeout: 45_000 })
+          await screen.prepare(page)
+          // Settle: let transitions end, then shoot only the viewport (bounded file size).
+          await page.waitForTimeout(1_000)
+          mkdirSync(outDir, { recursive: true })
+          await page.screenshot({
+            path: path.join(outDir, `${vp.id}-${screen.id}.png`),
+            animations: 'disabled',
+            caret: 'hide',
+            mask: [page.locator('iframe')],
+          })
+        }
+        if (!soft) return shoot()
+        try {
+          await shoot()
+        } catch (error) {
+          // No picture is written, so the comment shows "(none)" for this screen.
+          console.warn(`CAPTURE_SOFT: no picture for ${vp.id}-${screen.id}: ${String(error).split('\n')[0]}`)
+        }
       })
     }
   })

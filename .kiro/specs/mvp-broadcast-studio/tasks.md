@@ -99,7 +99,7 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
 - [ ] 3j. Before and after screenshots on UI PRs (R17, issue #33). Spec change: needs owner approval; the owner approved the work in issue #33. It touches `.github/` (gate agents-hooks-CI), which the issue asks for.
   - [x] 3j.1 `app/e2e/capture.spec.ts`: two viewports, three screens, skipped without `CAPTURE_DIR` (R17.1 to R17.4).
   - [x] 3j.2 `.github/workflows/pr-screenshots.yml`: capture before and after, size check, `screenshots` branch, one marker comment (R17.1, R17.5 to R17.8). Checked by YAML parse, `bash -n` and a dry run with a stub `gh`.
-  - [ ] 3j.3 Run it once on a real PR preview and record the result in the review notes. Needs the repository variable `PRODUCTION_URL` and a deployed preview.
+  - [ ] 3j.3 Run it once on a real PR preview and record the result in the review notes. Needs the repository variable `PRODUCTION_URL` (its host must end in `--kiro-broadcast-studio.amplify.app`, check this first; otherwise pass `before_url` or adjust the regex) and a deployed preview. Cover: first run (orphan branch), a rerun (comment update), a push race, and a PR that adds a screen (before shows "(none / なし)").
     Done when: the comment shows both pictures for all six pairs, and a rerun updates the same comment.
 - [x] 5. Resilience and polish (R7)
   - [x] 5.1 Wake-up/loading state and error handling.
