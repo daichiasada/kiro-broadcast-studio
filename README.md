@@ -32,6 +32,15 @@ node scripts/rls-check.mjs         # needs the two env vars above
 ## Software factory
 Run `./factory.sh` from the repo root to work with the factory lead agent, or `./factory.sh "<intent>"` for a headless run. Roles, the loop, the definition of done and the human gates are in `.kiro/steering/factory.md`.
 
+## Post-report mode / 事後報告モード
+EN: PRs that pass CI (`check`), the preview e2e (`e2e-preview`) and the owner gates are merged automatically by `.github/workflows/automerge.yml` and reported afterwards. Rules: `.kiro/steering/autonomy.md`. Gated PRs (`.github/`, `.kiro/agents|hooks|settings|steering`, `app/migrations/`, `AGENTS.md`, production config) still wait for the owner.
+JA: CI (`check`)、プレビューe2e (`e2e-preview`)、オーナーゲートを通ったPRは自動マージされ、事後に報告されます。ルールは `.kiro/steering/autonomy.md`。ゲート対象のPRは従来どおりオーナーを待ちます。
+
+- [Merged but unchecked PRs / 未確認のPR](https://github.com/daichiasada/kiro-broadcast-studio/pulls?q=is%3Apr+is%3Amerged+label%3Apost-report+-label%3Aconfirmed): add the label `confirmed` after you check one. 確認したらラベル `confirmed` を付ける。
+- [Daily reports / 日次報告](https://github.com/daichiasada/kiro-broadcast-studio/issues?q=is%3Aissue+label%3Adaily-report): one issue per day (JST).
+- Pause: label a PR `pause-automerge`, or disable the `automerge` workflow. 止めるには PR に `pause-automerge` を付けるか、`automerge` ワークフローを無効化。
+- Brake / ブレーキ: stops by itself after two failed `ci` runs on `main`, or at 100 merges per day (variable `AUTOMERGE_DAILY_LIMIT`). `main` のciが2回連続で失敗、または1日100件で自動停止。
+
 ## Videos
 `media/` is a Remotion workspace for CMs, demo videos and thumbnails (`cd media && npm install && npm run studio`). Rules in `.kiro/skills/video-production/SKILL.md`.
 
