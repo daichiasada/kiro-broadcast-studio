@@ -44,7 +44,7 @@ User story: As a visitor, I see how a commercial about the latest AWS and Kiro u
 - A "CM" SHALL be a 15 or 30 second spot announcing the latest AWS and Kiro updates (15 s = one update, 30 s = three, mixing Kiro and AWS). Scene times SHALL add up to exactly the spot length.
 - WHEN the visitor asks the ad agency for a CM THEN CM Creator Kiro SHALL gather the news and make the CM, AND the CM SHALL be delivered to the station (a tape visibly travels between the buildings).
 - A delivered CM SHALL go into the station's library and MAY air many times. The station SHALL run each CM up to 3 times, then retire it.
-- The station, not the visitor, SHALL decide which CM airs and when. Rule: the CM aired the fewest times goes first, oldest delivery on ties, and the CM that just aired is skipped when another is available. A break starts at least 10 s after the decision and 4 s after the previous CM ends, so CMs never overlap. The next break and each CM's count (for example "aired 2/3") SHALL be visible, and the panel SHALL say Programming Kiro decides.
+- The station, not the visitor, SHALL decide which CM airs and when. A CM airs in a commercial break between programs (R12), never in the middle of a program. Rule: the CM aired the fewest times goes first, oldest delivery on ties, and the CM that just aired is skipped when another is available. One CM airs per break, so CMs never overlap. The next CM to air and each CM's count (for example "aired 2/3") SHALL be visible, and the panel SHALL say Programming Kiro decides.
 - WHEN a CM finishes airing THEN the station (Programming Kiro) SHALL report back to the ad agency: a report visibly travels from the station to the agency, CM Creator Kiro acknowledges it, and the agency panel SHALL list the report (CM, play number, time). The report for the last play SHALL say the campaign is complete. A busy agency SHALL still record the report without interrupting its work.
 - WHILE a CM is on air THEN every home's TV SHALL show it, a player SHALL show the scene, and the sources SHALL be listed as links.
 - Delivery and every airing SHALL be saved as events (`add_cm_slot`, `cm_aired` with the play number).
@@ -58,3 +58,13 @@ User story: As a visitor, I can tell who does what, and which IT layer each role
 - Each role SHALL own one visible step of the CM flow or of an incident, with a speech bubble.
 - Scenes that share a Kiro (a CM on air during an incident) SHALL NOT undo each other's states.
 - No content-review ("kosa") step in the MVP.
+
+## R12 TV programs
+User story: As a visitor, I see that the station has real programs between the commercials, made from official AWS and Kiro content.
+- A TV program SHALL be 5 to 15 minutes long and play in real time. The channel SHALL alternate: program, commercial break, program, and so on.
+- There SHALL be two kinds of program. A video program embeds an official AWS or Kiro video unchanged, with credit and a link. An article program is a show in which Program Creator Kiro retells an official AWS or Kiro blog post in our own words, in scenes, with a link to the original. Nothing is copied word for word.
+- Sources SHALL be official only: aws.amazon.com, docs.aws.amazon.com, kiro.dev and the official Kiro videos. Personal blogs and community posts SHALL NOT be used, for programs or for CM update items.
+- The visitor SHALL be able to skip to the next break ("Skip to the next break") so a demo does not need to wait. Skipping ends the current program early and goes to the commercial break, or to the next program when no CM is waiting.
+- Programming Kiro SHALL decide the order of programs, shown as a program guide (now on air, up next). Master Control Kiro SHALL announce the program that goes on air.
+- Videos start muted (browsers block sound on autoplay) and the visitor can unmute. If a video cannot play, the channel SHALL carry on with the next block.
+- Each program that goes on air SHALL be saved as an event (`program_aired`).

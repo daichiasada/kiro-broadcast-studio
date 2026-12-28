@@ -40,7 +40,7 @@ function Tape({ x, y }: { x: number; y: number }) {
 interface Props {
   station: StationState
   selected: string | null
-  cmOn: boolean
+  tv: 'show' | 'cm'
   tape: 'hidden' | 'desk' | 'transit'
   shelf: number
   report: boolean
@@ -48,7 +48,7 @@ interface Props {
   onSelect: (slug: string) => void
 }
 
-export function Station({ station, selected, cmOn, tape, shelf, report, bubbles, onSelect }: Props) {
+export function Station({ station, selected, tv, tape, shelf, report, bubbles, onSelect }: Props) {
   // Kiros visiting another room are spread out so they do not overlap.
   const offsetIn = (slug: string) => {
     const room = station[slug].room
@@ -118,8 +118,8 @@ export function Station({ station, selected, cmOn, tape, shelf, report, bubbles,
         return (
           <g key={`tv-${r.id}`} aria-hidden="true">
             <rect x={rr.x + 128} y="139" width="44" height="34" rx="5" fill="#374151" />
-            <rect x={rr.x + 132} y="143" width="36" height="26" rx="2" fill={cmOn ? '#fde68a' : '#bfdbfe'} />
-            <text x={rr.x + 150} y="160" textAnchor="middle" fontSize="7" fontWeight="700" fill="#1e3a8a">{cmOn ? 'CM' : 'ON AIR'}</text>
+            <rect x={rr.x + 132} y="143" width="36" height="26" rx="2" fill={tv === 'cm' ? '#fde68a' : '#bfdbfe'} />
+            <text x={rr.x + 150} y="160" textAnchor="middle" fontSize="7" fontWeight="700" fill="#1e3a8a">{tv === 'cm' ? 'CM' : 'SHOW'}</text>
           </g>
         )
       })}

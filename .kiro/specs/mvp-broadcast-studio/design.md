@@ -46,12 +46,19 @@ New state `happy` needed migration `allow_happy_state`.
 `src/useCmPipeline.ts` owns the flow. All times are compressed for the demo.
 1. Agency: CM Creator works (5 s for 15 s CM, 8 s for 30 s CM).
 2. Delivery (3.5 s): Gateway receives; a tape animates agency -> station shelf.
-3. Station decision (`cmScheduler.ts`, pure and unit-tested): delivered CMs join a library. `pickNext` chooses the least-aired, then oldest, skipping the one that just aired. `nextAirAt = max(now + 10 s, lastEnd + 4 s)`. After each airing the station plans the next break, until every CM has aired `MAX_PLAYS` (3) times and is retired. Station reaction to a delivery runs as event `add_cm_slot` (Bedrock lines, given the first update id).
+3. Station decision (`cmScheduler.ts`, pure and unit-tested): delivered CMs join a library. At each commercial break `pickNext` chooses the least-aired CM, oldest delivery first, skipping the one that just aired. After `MAX_PLAYS` (3) a CM is retired. A delivery does not air by itself: it waits for the next break. The station reaction to a delivery runs as event `add_cm_slot` (Bedrock lines, given the first update id).
 4. Airing: `cm_aired` event (with play number), TVs show CM, viewers happy, then idle.
 5. Report (3 s): after each airing Programming Kiro sends a report to the agency (envelope animation, label "Airing report"). CM Creator acknowledges and the agency panel lists it. Reports are kept in memory (last 5); the airing itself is already saved as `cm_aired`.
 Library, next break and spot are in memory only (a reload drops them). Events are saved.
 `useEvents` resets only the Kiros an event touched, so incidents do not disturb a CM on air.
 Why curated and not live: external text in a prompt is an injection risk and a feed outage would break the demo. Next step (needs a decision): the server fetches fixed feed URLs, shows titles and links only, never sends them to the model.
+
+## Channel and programs (R12)
+`shared/programs.json` lists 3 videos (official Kiro YouTube, 7:40 to 13:21, embedded via youtube-nocookie) and 3 article programs (official AWS and Kiro blogs retold in scenes, 5:15 to 7:00). Sources are limited to official hosts and checked by a unit test.
+`src/useChannel.ts` runs the channel: program -> break (one CM from the library, if any) -> next program. Programs rotate in file order (video, article, video, ...), cursor in localStorage. A video ends on the player's "ended" message, with a timer fallback at length + 20 s. An article ends after its scenes (`sceneSeconds` each). "Skip to the next break" ends the current program at once.
+Kiro roles: Master Control announces the program on air; Program Creator introduces article programs as the anchor and pauses the show for a break; Programming Kiro announces the break and which CM goes on air.
+The channel starts when the station is ready, muted. Each program start is saved as `program_aired` (migration `allow_program_aired_event`).
+Embeds use `youtube-nocookie.com` with `rel=0`. If a video fails to load, the channel moves on.
 
 ## Events
 - `Add CM Slot`: Programming works, Gateway works, Ops idles. 

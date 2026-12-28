@@ -9,3 +9,8 @@ Target contest: AWS "Amplify Your Ideas", category Personal Expression. Deadline
 - Discussion with the developer is in Japanese.
 - Guest mode is mandatory: no password, judges can try it immediately.
 - Tone: friendly, playful, educational. Never leave the user without feedback after a click.
+
+## Content policy
+- Programs, CM updates and any other editorial content come from official sources only: aws.amazon.com, docs.aws.amazon.com, kiro.dev and the official Kiro YouTube videos.
+- No personal blogs or community posts. Retell in our own words, credit the source and link to the original. Embed videos unchanged with the official player.
+- Check `app/shared/programs.json` and `app/shared/updates.json` against the sources before submission.

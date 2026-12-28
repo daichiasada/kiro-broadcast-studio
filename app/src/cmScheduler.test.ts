@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { GAP_MS, MAX_PLAYS, MIN_LEAD_MS, nextAirAt, pickNext, type LibCm } from './cmScheduler'
+import { MAX_PLAYS, pickNext, type LibCm } from './cmScheduler'
 
 const cm = (id: number, plays = 0): LibCm => ({ id, seconds: 15, items: [], plays, deliveredAt: id })
-
-describe('nextAirAt', () => {
-  it('waits at least 10 s when the line is empty', () => {
-    expect(nextAirAt(1000, 0)).toBe(1000 + MIN_LEAD_MS)
-  })
-  it('never starts on top of the previous CM and leaves a gap', () => {
-    expect(nextAirAt(1000, 100_000)).toBe(100_000 + GAP_MS)
-  })
-})
 
 describe('pickNext', () => {
   it('returns null when the library is empty or every CM is retired', () => {

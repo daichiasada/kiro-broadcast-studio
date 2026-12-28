@@ -1,5 +1,5 @@
 {
-  "note": "Curated by hand from official pages (kiro.dev changelog, AWS re:Invent 2026 coverage, Amplify docs). Rephrased, not quoted. Review before the contest deadline.",
+  "note": "Curated by hand from official AWS and Kiro pages only (aws.amazon.com, kiro.dev, docs.aws.amazon.com). Rephrased, not quoted. No personal blogs. Review before the contest deadline.",
   "items": [
     {
       "id": "kiro-crew-0-16",
@@ -30,7 +30,7 @@
       "product": "AWS",
       "headline": "The new AWS Amplify",
       "blurb": "Hosting, a PostgreSQL database and sign-in in one service. Deploy it all from your terminal with one command.",
-      "source": "https://docs.aws.amazon.com/amplify/latest/userguide/welcome.html",
+      "source": "https://aws.amazon.com/about-aws/whats-new/2026/11/reintroducing-aws-amplify-for-web-apps/",
       "asOf": "2026-11"
     },
     {
@@ -38,15 +38,15 @@
       "product": "AWS",
       "headline": "EC2 X9g on Graviton5",
       "blurb": "Memory-optimized instances with up to 25% better compute than the last generation and up to 3 TiB of memory.",
-      "source": "https://builder.aws.com/content/3Mu54D2sHow0uhRxh5NaTre5TOC/aws-reinvent-2026-1st-december-highlights",
+      "source": "https://aws.amazon.com/about-aws/whats-new/2026/12/memory-optimized-ec2-x9g-x9gd-instances/",
       "asOf": "2026-12"
     },
     {
-      "id": "aws-ops-agent",
+      "id": "aws-ops-agent-constellations",
       "product": "AWS",
-      "headline": "AWS Ops Agent grows up",
-      "blurb": "New skills for incident response, networking, FinOps and AI workload operations.",
-      "source": "https://builder.aws.com/content/3MwtZvFbbkAg5GWVOEu1vCOVIpu/aws-reinvent-december-launch-highlights",
+      "headline": "Ops Agent constellations",
+      "blurb": "AWS Ops Agent now coordinates incident investigations across your teams and applications.",
+      "source": "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-ops-agent-constellations/",
       "asOf": "2026-12"
     }
   ]

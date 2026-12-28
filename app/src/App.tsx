@@ -4,6 +4,7 @@ import { InfoPanel } from './components/InfoPanel'
 import { CmPanel } from './components/CmPanel'
 import { EventPanel } from './components/EventPanel'
 import { Station } from './components/Station'
+import { useChannel } from './useChannel'
 import { useCmPipeline } from './useCmPipeline'
 import { useEvents } from './useEvents'
 import { useStation } from './useStation'
@@ -12,6 +13,7 @@ export default function App() {
   const { station, status, error, retry, setKiro, setKiroIf } = useStation()
   const { bubbles, log, busy, run } = useEvents(setKiro, setKiroIf)
   const cm = useCmPipeline(setKiro, setKiroIf, run)
+  const channel = useChannel(status === 'ready', setKiro, cm.playBreak)
   const [selected, setSelected] = useState<string | null>(null)
 
   return (
@@ -29,10 +31,22 @@ export default function App() {
         </div>
       )}
 
-      <div className="grid w-full gap-4 md:grid-cols-[1fr_300px]">
-        <Station station={station} selected={selected} cmOn={!!cm.spot?.playing} tape={cm.job ? (cm.job.phase === 'creating' ? 'desk' : 'transit') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} bubbles={{ ...cm.bubbles, ...bubbles }} onSelect={setSelected} />
+      <div className="grid w-full gap-4 md:grid-cols-[1fr_340px]">
+        <Station station={station} selected={selected} tv={cm.spot?.playing ? 'cm' : 'show'} tape={cm.job ? (cm.job.phase === 'creating' ? 'desk' : 'transit') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} bubbles={{ ...cm.bubbles, ...channel.bubbles, ...bubbles }} onSelect={setSelected} />
         <div className="flex flex-col gap-4">
-          <CmPanel job={cm.job} library={cm.library} nextBreak={cm.nextBreak} spot={cm.spot} now={cm.now} reports={cm.reports} />
+          <CmPanel
+            job={cm.job}
+            library={cm.library}
+            upNext={cm.upNext}
+            spot={cm.spot}
+            reports={cm.reports}
+            block={channel.block}
+            guide={channel.guide}
+            sceneIndex={channel.sceneIndex}
+            remaining={channel.remaining}
+            onSkip={channel.skipToBreak}
+            onVideoEnded={channel.videoEnded}
+          />
           <InfoPanel slug={selected} onClose={() => setSelected(null)} />
         </div>
       </div>

@@ -1,0 +1,160 @@
+{
+  "note": "TV programs: 5 to 15 minutes. Official AWS and Kiro sources only (aws.amazon.com, kiro.dev, official Kiro YouTube channel). Videos are embedded unchanged with credit. Articles are retold in our own words with a link, never copied. No personal blogs.",
+  "programs": [
+    {
+      "id": "v-kiro-crew-intro",
+      "kind": "video",
+      "title": "Introducing Kiro Crew",
+      "source": {
+        "name": "Kiro (official video)",
+        "url": "https://kiro.dev/videos/iOIS1OZLkI0/"
+      },
+      "youtubeId": "iOIS1OZLkI0",
+      "seconds": 530,
+      "summary": "An open source workspace for running a crew of agents from your desktop, a browser, a server or a container."
+    },
+    {
+      "id": "a-kiro-crew-blog",
+      "kind": "article",
+      "title": "Kiro Crew in plain words",
+      "source": {
+        "name": "Kiro blog: Introducing Kiro Crew",
+        "url": "https://kiro.dev/blog/introducing-kiro-crew/"
+      },
+      "sceneSeconds": 60,
+      "summary": "Why the Kiro team built a crew of agents that keeps working while you are away.",
+      "scenes": [
+        {
+          "title": "The problem",
+          "text": "Real engineering work spans repos, tools, reviews and days. The developer ends up as the glue between their own tools, and everything stalls the moment they step away."
+        },
+        {
+          "title": "The idea",
+          "text": "Kiro Crew takes over that glue work. Hand it a ticket queue, an incident or a migration, and it keeps moving through checkpoints and retries while you are in a meeting or asleep."
+        },
+        {
+          "title": "Where it came from",
+          "text": "It started as a small side project inside Amazon. More than 39,000 Amazon builders adopted it in under six months, and people kept extending it for their own work. That is why it was released as open source."
+        },
+        {
+          "title": "Safe by design",
+          "text": "An OS-level sandbox, commands denied by default, blocked sensitive paths, redacted credentials and a signed audit log of every action. Every step is observable live, so it is never a black box."
+        },
+        {
+          "title": "It keeps learning",
+          "text": "Memory, lessons and reusable skills stay visible, so you decide what the crew carries forward. Schedules and webhooks start work on their own, and subagents handle tasks in parallel."
+        },
+        {
+          "title": "Make it yours",
+          "text": "Apps turn Kiro Crew into purpose-built tools, such as an issue triage queue. It runs on a desktop, in a browser or in a terminal, locally or on a machine you control, and it reads your existing .kiro setup."
+        }
+      ]
+    },
+    {
+      "id": "v-kiro-crew-vs",
+      "kind": "video",
+      "title": "Kiro Crew vs IDE, CLI and Web",
+      "source": {
+        "name": "Kiro (official video)",
+        "url": "https://kiro.dev/videos/VIMqHqDeNBw/"
+      },
+      "youtubeId": "VIMqHqDeNBw",
+      "seconds": 460,
+      "summary": "What Kiro Crew is, how it orchestrates several agents, and which Kiro to use for your case."
+    },
+    {
+      "id": "a-aws-idea-to-app",
+      "kind": "article",
+      "title": "From idea to app: what AWS shipped in 2026",
+      "source": {
+        "name": "AWS News Blog: AWS builds new paths from idea to app for developers",
+        "url": "https://aws.amazon.com/blogs/aws/aws-builds-new-paths-from-idea-to-app-for-developers/"
+      },
+      "sceneSeconds": 60,
+      "summary": "The 2026 launches that get developers and their coding agents building sooner.",
+      "scenes": [
+        {
+          "title": "Setup no longer comes first",
+          "text": "Sign up with an existing GitHub, Google, Apple or Amazon account. AWS creates the organization behind the scenes, offers one-click projects and spend limits from $20 a month, and keeps everything in one Region."
+        },
+        {
+          "title": "Your coding agent knows AWS",
+          "text": "Agent Toolkit for AWS gives your agent AWS skills and guardrails. The agent can even open AWS sign-up for you and receive short-lived credentials once you finish."
+        },
+        {
+          "title": "More work for agents, within limits",
+          "text": "Kiro Web and Kiro for iOS and Android arrived, along with Kiro Crew and its persistent bots. Strands harness gives you an open source agent in one line, and Strands Box adds OS isolation and policies."
+        },
+        {
+          "title": "Catch problems before production",
+          "text": "AWS Continuum finds code vulnerabilities and patches the exploitable ones. Aurora DSQL supports foreign keys. AWS Emulator runs AWS calls locally in milliseconds with no account."
+        },
+        {
+          "title": "Web servers on Lambda",
+          "text": "Lambda Web Functions runs the web server you already have, such as Express or Next.js, with the same code as on your laptop. One command deploys it to a live HTTPS URL."
+        },
+        {
+          "title": "The new AWS Amplify",
+          "text": "Hosting, a database and sign-in in one place, from code to a live URL in under a minute. Preview and production environments, one-step rollback, and a backend built on PostgreSQL, Better Auth and PostgREST that sleeps when idle. This very app runs on it."
+        },
+        {
+          "title": "For teams",
+          "text": "Shared Kiro Crew lets a team hand ongoing work to a shared crew of agents, with skills anyone can inspect and refine. Kiro memories now follow you across clients and devices."
+        }
+      ]
+    },
+    {
+      "id": "v-kiro-crew-automate",
+      "kind": "video",
+      "title": "Automate your code and tasks with Kiro Crew",
+      "source": {
+        "name": "Kiro (official video)",
+        "url": "https://kiro.dev/videos/gObLBr_PYDw/"
+      },
+      "youtubeId": "gObLBr_PYDw",
+      "seconds": 801,
+      "summary": "An open source, persistent agent workspace on your own hardware, and how it grew from an internal tool."
+    },
+    {
+      "id": "a-reinvent-devtools",
+      "kind": "article",
+      "title": "Best of re:Invent: developer tools sessions",
+      "source": {
+        "name": "AWS DevOps Blog: Top Sessions from the Developer Tools Track at AWS re:Invent 2026",
+        "url": "https://aws.amazon.com/blogs/devops/top-sessions-from-the-developer-tools-track-at-aws-reinvent-2026/"
+      },
+      "sceneSeconds": 45,
+      "summary": "Seven sessions that stood out in attendee surveys. Full recordings are on YouTube.",
+      "scenes": [
+        {
+          "title": "What stood out",
+          "text": "Attendee surveys picked out eight developer tools sessions at re:Invent 2026. The recordings are now on YouTube. Here are seven of them."
+        },
+        {
+          "title": "Shared Kiro Crew",
+          "text": "Follow an issue from investigation through review in a shared Kiro Crew, and see how a team shares agents while people keep control of what ships."
+        },
+        {
+          "title": "Beyond code generation",
+          "text": "Follow one task through design, modernization, security review, deployment and operations to see where AI helps beyond writing code."
+        },
+        {
+          "title": "Vibe coding to agentic engineering",
+          "text": "What power users do differently when they treat agents as autonomous workers, with demos of practices you can repeat."
+        },
+        {
+          "title": "How Kiro learns",
+          "text": "How Kiro turns working sessions into durable memory, and how it keeps that memory relevant, auditable and correctable."
+        },
+        {
+          "title": "Experiments in an AI world",
+          "text": "A code talk on using AI and feature flags to run more experiments safely, including how Amazon has done it on Amazon.com."
+        },
+        {
+          "title": "Simple governance, lean CLI",
+          "text": "Administrators set one policy that applies across the Kiro IDE, CLI, web and mobile. And a look at how coding agents use AWS APIs shaped the AWS CLI and the Agent Toolkit."
+        }
+      ]
+    }
+  ]
+}

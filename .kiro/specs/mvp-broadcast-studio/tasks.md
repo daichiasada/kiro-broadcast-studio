@@ -24,6 +24,10 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
 - [x] 3b. Three buildings with CM Creator, Program Creator and Viewer Kiros (R9)
 - [x] 3c. CM spots of 15/30 s about AWS and Kiro updates (R10)
   - [ ] 3c.1 Before submission: re-check `shared/updates.json` against kiro.dev/changelog and AWS What's New, replace stale items.
+- [ ] 3d. TV programs and channel (R12)
+  - [x] 3d.1 Define programs (3 videos, 3 article programs, official sources only)
+  - [x] 3d.2 Channel: program, break, program; skip to next break
+  - [ ] 3d.3 Before submission: re-check every program source and that each YouTube video still embeds
 - [x] 5. Resilience and polish (R7)
   - [x] 5.1 Wake-up/loading state and error handling.
   - [x] 5.2 Accessibility: keyboard focus on Kiros, reduced motion.

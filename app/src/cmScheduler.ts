@@ -1,8 +1,5 @@
 import type { SpotSeconds, Update } from './cmSpot'
 
-/** Demo-time constants (real TV works in hours, a demo works in seconds). */
-export const MIN_LEAD_MS = 10000
-export const GAP_MS = 4000
 /** How many times the station runs one CM before retiring it. */
 export const MAX_PLAYS = 3
 
@@ -13,11 +10,6 @@ export interface LibCm {
   /** How many times it has aired. */
   plays: number
   deliveredAt: number
-}
-
-/** At least 10 s from now, and 4 s after the previous CM ends. */
-export function nextAirAt(now: number, lastEnd: number) {
-  return Math.max(now + MIN_LEAD_MS, lastEnd + GAP_MS)
 }
 
 export const isActive = (c: LibCm) => c.plays < MAX_PLAYS

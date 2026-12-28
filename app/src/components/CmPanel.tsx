@@ -1,23 +1,26 @@
 import { MAX_PLAYS, isActive, type LibCm } from '../cmScheduler'
-import { CREATE_MS, DELIVER_MS, type Job, type NextBreak, type Report, type Spot } from '../useCmPipeline'
-import { CmPlayer } from './CmPlayer'
+import { formatTime, type Program } from '../programs'
+import type { Block } from '../useChannel'
+import { CREATE_MS, DELIVER_MS, cmTitle, type Job, type Report, type Spot } from '../useCmPipeline'
+import { OnAir } from './OnAir'
 
 interface Props {
   job: Job | null
   library: LibCm[]
-  nextBreak: NextBreak | null
+  upNext: LibCm | null
   spot: Spot | null
-  now: number
   reports: Report[]
+  block: Block | null
+  guide: Program[]
+  sceneIndex: number
+  remaining: string | null
+  onSkip: () => void
+  onVideoEnded: (id: string) => void
 }
 
-const names = (items: { headline: string }[]) =>
-  items.length > 1 ? `${items[0].headline} + ${items.length - 1} more` : items[0].headline
-
-/** Shows the CM supply chain: agency, the station's library and next break, and what is on air. */
-export function CmPanel({ job, library, nextBreak, spot, now, reports }: Props) {
-  const secs = (t: number) => Math.max(0, Math.ceil((t - now) / 1000))
-  const next = nextBreak ? library.find((c) => c.id === nextBreak.cmId) : undefined
+/** The CM supply chain and the channel: agency, the station's schedule, and what is on air. */
+export function CmPanel({ job, library, upNext, spot, reports, block, guide, sceneIndex, remaining, onSkip, onVideoEnded }: Props) {
+  const now = block?.type === 'program' ? block.program : null
   return (
     <div className="flex w-full flex-col gap-3">
       <section className="rounded-xl border border-orange-200 bg-white p-3 shadow-sm">
@@ -46,35 +49,50 @@ export function CmPanel({ job, library, nextBreak, spot, now, reports }: Props) 
       <section className="rounded-xl border border-pink-200 bg-white p-3 shadow-sm">
         <h2 className="text-xs font-bold uppercase text-pink-700">2. Station schedule</h2>
         <p className="text-xs text-gray-500">
-          Programming Kiro decides which CM airs and when. Each CM can air up to {MAX_PLAYS} times.
+          Programming Kiro decides the programs and which CM airs at each break (up to {MAX_PLAYS} times per CM).
         </p>
         <p className="mt-1 text-sm text-gray-800">
-          {next && nextBreak ? (
-            <>
-              <span className="font-medium">Next break in {secs(nextBreak.airAt)}s:</span> {names(next.items)} (play{' '}
-              {next.plays + 1} of {MAX_PLAYS})
-            </>
-          ) : spot?.playing ? (
-            'A CM is on air. Planning the next break after it.'
-          ) : (
-            'No break planned.'
-          )}
+          <span className="font-medium">Now:</span>{' '}
+          {now ? `${now.title} (${now.kind === 'video' ? 'video' : 'talk'}, ${formatTime(now.seconds)})` : 'Commercial break'}
         </p>
+        <p className="mt-1 text-sm text-gray-800">
+          <span className="font-medium">Next break:</span>{' '}
+          {upNext ? `${cmTitle(upNext.items)} (play ${upNext.plays + 1} of ${MAX_PLAYS})` : 'no CM waiting, so straight on to the next program'}
+        </p>
+        <h3 className="mt-2 text-xs font-bold text-gray-500">Up next</h3>
+        <ol className="list-decimal pl-4 text-xs text-gray-700">
+          {guide.map((p) => (
+            <li key={p.id}>
+              {p.title} <span className="text-gray-400">({p.kind === 'video' ? 'video' : 'talk'}, {formatTime(p.seconds)})</span>
+            </li>
+          ))}
+        </ol>
         {library.length > 0 && (
-          <ul className="mt-2 space-y-0.5 text-xs text-gray-600">
-            {library.slice(-6).map((c) => (
-              <li key={c.id} className={isActive(c) ? '' : 'text-gray-400'}>
-                {c.seconds}s CM: {names(c.items)} · aired {c.plays}/{MAX_PLAYS}
-                {!isActive(c) && ' (retired)'}
-              </li>
-            ))}
-          </ul>
+          <>
+            <h3 className="mt-2 text-xs font-bold text-gray-500">CM library</h3>
+            <ul className="space-y-0.5 text-xs text-gray-600">
+              {library.slice(-6).map((c) => (
+                <li key={c.id} className={isActive(c) ? '' : 'text-gray-400'}>
+                  {c.seconds}s CM: {cmTitle(c.items)} · aired {c.plays}/{MAX_PLAYS}
+                  {!isActive(c) && ' (retired)'}
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
 
       <div>
         <h2 className="mb-1 text-xs font-bold uppercase text-amber-700">3. On air</h2>
-        <CmPlayer spot={spot} />
+        <OnAir
+          block={block}
+          sceneIndex={sceneIndex}
+          remaining={remaining}
+          spot={spot}
+          cmWaiting={!!upNext}
+          onSkip={onSkip}
+          onVideoEnded={onVideoEnded}
+        />
       </div>
     </div>
   )
