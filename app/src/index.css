@@ -20,6 +20,14 @@
 @keyframes wiggle { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
 @keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* Radio tower rings: move outward for two cycles (5 s), then stay still. One flicker at the start of the news bulletin (R16.3 to R16.5). */
+.ring { transform-box: view-box; animation-name: ring-out; animation-timing-function: ease-out; }
+.ring-flicker { animation-name: ring-flicker; animation-timing-function: steps(1, end); }
+@keyframes ring-out { from { transform: scale(0.8); opacity: 0.2; } to { transform: scale(1.15); opacity: 1; } }
+@keyframes ring-flicker { 0% { opacity: 1; } 30% { opacity: 0; } 70% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-ring], .ring-flicker { animation: none !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   .kiro-body, .kiro-gear { animation: none !important; }
   .kiro-pos { transition: none; }
