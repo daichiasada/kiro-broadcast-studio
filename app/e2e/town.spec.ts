@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { KIROS } from '../src/catalog'
+import { personaLine } from '../src/persona'
 
 /** The town panorama (R16.1, R16.2, R16.7, R16.23, R16.9). */
 const town = (page: Page) => page.locator('svg[data-town]')
@@ -39,6 +40,9 @@ test('a building is a button that takes keyboard focus', async ({ page }) => {
   await page.goto('/')
   await page.locator('[data-building="station"]').focus()
   await page.keyboard.press('Enter')
+  // Enter opens the station sheet (R16.16 moves focus to its heading); Esc gives focus back.
+  await expect(page.locator('[data-sheet="station"]')).toHaveCount(1)
+  await page.keyboard.press('Escape')
   await expect(page.locator('[data-building="station"]')).toBeFocused()
 })
 
@@ -78,4 +82,116 @@ test('reduced motion: Kiros jump without a transition', async ({ page }) => {
   const durations = await page.locator('.kiro-pos').evaluateAll((els) => els.map((e) => getComputedStyle(e).transitionDuration))
   expect(durations.length).toBe(KIROS.length)
   expect(new Set(durations)).toEqual(new Set(['0s']))
+})
+
+const sheet = (page: Page) => page.locator('[data-sheet]')
+
+test('Master Control opens the sheet with its persona line; Esc closes it and focus returns to the Kiro', async ({ page }) => {
+  await page.goto('/')
+  const mc = KIROS.find((k) => k.slug === 'master_control')!
+  await page.locator('[data-kiro="master_control"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(sheet(page)).toHaveCount(1)
+  await expect(sheet(page).getByRole('heading', { name: mc.name })).toBeFocused()
+  await expect(sheet(page).getByTestId('persona-line')).toHaveText(personaLine(mc))
+  await page.keyboard.press('Escape')
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(page.locator('[data-kiro="master_control"]')).toBeFocused()
+})
+
+test('the close button closes the sheet and returns focus to the building', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('[data-building="agency"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(sheet(page)).toHaveCount(1)
+  await sheet(page).getByRole('button', { name: 'Close' }).click()
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(page.locator('[data-building="agency"]')).toBeFocused()
+})
+
+test('each building opens its own sheet (bld:<id> is observable)', async ({ page }) => {
+  await page.goto('/')
+  const heading: Record<string, RegExp> = { agency: /Ad Agency/, production: /Production Company/, station: /Station schedule/ }
+  for (const id of ['agency', 'production', 'station']) {
+    await page.locator(`[data-building="${id}"]`).focus()
+    await page.keyboard.press('Enter')
+    await expect(sheet(page)).toHaveAttribute('data-sheet', id)
+    await expect(sheet(page).getByRole('heading', { name: heading[id] })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(sheet(page)).toHaveCount(0)
+  }
+  await page.locator('[data-building="agency"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(sheet(page).getByRole('button', { name: 'Run the trigger now (demo)' })).toBeVisible()
+  await expect(sheet(page)).toContainText('Reports from the station')
+})
+
+test('the station sheet shows the program guide and the station log; the player stays on the page', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ })).toBeVisible({ timeout: 45_000 })
+  await page.locator('[data-building="station"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(sheet(page).getByRole('heading', { name: 'Program guide: up next' })).toBeVisible()
+  await expect(sheet(page).getByRole('heading', { name: 'Station log' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ })).toBeVisible()
+})
+
+test('a service tile opens its card in the sheet', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('.svc-tile[aria-label^="Amazon Bedrock"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(sheet(page).getByRole('link', { name: 'Official documentation' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.svc-tile[aria-label^="Amazon Bedrock"]')).toBeFocused()
+})
+
+test('at 1440 px the sheet is a side panel and no focused element is fully covered', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('[data-building="station"]').focus()
+  await page.keyboard.press('Enter')
+  const s = sheet(page)
+  await expect(s).toHaveCount(1)
+  const w = (await s.boundingBox())!.width
+  expect(w).toBeLessThanOrEqual(400)
+  const mapBefore = (await town(page).boundingBox())!
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press('Tab')
+    const r = await page.evaluate(() => {
+      const a = document.activeElement
+      const sh = document.querySelector('[data-sheet]')
+      if (!a || !sh || sh.contains(a)) return null
+      const b = a.getBoundingClientRect()
+      const c = sh.getBoundingClientRect()
+      return b.width > 0 && b.left >= c.left && b.right <= c.right && b.top >= c.top && b.bottom <= c.bottom
+    })
+    if (r !== null) expect(r, `focus ${i} fully covered`).toBe(false)
+  }
+  await page.keyboard.press('Shift+Tab')
+  const mapAfter = (await town(page).boundingBox())!
+  expect(mapAfter.width).toBe(mapBefore.width)
+})
+
+test.describe('narrow', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+  test('the sheet is a bottom sheet of 70% of the height or less', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('[data-building="station"]').focus()
+    await page.keyboard.press('Enter')
+    await expect(sheet(page)).toHaveAttribute('data-place', 'bottom')
+    const b = (await sheet(page).boundingBox())!
+    expect(b.height).toBeLessThanOrEqual(844 * 0.7 + 1)
+    expect(b.y + b.height).toBeGreaterThanOrEqual(843)
+    for (let i = 0; i < 25; i++) {
+      await page.keyboard.press('Tab')
+      const r = await page.evaluate(() => {
+        const a = document.activeElement
+        const sh = document.querySelector('[data-sheet]')
+        if (!a || !sh || sh.contains(a)) return null
+        const x = a.getBoundingClientRect()
+        const c = sh.getBoundingClientRect()
+        return x.width > 0 && x.top >= c.top
+      })
+      if (r !== null) expect(r, `focus ${i} fully covered`).toBe(false)
+    }
+  })
 })

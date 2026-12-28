@@ -63,7 +63,10 @@ test('Gateway Spike gets speech bubbles (Bedrock or the fixed fallback)', async 
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Gateway Spike' })).toBeEnabled({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Gateway Spike' }).click()
-  await expect(page.locator('h3:has-text("Station log") ~ ul li').first()).toBeVisible({ timeout: 15_000 })
+  // The station log lives in the station sheet (R16.15).
+  await page.locator('[data-building="station"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-sheet="station"] h3:has-text("Station log") ~ ul li').first()).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('.svc-tile[aria-label^="Amazon Bedrock"]')).toHaveAttribute('aria-label', /Live replies|Offline replies/)
   expect(problems).toEqual([])
 })
