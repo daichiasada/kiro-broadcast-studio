@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useAlive } from './useAlive'
+import { useReducedMotion } from './useReducedMotion'
 import { resetGuest } from './guest'
 import { InfoPanel } from './components/InfoPanel'
 import { CmPanel } from './components/CmPanel'
@@ -21,6 +23,8 @@ export default function App() {
   const cm = useCmPipeline(status === 'ready', setKiro, setKiroIf, run, setLastSource)
   const prod = useProduction(status === 'ready', setKiro, setKiroIf)
   // Emergency news. Order: Gateway receives the alert, Master Control orders the flash, the station cuts.
+  // Breaking news is on, or its all-clear bubble is still up: no ambient bubble and no habit (R15.13).
+  const [allClear, setAllClear] = useState(false)
   const startNews = (_e: HealthEvent) => {
     const say = prod.say
     setKiro('master_control', { state: 'work' }); say('master_control', 'The emergency feed is on air.')
@@ -47,7 +51,11 @@ export default function App() {
     for (const k of ['gateway', 'producer', 'ops', 'program_creator', 'viewer1', 'viewer2', 'viewer3']) setKiroIf(k, 'alert', { state: 'idle' })
     setKiroIf('master_control', 'work', { state: 'idle' })
     prod.say('master_control', 'All clear. Handing the channel back to Programming.')
-    window.setTimeout(() => prod.say('master_control', null), 5000)
+    setAllClear(true)
+    window.setTimeout(() => {
+      prod.say('master_control', null)
+      setAllClear(false)
+    }, 5000)
   }
   const channel = useChannel(
     status === 'ready',
@@ -61,6 +69,15 @@ export default function App() {
   const beacon = beaconOf(health.status, health.events, drillOn)
   const tiles = serviceTiles({ beacon, lastSource })
   const [selected, setSelected] = useState<string | null>(null)
+  const eventBubbles = { ...cm.bubbles, ...prod.bubbles, ...bubbles }
+  const reducedMotion = useReducedMotion()
+  const alive = useAlive({
+    ready: status === 'ready',
+    states: Object.fromEntries(Object.entries(station).map(([slug, rt]) => [slug, rt.state])),
+    bubbles: eventBubbles,
+    quiet: !!channel.newsEvent || allClear,
+    reducedMotion,
+  })
 
   return (
     <main className="mx-auto flex min-h-screen max-w-5xl flex-col items-center gap-4 p-4">
@@ -78,7 +95,7 @@ export default function App() {
       )}
 
       <div className="grid w-full gap-4 md:grid-cols-[1fr_340px]">
-        <Station station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tiles={tiles} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'delivering' ? 'transit' : 'desk') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={{ ...cm.bubbles, ...prod.bubbles, ...bubbles }} onSelect={setSelected} />
+        <Station station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tiles={tiles} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'delivering' ? 'transit' : 'desk') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={eventBubbles} blinking={alive.blinking} habit={alive.habit} ambient={alive.ambient} onSelect={setSelected} />
         <div className="flex flex-col gap-4">
           <CmPanel
             job={cm.job}

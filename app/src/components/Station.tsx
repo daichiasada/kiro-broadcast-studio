@@ -4,6 +4,8 @@ import { DELIVER_MS, REPORT_MS } from '../useCmPipeline'
 import { DELIVER_PROGRAM_MS, REPORT_PROGRAM_MS } from '../useProduction'
 import type { Tile, TileState } from '../awsServices'
 import { KiroCharacter } from './KiroCharacter'
+import { bubbleFor, type AmbientBubble } from '../ambient'
+import type { HabitPlay } from '../useAlive'
 
 const W = 900
 const ROOM_H = 182
@@ -82,10 +84,13 @@ interface Props {
   programShelf: number
   programReport: boolean
   bubbles: Record<string, string>
+  blinking: Record<string, boolean>
+  habit: HabitPlay | null
+  ambient: AmbientBubble | null
   onSelect: (slug: string) => void
 }
 
-export function Station({ station, selected, tv, tiles, emergency, tape, shelf, report, reel, programShelf, programReport, bubbles, onSelect }: Props) {
+export function Station({ station, selected, tv, tiles, emergency, tape, shelf, report, reel, programShelf, programReport, bubbles, blinking, habit, ambient, onSelect }: Props) {
   // Kiros visiting another room are spread out so they do not overlap.
   const offsetIn = (slug: string) => {
     const room = station[slug].room
@@ -256,7 +261,8 @@ export function Station({ station, selected, tv, tiles, emergency, tape, shelf, 
           const x = away ? 330 + offsetIn(k.slug) * 110 : k.homeX
           const inSky = rt.room === 'cloud'
           const y = inSky ? CLOUD_FEET : rr.y + 170
-          const bubble = bubbles[k.slug]
+          const bubble = bubbleFor(k.slug, bubbles, ambient)
+          const habitHere = habit?.slug === k.slug ? habit : null
           const bw = roomById(k.homeRoom).building === 'home' ? 190 : 200
           return (
             <g key={k.slug} className="kiro-pos" style={{ transform: `translate(${x}px, ${y}px)` }}>
@@ -265,6 +271,9 @@ export function Station({ station, selected, tv, tiles, emergency, tape, shelf, 
                 slug={k.slug}
                 persona={k.persona}
                 state={rt.state}
+                blinking={!!blinking[k.slug]}
+                habit={habitHere?.id}
+                habitT={habitHere?.t}
                 selected={selected === k.slug}
                 onClick={() => onSelect(k.slug)}
               />
@@ -272,7 +281,11 @@ export function Station({ station, selected, tv, tiles, emergency, tape, shelf, 
               {bubble && (
                 <foreignObject x={inSky ? 48 : -bw / 2} y={inSky ? -95 : -140} width={bw} height="55">
                   <div className="bubble-wrap">
-                    <div className="bubble" role="status">{bubble}</div>
+                    {bubble.ambient ? (
+                      <div className="bubble" data-ambient="true" aria-live="off">{bubble.text}</div>
+                    ) : (
+                      <div className="bubble" role="status">{bubble.text}</div>
+                    )}
                   </div>
                 </foreignObject>
               )}
