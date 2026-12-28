@@ -28,6 +28,7 @@ The human sets direction and owns outcomes. Agents build, verify and report. Bou
 ## Where the factory runs
 - Locally: `./factory.sh` (lead in this terminal session, agents headless with the V3 engine, local Docker stack for e2e).
 - On GitHub: open an issue from the "Factory task" template and add the `kiro` label (or comment `/kiro`). The Kiro Agent GitHub App runs a Kiro cloud session that clones the repo (it loads `.kiro/` and `AGENTS.md`), works on a branch and opens a PR. `/kiro all` on a PR addresses review comments; failed checks are picked up too.
+- On a schedule: the factory loop (`.github/workflows/factory-loop.yml`) opens one `kiro` issue per run from the alive-world backlog while its stop conditions allow. Off until `FACTORY_LOOP_ENABLED=true`. Rules: `.kiro/steering/factory-loop.md`.
 - Every PR: CI runs `npm run check`, the guard self-test and a full-history secret scan. Amplify deploys the PR to the `preview` environment and posts the URL. Run e2e on it with the `e2e-preview` workflow (or `E2E_BASE_URL=<url> npm run e2e`).
 - `main` is protected: changes only through PRs with green CI. Merging to `main` deploys to production.
 
