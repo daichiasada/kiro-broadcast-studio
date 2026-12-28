@@ -1,19 +1,19 @@
 name: Factory task
-description: Ask the software factory to build, fix or change one thing. Add the "kiro" label (or comment /kiro) to start the Kiro agent.
-labels: ["factory"]
+description: "Ask the software factory to build, fix or change one thing. The owner approves it with the labels approved + kiro, which starts the Kiro agent. / 1つの変更を依頼します。オーナーがラベル approved と kiro を付けると承認され、Kiroエージェントが起動します。"
+labels: ["factory", "needs-approval"]
 body:
   - type: textarea
     id: intent
     attributes:
-      label: Intent
-      description: What should change, and why. One task per issue.
+      label: Intent / 目的
+      description: What should change, and why. One task per issue. / 何をなぜ変えるか。1Issue=1タスク。
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
-      label: Acceptance criteria
-      description: How we will know it is done. Prefer WHEN ... THEN the system SHALL ... and how to check it (unit test, e2e, browser).
+      label: Acceptance criteria / 受け入れ基準
+      description: How we will know it is done. / 完了の判定方法。 Prefer WHEN ... THEN the system SHALL ... and how to check it (unit test, e2e, browser).
       placeholder: |
         - WHEN ... THEN the system SHALL ... (check: e2e)
     validations:
@@ -21,12 +21,12 @@ body:
   - type: input
     id: spec
     attributes:
-      label: Spec reference
-      description: Requirement or task id if it exists (for example R15, 3h.3, backlog A5). Leave empty for new work.
+      label: Spec reference / 仕様参照
+      description: Requirement or task id if it exists (for example R15, 3h.3, backlog A5). Leave empty for new work. / 既存の要件・タスクID。新規なら空。
   - type: checkboxes
     id: gates
     attributes:
-      label: Gates this touches (the owner decides)
+      label: Gates this touches (the owner decides) / 触れるゲート(オーナーが判断)
       options:
         - label: New or changed requirement (scope)
         - label: Paid AWS API, new integration, IAM or account change
