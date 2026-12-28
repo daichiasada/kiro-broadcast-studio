@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { resetGuest } from './guest'
 import { InfoPanel } from './components/InfoPanel'
+import { CmPlayer } from './components/CmPlayer'
 import { EventPanel } from './components/EventPanel'
 import { Station } from './components/Station'
 import { useEvents } from './useEvents'
@@ -8,7 +9,7 @@ import { useStation } from './useStation'
 
 export default function App() {
   const { station, status, error, retry, setKiro } = useStation()
-  const { bubbles, log, busy, run } = useEvents(setKiro)
+  const { bubbles, log, busy, run, spot } = useEvents(setKiro)
   const [selected, setSelected] = useState<string | null>(null)
 
   return (
@@ -26,9 +27,12 @@ export default function App() {
         </div>
       )}
 
-      <div className="grid w-full gap-4 md:grid-cols-[1fr_260px]">
-        <Station station={station} selected={selected} bubbles={bubbles} onSelect={setSelected} />
-        <InfoPanel slug={selected} onClose={() => setSelected(null)} />
+      <div className="grid w-full gap-4 md:grid-cols-[1fr_300px]">
+        <Station station={station} selected={selected} cmOn={!!spot?.playing} bubbles={bubbles} onSelect={setSelected} />
+        <div className="flex flex-col gap-4">
+          <CmPlayer spot={spot} />
+          <InfoPanel slug={selected} onClose={() => setSelected(null)} />
+        </div>
       </div>
       <EventPanel busy={busy} disabled={status !== 'ready'} log={log} onRun={run} />
       <footer className="pb-4 text-xs text-gray-500">

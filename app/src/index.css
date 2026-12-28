@@ -25,3 +25,5 @@
   .kiro-pos { transition: none; }
 }
 
+.cm-progress { width: 0; animation-name: cmfill; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes cmfill { to { width: 100%; } }

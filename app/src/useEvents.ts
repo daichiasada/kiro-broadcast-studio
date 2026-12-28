@@ -1,15 +1,27 @@
 import { useCallback, useRef, useState } from 'react'
 import { backend, fire } from './backend'
 import { KIROS } from './catalog'
+import { buildScenes, pickUpdates, type Scene, type SpotSeconds, type Update } from './cmSpot'
 import { EVENTS, type EventType, type Line } from './events'
 import type { KiroRuntime } from './state/kiroMachine'
 
 const API_TIMEOUT_MS = 8000
 const HOLD_MS = 7000
 
+export interface Spot {
+  id: number
+  seconds: SpotSeconds
+  scenes: Scene[]
+  index: number
+  playing: boolean
+  items: Update[]
+}
+
+const CURSOR_KEY = 'kbs.cmCursor'
+
 export interface LogEntry extends Line { source: 'bedrock' | 'fallback'; id: number }
 
-async function fetchLines(type: EventType): Promise<{ lines: Line[]; source: 'bedrock' | 'fallback' }> {
+async function fetchLines(type: EventType, updateId?: string): Promise<{ lines: Line[]; source: 'bedrock' | 'fallback' }> {
   try {
     const { data } = await backend().auth.getSession()
     const token = data?.session?.access_token
@@ -17,7 +29,7 @@ async function fetchLines(type: EventType): Promise<{ lines: Line[]; source: 'be
     const res = await fetch('/api/react', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-      body: JSON.stringify({ type }),
+      body: JSON.stringify({ type, ...(updateId ? { updateId } : {}) }),
       signal: AbortSignal.timeout(API_TIMEOUT_MS),
     })
     if (!res.ok) throw new Error(`api ${res.status}`)
@@ -33,16 +45,36 @@ export function useEvents(setKiro: (slug: string, patch: Partial<KiroRuntime>) =
   const [bubbles, setBubbles] = useState<Record<string, string>>({})
   const [log, setLog] = useState<LogEntry[]>([])
   const [busy, setBusy] = useState(false)
+  const [spot, setSpot] = useState<Spot | null>(null)
   const timers = useRef<number[]>([])
 
   const run = useCallback(
-    async (type: EventType) => {
+    async (type: EventType, opts?: { seconds?: SpotSeconds }) => {
       if (busy) return
       setBusy(true)
       timers.current.forEach(clearTimeout)
       timers.current = []
       const ev = EVENTS[type]
       setBubbles({})
+
+      // A CM event airs a 15 or 30 second spot about the latest AWS and Kiro updates.
+      const seconds = opts?.seconds
+      let items: Update[] = []
+      if (seconds) {
+        const cursor = Number(localStorage.getItem(CURSOR_KEY) ?? 0) || 0
+        items = pickUpdates(seconds === 30 ? 3 : 1, cursor)
+        localStorage.setItem(CURSOR_KEY, String(cursor + items.length))
+        const scenes = buildScenes(seconds, items)
+        setSpot({ id: Date.now(), seconds, scenes, index: 0, playing: true, items })
+        let t = 0
+        scenes.forEach((sc, i) => {
+          t += sc.ms
+          if (i < scenes.length - 1) {
+            timers.current.push(window.setTimeout(() => setSpot((p) => (p ? { ...p, index: i + 1 } : p)), t))
+          }
+        })
+      }
+      const holdMs = seconds ? seconds * 1000 : HOLD_MS
 
       // Move Kiros first so the station reacts instantly, even if the AI is slow.
       for (const s of [...ev.steps, ...ev.extras]) setKiro(s.slug, { state: s.state, ...('room' in s && s.room ? { room: s.room } : {}) })
@@ -52,10 +84,10 @@ export function useEvents(setKiro: (slug: string, patch: Partial<KiroRuntime>) =
         )
       }
 
-      const ins = await backend().from('events').insert({ type, payload: {} }).select('id').single()
+      const ins = await backend().from('events').insert({ type, payload: seconds ? { seconds, update_ids: items.map((u) => u.id) } : {} }).select('id').single()
       const eventId = (ins.data as { id: number } | null)?.id
 
-      const { lines, source } = await fetchLines(type)
+      const { lines, source } = await fetchLines(type, items[0]?.id)
       setBubbles({
         ...Object.fromEntries(ev.extras.map((p) => [p.slug, p.message])),
         ...Object.fromEntries(lines.map((l) => [l.kiro_slug, l.message])),
@@ -70,17 +102,19 @@ export function useEvents(setKiro: (slug: string, patch: Partial<KiroRuntime>) =
         )
       }
 
-      // After a pause, everyone goes back to their desk.
+      // Speech bubbles fade first. Then everyone goes back to their desk when the scene ends.
+      timers.current.push(window.setTimeout(() => setBubbles({}), Math.min(HOLD_MS, holdMs)))
       timers.current.push(
         window.setTimeout(() => {
           for (const k of KIROS) setKiro(k.slug, { state: 'idle', room: k.homeRoom })
           setBubbles({})
+          setSpot((p) => (p ? { ...p, playing: false } : p))
           setBusy(false)
-        }, HOLD_MS),
+        }, holdMs),
       )
     },
     [busy, setKiro],
   )
 
-  return { bubbles, log, busy, run }
+  return { bubbles, log, busy, run, spot }
 }

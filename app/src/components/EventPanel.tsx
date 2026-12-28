@@ -1,3 +1,4 @@
+import type { SpotSeconds } from '../cmSpot'
 import { EVENTS, EVENT_TYPES, type EventType } from '../events'
 import type { LogEntry } from '../useEvents'
 import { kiroBySlug } from '../catalog'
@@ -6,7 +7,7 @@ interface Props {
   busy: boolean
   disabled: boolean
   log: LogEntry[]
-  onRun: (type: EventType) => void
+  onRun: (type: EventType, opts?: { seconds?: SpotSeconds }) => void
 }
 
 export function EventPanel({ busy, disabled, log, onRun }: Props) {
@@ -14,16 +15,18 @@ export function EventPanel({ busy, disabled, log, onRun }: Props) {
     <section className="w-full rounded-xl border border-violet-200 bg-white p-4 shadow-sm">
       <h2 className="mb-2 text-sm font-bold text-violet-900">Trigger an event</h2>
       <div className="flex flex-wrap gap-2">
-        {EVENT_TYPES.map((t) => (
-          <button
-            key={t}
-            disabled={busy || disabled}
-            onClick={() => onRun(t)}
-            className="rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
-          >
-            {EVENTS[t].label}
-          </button>
-        ))}
+        {EVENT_TYPES.flatMap((t) =>
+          (EVENTS[t].variants ?? [{ label: EVENTS[t].label, seconds: undefined }]).map((v) => (
+            <button
+              key={`${t}-${v.label}`}
+              disabled={busy || disabled}
+              onClick={() => onRun(t, v.seconds ? { seconds: v.seconds } : undefined)}
+              className="rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
+            >
+              {v.label}
+            </button>
+          )),
+        )}
       </div>
       <h3 className="mb-1 mt-4 text-xs font-bold uppercase text-gray-500">Station log</h3>
       {log.length === 0 ? (

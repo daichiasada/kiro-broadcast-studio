@@ -34,6 +34,11 @@ Extra Kiros (CM Creator, Program Creator, 3 Viewers) are normal Kiros in `KIROS`
 On load, any Kiro missing for a guest is seeded, so new Kiros appear for returning guests.
 New state `happy` needed migration `allow_happy_state`.
 
+## CM spots (R10)
+`shared/updates.json` holds curated items (product, headline, blurb, source URL, asOf). `src/cmSpot.ts` picks items (alternating Kiro/AWS, rotating cursor in localStorage) and builds scenes: 15 s = intro 2 + item 11 + outro 2; 30 s = intro 3 + 3 x 8 + outro 3. `CmPlayer` shows scenes with a CSS progress bar. Event `add_cm_slot` has two `variants`. Payload saved in `events.payload`.
+Why curated and not live: external text in a model prompt is a prompt-injection risk, and a feed outage would break the demo. Refresh by hand before submission. Future: a GitHub Action that opens a PR with proposed items from the What's New feed and the Kiro changelog.
+Server `/api/react` accepts optional `updateId`, looked up in the same JSON.
+
 ## Events
 - `Add CM Slot`: Producer works, Gateway works, Ops idles. 
 - `Gateway Spike`: Gateway alert, Ops moves to Gateway room and works, Producer watches.

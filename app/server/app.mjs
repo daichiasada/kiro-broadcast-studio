@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import events from '../shared/events.json' with { type: 'json' }
+import updates from '../shared/updates.json' with { type: 'json' }
 
 const KIRO_ROLES = {
   producer: 'Producer Kiro (Business layer: schedules and CM slots)',
@@ -10,7 +11,7 @@ const KIRO_ROLES = {
 }
 
 /** Builds the prompt from fixed catalog text only. No user free text reaches the model. */
-export function buildPrompt(type) {
+export function buildPrompt(type, update) {
   const ev = events[type]
   const slugs = ev.fallback.map((f) => f.kiro_slug)
   return {
@@ -19,7 +20,9 @@ export function buildPrompt(type) {
       'Reply in English only. Each message is at most 25 words, friendly, and explains the impact of the event ' +
       'or the Kiro\'s response for its own IT layer. Output only JSON, no prose.',
     user:
-      `Event: ${ev.label}. ${ev.description}\nCharacters:\n` +
+      `Event: ${ev.label}. ${ev.description}\n` +
+      (update ? `The commercial on air announces: "${update.headline}" (${update.product}). ${update.blurb}\n` : '') +
+      `Characters:\n` +
       slugs.map((s) => `- ${s}: ${KIRO_ROLES[s]}`).join('\n') +
       `\nReturn JSON: {"lines":[{"kiro_slug":"<slug>","message":"<text>"}]} with exactly one line per character.`,
   }
@@ -45,9 +48,9 @@ export function parseLines(type, text) {
   }
 }
 
-async function callBedrock(type) {
+async function callBedrock(type, update) {
   const client = new BedrockRuntimeClient({ region: process.env.BEDROCK_REGION })
-  const { system, user } = buildPrompt(type)
+  const { system, user } = buildPrompt(type, update)
   const res = await client.send(
     new ConverseCommand({
       modelId: process.env.BEDROCK_MODEL_ID,
@@ -72,8 +75,15 @@ export function createApp({ verifyUser, generate = callBedrock } = {}) {
     const type = body?.type
     if (typeof type !== 'string' || !Object.hasOwn(events, type)) return c.json({ error: 'Unknown event.' }, 400)
 
+    // The update comes from our own curated list. Anything else is rejected, so no outside text reaches the model.
+    let update
+    if (body?.updateId !== undefined) {
+      update = updates.items.find((u) => u.id === body.updateId)
+      if (!update) return c.json({ error: 'Unknown update.' }, 400)
+    }
+
     try {
-      const lines = parseLines(type, await generate(type))
+      const lines = parseLines(type, await generate(type, update))
       if (!lines) throw new Error('Unusable model output')
       return c.json({ lines, source: 'bedrock' })
     } catch (e) {

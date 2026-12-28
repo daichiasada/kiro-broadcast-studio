@@ -1,0 +1,53 @@
+{
+  "note": "Curated by hand from official pages (kiro.dev changelog, AWS re:Invent 2026 coverage, Amplify docs). Rephrased, not quoted. Review before the contest deadline.",
+  "items": [
+    {
+      "id": "kiro-crew-0-16",
+      "product": "Kiro",
+      "headline": "Kiro Crew 0.16",
+      "blurb": "Give each Bot its own Soul, mute alerts with Do not disturb, and let Kiro approve routine actions for you.",
+      "source": "https://kiro.dev/changelog/",
+      "asOf": "2026-12"
+    },
+    {
+      "id": "kiro-enterprise-mgmt",
+      "product": "Kiro",
+      "headline": "Kiro Enterprise Management",
+      "blurb": "Now generally available. Write one policy in the AWS console and every developer gets it in IDE, CLI, Web and Crew.",
+      "source": "https://kiro.dev/changelog/general/",
+      "asOf": "2026-12"
+    },
+    {
+      "id": "kiro-cli-kmux",
+      "product": "Kiro",
+      "headline": "kmux in Kiro CLI",
+      "blurb": "Run several Kiro CLI sessions side by side in one saved project, and pick a theme you like.",
+      "source": "https://kiro.dev/changelog/cli/",
+      "asOf": "2026-12"
+    },
+    {
+      "id": "aws-amplify-gen3",
+      "product": "AWS",
+      "headline": "The new AWS Amplify",
+      "blurb": "Hosting, a PostgreSQL database and sign-in in one service. Deploy it all from your terminal with one command.",
+      "source": "https://docs.aws.amazon.com/amplify/latest/userguide/welcome.html",
+      "asOf": "2026-11"
+    },
+    {
+      "id": "aws-ec2-x9g",
+      "product": "AWS",
+      "headline": "EC2 X9g on Graviton5",
+      "blurb": "Memory-optimized instances with up to 25% better compute than the last generation and up to 3 TiB of memory.",
+      "source": "https://builder.aws.com/content/3Mu54D2sHow0uhRxh5NaTre5TOC/aws-reinvent-2026-1st-december-highlights",
+      "asOf": "2026-12"
+    },
+    {
+      "id": "aws-ops-agent",
+      "product": "AWS",
+      "headline": "AWS Ops Agent grows up",
+      "blurb": "New skills for incident response, networking, FinOps and AI workload operations.",
+      "source": "https://builder.aws.com/content/3MwtZvFbbkAg5GWVOEu1vCOVIpu/aws-reinvent-december-launch-highlights",
+      "asOf": "2026-12"
+    }
+  ]
+}

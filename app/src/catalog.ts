@@ -62,7 +62,7 @@ export const KIROS: KiroDef[] = [
   {
     slug: 'cm_creator', name: 'CM Creator Kiro', role: 'Makes commercials', layer: 'Business',
     homeRoom: 'agency', homeX: 155, color: '#ffc46b',
-    blurb: 'Works at an ad agency, outside the station. Creates the commercials that fill the CM slots and sends them to the station.',
+    blurb: 'Works at an ad agency, outside the station. Creates 15 to 30 second commercials that announce the latest AWS and Kiro updates, and sends them to the station.',
   },
   {
     slug: 'program_creator', name: 'Program Creator Kiro', role: 'Makes TV shows', layer: 'Business',

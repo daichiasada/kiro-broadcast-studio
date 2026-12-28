@@ -1,7 +1,7 @@
 {
   "add_cm_slot": {
     "label": "Add CM Slot",
-    "description": "A sales team books a new commercial slot in tonight's schedule.",
+    "description": "A commercial that announces the latest AWS and Kiro updates is booked into tonight's schedule.",
     "steps": [
       {
         "slug": "producer",
@@ -34,17 +34,27 @@
       {
         "slug": "cm_creator",
         "state": "happy",
-        "message": "My new commercial is in tonight's schedule!"
+        "message": "Fresh AWS and Kiro news, packed into one spot!"
       },
       {
         "slug": "program_creator",
         "state": "work",
-        "message": "Trimming the show to fit the new slot."
+        "message": "Making room for the commercial break."
       },
       {
         "slug": "viewer2",
         "state": "happy",
-        "message": "Oh, a new commercial!"
+        "message": "Oh, I didn't know about that update!"
+      }
+    ],
+    "variants": [
+      {
+        "label": "Add CM Slot (15s)",
+        "seconds": 15
+      },
+      {
+        "label": "Add CM Slot (30s)",
+        "seconds": 30
       }
     ]
   },

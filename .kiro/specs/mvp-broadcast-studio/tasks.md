@@ -22,6 +22,8 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [ ] 4.3 Connect Bedrock integration (Nova), schema-validated output, fallback table. (code written and unit-tested; live Bedrock call untested, needs AWS credentials and deploy)
   - [x] 4.4 Speech bubbles, persist logs and state.
 - [x] 3b. Three buildings with CM Creator, Program Creator and Viewer Kiros (R9)
+- [x] 3c. CM spots of 15/30 s about AWS and Kiro updates (R10)
+  - [ ] 3c.1 Before submission: re-check `shared/updates.json` against kiro.dev/changelog and AWS What's New, replace stale items.
 - [x] 5. Resilience and polish (R7)
   - [x] 5.1 Wake-up/loading state and error handling.
   - [x] 5.2 Accessibility: keyboard focus on Kiros, reduced motion.
