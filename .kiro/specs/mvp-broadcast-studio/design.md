@@ -110,6 +110,55 @@ Trade-offs chosen:
 - Ambient bubbles are not announced to screen readers: they are chatter, and a live region every 12 to 25 s would drown out real events.
 Not in scope: `media/` importing the figure (later task; check that `media` React 19 and the app React version both render it), a pause control for idle motion (see open question in tasks).
 
+## Kiro Town (R16)
+Spec change: needs owner approval. Defaults of Q1-Q5 in R16 are assumed below.
+
+### Layout (SVG units, `src/town/layout.ts`)
+One view box of 1200 x 720. Everything in it is pure data with unit tests.
+| Area | Box (x, y, w, h) | Contents |
+|---|---|---|
+| Sky band | 0, 0, 1200, 180 | clouds, Engineer Kiro on a cloud (center), six tiles of 185 x 56 in one row at y 116 |
+| Ad Agency block | 30, 250, 240, 190 | one building, CM Creator Kiro at a window, door on the vertical street |
+| Production Company block | 30, 470, 240, 180 | one building, Program Creator Kiro at a window, door on the vertical street |
+| Street (vertical) | 290, 230, 40, 470 | deliveries from both blocks to the station door |
+| Broadcast Station | 350, 230, 420, 420 | three glass floors of 130 (Programming, Gateway, Master & Infra), shelves, big screen on the front, radio tower from the roof (x 560) up to y 40 |
+| Street (vertical) | 790, 230, 40, 470 | signal side; trees and lamp posts |
+| Residential area | 850, 470, 330, 180 | three houses of about 105 wide, each with window, Viewer Kiro, TV glow, roof antenna |
+| Park | 850, 250, 330, 190 | trees, a bench (decorative) |
+| Main street | 0, 660, 1200, 40 | sidewalk, lamp posts |
+- Kiros are scaled to fit their window (`KIRO_SCALE` about 0.6 in the town). Each has a home spot (`KIRO_SPOT[slug]`) and each station floor has visit spots (`VISIT_SPOT[room][i]`), replacing `ROOM_RECT`, `homeX` use and `offsetIn` in today's `Station.tsx`.
+- `DOORS`, `STREETS` and `DELIVERY` (agency door to station door, production door to station door) are straight segments on the vertical street, so CSS `transform` transitions follow a street with no path code. Kiros walking the deliveries stays backlog A3.
+- Text constants: `MAP_FONT` 18 units, `MIN_TOWN_PX` 780. At 780 CSS px the scale is 0.65, so 18 units give 11.7 px (R16.22). Today's map uses 9 to 16 units at a 900-unit width, which is why phone text was about 7 px.
+
+### Rendering
+- `components/Town.tsx` replaces the body of `Station.tsx` and keeps its props. `Station.tsx` stays as a thin re-export for one task, so App and tests change in small steps, and is removed in 3i.9. Parts: `TownSky.tsx` (tiles, clouds), `TownBuildings.tsx` (blocks, facades, floors, houses), `RadioTower.tsx` (tower and rings). `KiroCharacter` and `KiroFigure` are reused unchanged inside a scale group.
+- Camera: one `<g data-camera>` wraps the whole map. A cutaway sets a CSS `transform` (translate and scale from `CUTAWAY_VIEW[building]`) with a 350 ms transition; reduced motion sets `transition: none`. The facade group (`[data-facade]`) fades and the floor labels (name, "Layer: …") appear only while that building is open. Kiros, bubbles, tapes, reels and envelopes are always rendered once, in the same place in the tree.
+- Signal: `signalOf(block, spotPlaying)` in `src/town/signal.ts` returns `on | news | off`. `RadioTower` draws three ring arcs toward the antennas. A change to `on` or `news` remounts the ring group by key, which restarts the CSS animation `ring-out` (2.5 s, two iterations = 5 s, then static rings). A change to `news` also sets `data-flicker` for `FLICKER_MS` (1000 ms; one `opacity` 1 → 0 → 1 step). Under `prefers-reduced-motion: reduce` both animations are `none` (rule in `index.css`).
+- Palette: `src/town/palette.ts` exports named tokens (`sky`, `ground`, `street`, `sidewalk`, `building.agency`, `building.production`, `building.station`, `house`, `window`, `tvGlow.show|cm|standby|news`, `signal`, `text`, `outline`, `focus`), a `TEXT_PAIRS` list and a pure `contrastRatio(a, b)`. A1 day and night can later swap the token set; nothing reads a hex value elsewhere.
+
+### Information on demand
+- `src/town/status.ts` (pure): `statusLines({ block, spot, upNext, job, prodJob })` returns the three strip lines of 60 characters or fewer. `components/StatusStrip.tsx` renders them with the "Watch" button; `sticky top-0` on narrow screens. Only the "On air" line is `aria-live="polite"`; the agency and production phrases are not live, so screen readers are not flooded every few seconds.
+- `components/InfoSheet.tsx`: one sheet for every selection id. Kiro and `svc:` ids reuse `InfoPanel`. New ids `bld:agency`, `bld:production`, `bld:station` render `AgencyCard`, `ProductionCard` and `StationCard`. These are today's `CmPanel` sections moved as they are, plus the station log from `EventPanel`. `CmPanel.tsx` is deleted once its sections have moved. Desktop: a fixed panel of 380 px over the right edge of the town. Narrow: a bottom sheet with `max-height: 70vh`. It is non-modal (the world keeps running). Focus goes to its heading, and Esc returns focus to the opener.
+- `components/OnAirDock.tsx` wraps `OnAir` (`data-onair`, `id="on-air"`). It is never unmounted and never `display: none`. "Watch" and the big screen on the station call `focusOnAir()` (scroll into view, focus the dock heading).
+- `EventPanel` keeps the demo buttons with the same names in one row under the strip. The station log and the AWS Health list move to the station sheet and the AWS Health tile card.
+
+### Page layout
+- 1024 px and wider: header (one line) - strip - demo row - [town | On-air dock 360 px]. The town's height is capped at `calc(100vh - 170px)` and keeps its aspect ratio. At 1440 x 900 the town is about 1030 px wide (scale 0.86, text about 15 px).
+- Narrower: header - sticky strip - demo row - `[data-town-pan]` (`overflow-x: auto`, town at `MIN_TOWN_PX`, `scrollLeft` set once so the station is centered) - On-air dock - footer. Pinch zoom is the browser's own (Q4).
+- Footer keeps the guest note, "Start with a fresh station" and `KIRO_TRADEMARK_NOTICE`.
+
+### Trade-offs chosen
+- One SVG with a camera group, rather than a separate cutaway component or modal. Every Kiro, bubble, tape and envelope stays one element. State, CSS transitions, `setIf` scenes and the test hooks keep working, and nothing is drawn twice. Cost: elements outside the open building stay in the tab order. So focus moving outside the building closes the cutaway (R16.11) instead of trapping focus with `inert`, whose support on SVG elements is not reliable.
+- Kiros are always drawn at windows, rather than only inside the cutaway. R2 ("show every Kiro") and the e2e hooks then work without opening anything. Cost: small figures in the town, so tap targets get a transparent hit rectangle of at least 40 units (26 CSS px at the phone scale).
+- A pan area at a fixed minimum width, rather than fit-to-width with custom pinch code. Fit-to-width is what gave 7 px text. Custom pinch needs gesture code or a library (owner gate). Cost: a phone shows about half the town at once; the strip and the "Watch" button cover what is on air.
+- The player is always mounted in a dock, rather than opened on demand. Unmounting the iframe would stop the YouTube video and the "ended" message that `useChannel` uses to end a video program (R12).
+- A 5 s ring burst, then static rings, rather than endless rings (Q2). This meets WCAG 2.2.2 without the pause control the owner dropped, and keeps per-frame work at zero.
+- Straight street segments for deliveries, rather than CSS `offset-path`. The current transitions stay as they are, and the timing constants and tests stay valid.
+
+### Unchanged on purpose
+- No AWS architecture change. The app stays a static Amplify frontend plus the `/api` server; no new AWS service, API or cost. The AWS Health tile and the news trigger still use the public AWS Health Dashboard, which needs no sign-in or AWS account (https://docs.aws.amazon.com/health/latest/ug/aws-health-dashboard-status.html, read 2026-12-29 through the AWS MCP Server).
+- No AWS logo or service icon: tiles stay text (factory gate). No Kiro logo in the town; characters follow `brand.md` decision 2.
+
 ## Events
 - `Add CM Slot`: Programming works, Gateway works, Ops idles. 
 - `Gateway Spike`: Gateway alert, Ops moves to Gateway room and works, Programming watches. Master Control stands by on the backup feed.
