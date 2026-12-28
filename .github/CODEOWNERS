@@ -1,0 +1,8 @@
+# The owner reviews everything; these paths are the factory's boundaries and need extra care.
+*                     @daichiasada
+/.kiro/hooks/         @daichiasada
+/.kiro/agents/        @daichiasada
+/.kiro/settings/      @daichiasada
+/.github/             @daichiasada
+/app/migrations/      @daichiasada
+/AGENTS.md            @daichiasada
