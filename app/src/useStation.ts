@@ -31,12 +31,14 @@ async function doLoad(): Promise<Record<string, KiroRuntime> | null> {
 
   const { data, error } = await backend().from('kiros').select('slug, room, state')
   if (error) throw new Error(error.message)
-  if (!data || data.length === 0) {
-    const rows = KIROS.map((k) => ({ slug: k.slug, room: k.homeRoom, state: 'idle' }))
-    const ins = await backend().from('kiros').insert(rows)
+  // Seed any Kiro the guest does not have yet (first visit, or Kiros added after they first played).
+  const have = new Set((data ?? []).map((r: { slug: string }) => r.slug))
+  const missing = KIROS.filter((k) => !have.has(k.slug)).map((k) => ({ slug: k.slug, room: k.homeRoom, state: 'idle' }))
+  if (missing.length > 0) {
+    const ins = await backend().from('kiros').insert(missing)
     if (ins.error) throw new Error(ins.error.message)
-    return null
   }
+  if (!data || data.length === 0) return null
   const loaded: Record<string, KiroRuntime> = {}
   for (const r of data as { slug: string; room: RoomId; state: string }[]) {
     const home = kiroBySlug(r.slug)?.homeRoom

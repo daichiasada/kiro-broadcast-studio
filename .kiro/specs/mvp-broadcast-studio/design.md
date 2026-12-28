@@ -28,9 +28,11 @@ Static catalog (Kiro roles, rooms, event definitions) lives in code, not DB. Fir
 | Master & Infrastructure | Infra/Ops | Ops Kiro | monitoring, scaling, alerts |
 | (optional) Master & Infrastructure | Infra/Ops | Engineer Kiro | deploys, rollbacks |
 
-## People (R9)
-Humans are separate from Kiros: `PEOPLE` in `catalog.ts`, drawn by `PersonCharacter`. State is local and transient (set per event from `shared/events.json` `people[]`, reset after the scene). Bubbles are fixed text.
-Floors (top to bottom): Viewers' Living Room (Audience), Programming & Operations, Integration Gateway, Master & Infrastructure.
+## Buildings (R9)
+`BUILDINGS` and `ROOMS` in `catalog.ts`; geometry in `Station.tsx`. Ad Agency and Viewers' Home sit side by side above the Broadcast Station (3 floors). Labels between them show the flow: CM material down to the station, broadcast signal up to the home.
+Extra Kiros (CM Creator, Program Creator, 3 Viewers) are normal Kiros in `KIROS`. Their bubbles come from `extras[]` in `shared/events.json` (fixed text); only Producer, Gateway and Ops get Bedrock lines.
+On load, any Kiro missing for a guest is seeded, so new Kiros appear for returning guests.
+New state `happy` needed migration `allow_happy_state`.
 
 ## Events
 - `Add CM Slot`: Producer works, Gateway works, Ops idles. 

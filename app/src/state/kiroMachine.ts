@@ -27,5 +27,5 @@ export function stationReducer(s: StationState, a: Action): StationState {
   }
 }
 
-export const VALID_STATES: KiroState[] = ['idle', 'move', 'work', 'alert']
+export const VALID_STATES: KiroState[] = ['idle', 'move', 'work', 'alert', 'happy']
 export const isKiroState = (v: unknown): v is KiroState => VALID_STATES.includes(v as KiroState)

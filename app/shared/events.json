@@ -30,7 +30,7 @@
         "message": "Load looks normal. I'm keeping watch."
       }
     ],
-    "people": [
+    "extras": [
       {
         "slug": "cm_creator",
         "state": "happy",
@@ -86,20 +86,20 @@
         "message": "Schedule changes can wait a moment."
       }
     ],
-    "people": [
+    "extras": [
       {
         "slug": "viewer1",
-        "state": "upset",
+        "state": "alert",
         "message": "The picture is freezing!"
       },
       {
         "slug": "viewer3",
-        "state": "upset",
+        "state": "alert",
         "message": "Why is it buffering?"
       },
       {
         "slug": "program_creator",
-        "state": "upset",
+        "state": "alert",
         "message": "Our live show is glitching!"
       }
     ]

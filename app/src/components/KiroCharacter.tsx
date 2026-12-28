@@ -36,10 +36,19 @@ export function KiroCharacter({ name, color, state, selected, onClick }: Props) 
           stroke={selected ? '#4c1d95' : '#00000040'}
           strokeWidth={selected ? 4 : 2}
         />
-        <circle cx="-12" cy="-52" r="6" fill="#fff" />
-        <circle cx="12" cy="-52" r="6" fill="#fff" />
-        <circle cx="-12" cy="-52" r="3" fill="#222" />
-        <circle cx="12" cy="-52" r="3" fill="#222" />
+        {state === 'happy' ? (
+          <>
+            <path d="M-18 -50 Q-12 -60 -6 -50" stroke="#222" strokeWidth="3" fill="none" strokeLinecap="round" />
+            <path d="M6 -50 Q12 -60 18 -50" stroke="#222" strokeWidth="3" fill="none" strokeLinecap="round" />
+          </>
+        ) : (
+          <>
+            <circle cx="-12" cy="-52" r="6" fill="#fff" />
+            <circle cx="12" cy="-52" r="6" fill="#fff" />
+            <circle cx="-12" cy="-52" r="3" fill="#222" />
+            <circle cx="12" cy="-52" r="3" fill="#222" />
+          </>
+        )}
         {state === 'alert' ? (
           <ellipse cx="0" cy="-36" rx="5" ry="6" fill="#222" />
         ) : (
@@ -50,6 +59,9 @@ export function KiroCharacter({ name, color, state, selected, onClick }: Props) 
       </g>
       {state === 'alert' && (
         <text x="46" y="-62" textAnchor="middle" fontSize="26" fontWeight="700" fill="#e11d48">!</text>
+      )}
+      {state === 'happy' && (
+        <text x="46" y="-62" textAnchor="middle" fontSize="20" fill="#f59e0b">★</text>
       )}
       {state === 'work' && (
         <text x="46" y="-62" textAnchor="middle" fontSize="20" className="kiro-gear">⚙</text>

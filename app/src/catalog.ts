@@ -1,12 +1,13 @@
 export type Layer = 'Audience' | 'Business' | 'Integration' | 'Infrastructure & Ops'
-export type KiroState = 'idle' | 'move' | 'work' | 'alert'
-export type RoomId = 'living' | 'programming' | 'gateway' | 'infra'
+export type KiroState = 'idle' | 'move' | 'work' | 'alert' | 'happy'
+export type RoomId = 'agency' | 'home' | 'programming' | 'gateway' | 'infra'
+export type BuildingId = 'agency' | 'station' | 'home'
 
 export interface Room {
   id: RoomId
   name: string
   layer: Layer
-  floor: number // 0 = top
+  building: BuildingId
   color: string
 }
 
@@ -21,11 +22,18 @@ export interface KiroDef {
   blurb: string
 }
 
+export const BUILDINGS: { id: BuildingId; name: string }[] = [
+  { id: 'agency', name: 'AD AGENCY' },
+  { id: 'home', name: "VIEWERS' HOME" },
+  { id: 'station', name: 'KIRO BROADCAST STATION' },
+]
+
 export const ROOMS: Room[] = [
-  { id: 'living', name: "Viewers' Living Room", layer: 'Audience', floor: 0, color: '#fff4d6' },
-  { id: 'programming', name: 'Programming & Operations', layer: 'Business', floor: 1, color: '#fde7f3' },
-  { id: 'gateway', name: 'Integration Gateway', layer: 'Integration', floor: 2, color: '#e3f2fd' },
-  { id: 'infra', name: 'Master & Infrastructure', layer: 'Infrastructure & Ops', floor: 3, color: '#e8f5e9' },
+  { id: 'agency', name: 'Creative Studio', layer: 'Business', building: 'agency', color: '#fff0e0' },
+  { id: 'home', name: 'Living Room', layer: 'Audience', building: 'home', color: '#fff4d6' },
+  { id: 'programming', name: 'Programming & Operations', layer: 'Business', building: 'station', color: '#fde7f3' },
+  { id: 'gateway', name: 'Integration Gateway', layer: 'Integration', building: 'station', color: '#e3f2fd' },
+  { id: 'infra', name: 'Master & Infrastructure', layer: 'Infrastructure & Ops', building: 'station', color: '#e8f5e9' },
 ]
 
 export const KIROS: KiroDef[] = [
@@ -49,45 +57,32 @@ export const KIROS: KiroDef[] = [
     homeRoom: 'infra', homeX: 600, color: '#ffb86b',
     blurb: 'Deploys releases and rolls them back when needed. Works at the infrastructure and operations layer.',
   },
-]
-
-export const kiroBySlug = (slug: string) => KIROS.find((k) => k.slug === slug)
-export const roomById = (id: RoomId) => ROOMS.find((r) => r.id === id)!
-
-export type PersonState = 'idle' | 'work' | 'happy' | 'upset'
-
-export interface PersonDef {
-  slug: string
-  name: string
-  role: string
-  room: RoomId
-  x: number
-  color: string
-  blurb: string
-}
-
-/** Humans around the station. They are not Kiros: they feel the effect of what the Kiros do. */
-export const PEOPLE: PersonDef[] = [
   {
-    slug: 'cm_creator', name: 'CM Creator', role: 'Makes commercials', room: 'programming', x: 560, color: '#f59e0b',
-    blurb: 'Creates the commercials that fill the CM slots. Needs the schedule to be right, or the ad never airs.',
+    slug: 'cm_creator', name: 'CM Creator Kiro', role: 'Makes commercials', layer: 'Business',
+    homeRoom: 'agency', homeX: 250, color: '#ffc46b',
+    blurb: 'Works at an ad agency, outside the station. Creates the commercials that fill the CM slots and sends them to the station.',
   },
   {
-    slug: 'program_creator', name: 'Program Creator', role: 'Makes TV shows', room: 'programming', x: 780, color: '#ec4899',
-    blurb: 'Produces the TV programs. Relies on a stable broadcast chain to get the show to viewers.',
+    slug: 'program_creator', name: 'Program Creator Kiro', role: 'Makes TV shows', layer: 'Business',
+    homeRoom: 'programming', homeX: 620, color: '#ff9ec7',
+    blurb: 'Produces the TV programs inside the station. Relies on a stable broadcast chain to get the show to viewers.',
   },
   {
-    slug: 'viewer1', name: 'Viewer', role: 'Watches TV', room: 'living', x: 250, color: '#60a5fa',
-    blurb: 'Watches at home. Cannot see the systems behind the screen, only whether the picture is smooth.',
+    slug: 'viewer1', name: 'Viewer Kiro', role: 'Watches TV', layer: 'Audience',
+    homeRoom: 'home', homeX: 545, color: '#8fc9ff',
+    blurb: 'Watches at home, in a different building. Cannot see the systems behind the screen, only whether the picture is smooth.',
   },
   {
-    slug: 'viewer2', name: 'Viewer', role: 'Watches TV', room: 'living', x: 380, color: '#34d399',
+    slug: 'viewer2', name: 'Viewer Kiro', role: 'Watches TV', layer: 'Audience',
+    homeRoom: 'home', homeX: 640, color: '#8ee6b4',
     blurb: 'Watches at home. A frozen picture or a missing show is how every IT problem looks from here.',
   },
   {
-    slug: 'viewer3', name: 'Viewer', role: 'Watches TV', room: 'living', x: 510, color: '#a78bfa',
+    slug: 'viewer3', name: 'Viewer Kiro', role: 'Watches TV', layer: 'Audience',
+    homeRoom: 'home', homeX: 735, color: '#c4b0ff',
     blurb: 'Watches at home. Notices the commercials and the quality of the stream.',
   },
 ]
 
-export const personBySlug = (slug: string) => PEOPLE.find((p) => p.slug === slug)
+export const kiroBySlug = (slug: string) => KIROS.find((k) => k.slug === slug)
+export const roomById = (id: RoomId) => ROOMS.find((r) => r.id === id)!

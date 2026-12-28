@@ -7,6 +7,7 @@
 .kiro-idle .kiro-body { animation: bob 3s ease-in-out infinite; }
 .kiro-move .kiro-body { animation: hop 0.5s ease-in-out infinite; }
 .kiro-work .kiro-body { animation: wiggle 0.8s ease-in-out infinite; }
+.kiro-happy .kiro-body { animation: hop 0.6s ease-in-out infinite; }
 .kiro-alert .kiro-body { animation: shake 0.3s linear infinite; }
 .kiro-gear { transform-box: fill-box; transform-origin: center; animation: spin 2s linear infinite; }
 .bubble-wrap { display: flex; align-items: flex-end; justify-content: center; height: 100%; }
@@ -24,4 +25,3 @@
   .kiro-pos { transition: none; }
 }
 
-.bubble-person { border-color: #d97706; background: #fffbeb; }

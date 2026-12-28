@@ -21,7 +21,7 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [x] 4.2 Node API `/api/react` with JWT forwarding.
   - [ ] 4.3 Connect Bedrock integration (Nova), schema-validated output, fallback table. (code written and unit-tested; live Bedrock call untested, needs AWS credentials and deploy)
   - [x] 4.4 Speech bubbles, persist logs and state.
-- [x] 3b. People: CM Creator, Program Creator, Viewers (R9) - done
+- [x] 3b. Three buildings with CM Creator, Program Creator and Viewer Kiros (R9)
 - [x] 5. Resilience and polish (R7)
   - [x] 5.1 Wake-up/loading state and error handling.
   - [x] 5.2 Accessibility: keyboard focus on Kiros, reduced motion.

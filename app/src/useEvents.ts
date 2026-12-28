@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { backend, fire } from './backend'
-import { KIROS, type PersonState } from './catalog'
+import { KIROS } from './catalog'
 import { EVENTS, type EventType, type Line } from './events'
 import type { KiroRuntime } from './state/kiroMachine'
 
@@ -32,7 +32,6 @@ async function fetchLines(type: EventType): Promise<{ lines: Line[]; source: 'be
 export function useEvents(setKiro: (slug: string, patch: Partial<KiroRuntime>) => void) {
   const [bubbles, setBubbles] = useState<Record<string, string>>({})
   const [log, setLog] = useState<LogEntry[]>([])
-  const [people, setPeople] = useState<Record<string, PersonState>>({})
   const [busy, setBusy] = useState(false)
   const timers = useRef<number[]>([])
 
@@ -44,10 +43,9 @@ export function useEvents(setKiro: (slug: string, patch: Partial<KiroRuntime>) =
       timers.current = []
       const ev = EVENTS[type]
       setBubbles({})
-      setPeople(Object.fromEntries(ev.people.map((p) => [p.slug, p.state])))
 
       // Move Kiros first so the station reacts instantly, even if the AI is slow.
-      for (const s of ev.steps) setKiro(s.slug, { state: s.state, ...(s.room ? { room: s.room } : {}) })
+      for (const s of [...ev.steps, ...ev.extras]) setKiro(s.slug, { state: s.state, ...('room' in s && s.room ? { room: s.room } : {}) })
       if (ev.arrive) {
         timers.current.push(
           window.setTimeout(() => ev.arrive!.forEach((s) => setKiro(s.slug, { state: s.state })), 1200),
@@ -59,7 +57,7 @@ export function useEvents(setKiro: (slug: string, patch: Partial<KiroRuntime>) =
 
       const { lines, source } = await fetchLines(type)
       setBubbles({
-        ...Object.fromEntries(ev.people.map((p) => [p.slug, p.message])),
+        ...Object.fromEntries(ev.extras.map((p) => [p.slug, p.message])),
         ...Object.fromEntries(lines.map((l) => [l.kiro_slug, l.message])),
       })
       const entries = lines.map((l, i) => ({ ...l, source, id: Date.now() + i }))
@@ -77,7 +75,6 @@ export function useEvents(setKiro: (slug: string, patch: Partial<KiroRuntime>) =
         window.setTimeout(() => {
           for (const k of KIROS) setKiro(k.slug, { state: 'idle', room: k.homeRoom })
           setBubbles({})
-          setPeople({})
           setBusy(false)
         }, HOLD_MS),
       )
@@ -85,5 +82,5 @@ export function useEvents(setKiro: (slug: string, patch: Partial<KiroRuntime>) =
     [busy, setKiro],
   )
 
-  return { bubbles, people, log, busy, run }
+  return { bubbles, log, busy, run }
 }
