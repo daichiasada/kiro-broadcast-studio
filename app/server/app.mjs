@@ -4,6 +4,7 @@ import { createClient } from '@aws-amplifygen3/backend-client-js'
 import events from '../shared/events.json' with { type: 'json' }
 import updates from '../shared/updates.json' with { type: 'json' }
 import { createHealthReader } from './health.mjs'
+import { buildCopyPrompt, findUpdates, parseCopy } from './cmCopy.mjs'
 
 const KIRO_ROLES = {
   producer: 'Programming Kiro (Business layer: decides what airs and when, books CM slots)',
@@ -64,7 +65,22 @@ async function callBedrock(type, update) {
   return res.output?.message?.content?.[0]?.text ?? ''
 }
 
-export function createApp({ verifyUser, generate = callBedrock, readHealth = createHealthReader() } = {}) {
+async function callBedrockCm(list) {
+  const client = new BedrockRuntimeClient({ region: process.env.BEDROCK_REGION })
+  const { system, user } = buildCopyPrompt(list)
+  const res = await client.send(
+    new ConverseCommand({
+      modelId: process.env.BEDROCK_MODEL_ID,
+      system: [{ text: system }],
+      messages: [{ role: 'user', content: [{ text: user }] }],
+      inferenceConfig: { maxTokens: 600, temperature: 0.6 },
+    }),
+    { abortSignal: AbortSignal.timeout(7000) },
+  )
+  return res.output?.message?.content?.[0]?.text ?? ''
+}
+
+export function createApp({ verifyUser, generate = callBedrock, generateCm = callBedrockCm, readHealth = createHealthReader() } = {}) {
   const app = new Hono()
 
   // Public AWS Health events, cleaned. Needs a signed-in guest so strangers cannot use us as a proxy.
@@ -77,6 +93,24 @@ export function createApp({ verifyUser, generate = callBedrock, readHealth = cre
     } catch (e) {
       console.error('health failed', e?.message)
       return c.json({ error: 'AWS Health unavailable.' }, 502)
+    }
+  })
+
+  // The ad agency's agent asks for a script. Only ids from our curated list are accepted.
+  app.post('/api/cm', async (c) => {
+    const jwt = c.req.header('authorization')?.replace(/^Bearer\s+/i, '')
+    if (!jwt) return c.json({ error: 'Sign in first.' }, 401)
+    if (!(await (verifyUser ?? defaultVerify)(jwt))) return c.json({ error: 'Invalid session.' }, 401)
+    const body = await c.req.json().catch(() => null)
+    const list = findUpdates(body?.updateIds)
+    if (!list) return c.json({ error: 'Unknown updates.' }, 400)
+    try {
+      const items = parseCopy(list, await generateCm(list))
+      if (!items) throw new Error('Unusable script')
+      return c.json({ items, source: 'bedrock' })
+    } catch (e) {
+      console.error('cm script failed', e?.name, e?.$metadata?.httpStatusCode, e?.message)
+      return c.json({ error: 'AI unavailable.' }, 502)
     }
   })
 

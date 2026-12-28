@@ -10,6 +10,8 @@ export interface LibCm {
   /** How many times it has aired. */
   plays: number
   deliveredAt: number
+  /** Who wrote the script: Amazon Bedrock, or the prepared (fixed) copy. */
+  copy?: 'bedrock' | 'fixed'
 }
 
 export const isActive = (c: LibCm) => c.plays < MAX_PLAYS

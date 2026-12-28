@@ -1,6 +1,6 @@
 # Kiro Broadcast Studio
 
-Cute Kiros run a small TV world: an ad agency makes commercials about the latest AWS and Kiro updates, a production company makes programs from official AWS and Kiro content, and a broadcast station only decides which program and which commercial airs, and when. Viewers watch at home. Each station floor stands for an IT layer (Business, Integration, Infrastructure & Ops). Click a Kiro to learn its role, or trigger an incident and watch the team react.
+Cute Kiros run a small TV world: an ad agency's agent makes commercials about the latest AWS and Kiro updates on a timer (a 15 second and a 30 second version each time, scripts written by Amazon Bedrock and checked for invented facts), a production company makes programs from official AWS and Kiro content, and a broadcast station only decides which program and which commercial airs, and when. Viewers watch at home. Each station floor stands for an IT layer (Business, Integration, Infrastructure & Ops). Click a Kiro to learn its role, or trigger an incident and watch the team react.
 Built for AWS "Amplify Your Ideas" (Personal Expression) on Amplify Gen 3.
 
 ## Try it

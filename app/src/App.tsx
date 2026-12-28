@@ -15,8 +15,9 @@ import { useStation } from './useStation'
 
 export default function App() {
   const { station, status, error, retry, setKiro, setKiroIf } = useStation()
-  const { bubbles, log, busy, run, lastSource } = useEvents(setKiro, setKiroIf)
-  const cm = useCmPipeline(setKiro, setKiroIf, run)
+  const [lastSource, setLastSource] = useState<'bedrock' | 'fallback' | null>(null)
+  const { bubbles, log, busy, run } = useEvents(setKiro, setKiroIf, setLastSource)
+  const cm = useCmPipeline(status === 'ready', setKiro, setKiroIf, run, setLastSource)
   const prod = useProduction(status === 'ready', setKiro, setKiroIf)
   // Emergency news. Order: Gateway receives the alert, Master Control orders the flash, the station cuts.
   const startNews = (_e: HealthEvent) => {
@@ -76,10 +77,12 @@ export default function App() {
       )}
 
       <div className="grid w-full gap-4 md:grid-cols-[1fr_340px]">
-        <Station station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tiles={tiles} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'creating' ? 'desk' : 'transit') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={{ ...cm.bubbles, ...prod.bubbles, ...bubbles }} onSelect={setSelected} />
+        <Station station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tiles={tiles} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'delivering' ? 'transit' : 'desk') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={{ ...cm.bubbles, ...prod.bubbles, ...bubbles }} onSelect={setSelected} />
         <div className="flex flex-col gap-4">
           <CmPanel
             job={cm.job}
+            nextRunAt={cm.nextRunAt}
+            lastRun={cm.lastRun}
             library={cm.library}
             upNext={cm.upNext}
             spot={cm.spot}
@@ -97,7 +100,7 @@ export default function App() {
           <InfoPanel slug={selected} onClose={() => setSelected(null)} />
         </div>
       </div>
-      <EventPanel busy={busy} agencyBusy={!!cm.job} newsOn={!!channel.newsEvent} health={{ ...beacon, events: health.events }} onDrill={() => channel.interrupt(DRILL_EVENT)} disabled={status !== 'ready'} log={log} onRun={(t) => void run(t)} onRequestCm={cm.requestCm} />
+      <EventPanel busy={busy} agencyBusy={!!cm.job} newsOn={!!channel.newsEvent} health={{ ...beacon, events: health.events }} onDrill={() => channel.interrupt(DRILL_EVENT)} disabled={status !== 'ready'} log={log} onRun={(t) => void run(t)} nextRunAt={cm.nextRunAt} onRunAgent={cm.runNow} />
       <footer className="pb-4 text-xs text-gray-500">
         You are playing as an automatic guest. No sign-up needed.{' '}
         <button

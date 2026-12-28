@@ -44,8 +44,8 @@ New state `happy` needed migration `allow_happy_state`.
 ## CM supply chain (R10)
 `shared/updates.json`: curated items (product, headline, blurb, source, asOf). `src/cmSpot.ts` picks items (alternating Kiro/AWS, cursor in localStorage) and builds scenes (15 s = 2+11+2, 30 s = 3+3x8+3).
 `src/useCmPipeline.ts` owns the flow. All times are compressed for the demo.
-1. Agency: CM Creator works (5 s for 15 s CM, 8 s for 30 s CM).
-2. Delivery (3.5 s): Gateway receives; a tape animates agency -> station shelf.
+1. Agency agent, started by a timer (first run 20 s after the station is ready, then every 5 minutes; a demo button runs it now). If 4 or more CMs wait in the station, the run is skipped. Steps: gather (3 s, the next 3 curated updates, cursor in localStorage), write (the script, one Bedrock call via `POST /api/cm`, 8 s limit), produce (2 s: the 15 s version uses the first update, the 30 s version uses all three), deliver (3.5 s: Gateway receives, a tape animates agency -> station shelf, both versions join the library).
+   `server/cmCopy.mjs` builds the prompt from curated updates looked up by id, and `parseCopy` accepts the answer only if ids and order match, lengths fit (headline 40, line 130), there are no links or markup, and every number in the copy exists in the source text. Otherwise the client keeps the curated text. The tile for Bedrock follows the source.
 3. Station decision (`cmScheduler.ts`, pure and unit-tested): delivered CMs join a library. At each commercial break `pickNext` chooses the least-aired CM, oldest delivery first, skipping the one that just aired. After `MAX_PLAYS` (3) a CM is retired. A delivery does not air by itself: it waits for the next break. The station reaction to a delivery runs as event `add_cm_slot` (Bedrock lines, given the first update id).
 4. Airing: `cm_aired` event (with play number), TVs show CM, viewers happy, then idle.
 5. Report (3 s): after each airing Programming Kiro sends a report to the agency (envelope animation, label "Airing report"). CM Creator acknowledges and the agency panel lists it. Reports are kept in memory (last 5); the airing itself is already saved as `cm_aired`.

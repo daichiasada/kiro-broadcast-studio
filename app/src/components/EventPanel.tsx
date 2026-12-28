@@ -1,7 +1,7 @@
-import type { SpotSeconds } from '../cmSpot'
 import { EVENTS, EVENT_TYPES, type EventType } from '../events'
 import type { LogEntry } from '../useEvents'
 import { kiroBySlug } from '../catalog'
+import { Countdown } from './Countdown'
 import type { BeaconState, HealthEvent } from '../health'
 
 interface Props {
@@ -13,26 +13,24 @@ interface Props {
   health: { state: BeaconState; text: string; events: HealthEvent[] }
   onDrill: () => void
   onRun: (type: EventType) => void
-  onRequestCm: (seconds: SpotSeconds) => void
+  nextRunAt: number | null
+  onRunAgent: () => void
 }
 
-export function EventPanel({ busy, disabled, agencyBusy, newsOn, health, onDrill, log, onRun, onRequestCm }: Props) {
+export function EventPanel({ busy, disabled, agencyBusy, newsOn, health, onDrill, log, onRun, nextRunAt, onRunAgent }: Props) {
   return (
     <section className="w-full rounded-xl border border-violet-200 bg-white p-4 shadow-sm">
-      <h2 className="mb-2 text-sm font-bold text-violet-900">Ask the ad agency</h2>
-      <div className="flex flex-wrap gap-2">
-        {([15, 30] as const).map((sec) => (
-          <button
-            key={sec}
-            disabled={agencyBusy || disabled}
-            onClick={() => onRequestCm(sec)}
-            className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50"
-          >
-            Create a {sec}s CM
-          </button>
-        ))}
-      </div>
-      <p className="mt-1 text-xs text-gray-500">The agency makes the CM and delivers it. The station decides when to air it.</p>
+      <h2 className="mb-2 text-sm font-bold text-violet-900">Ad agency agent</h2>
+      <p className="text-sm text-gray-700">
+        Makes a 15s and a 30s CM on its own, started by a timer. Next run in <b><Countdown at={nextRunAt} /></b>.
+      </p>
+      <button
+        disabled={agencyBusy || disabled}
+        onClick={onRunAgent}
+        className="mt-2 rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50"
+      >
+        Run the trigger now (demo)
+      </button>
 
       <h2 className="mb-2 mt-4 text-sm font-bold text-violet-900">Trigger an incident</h2>
       <div className="flex flex-wrap gap-2">

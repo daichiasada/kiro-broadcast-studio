@@ -37,11 +37,11 @@ async function fetchLines(type: EventType, updateId?: string): Promise<{ lines: 
 export function useEvents(
   setKiro: (slug: string, patch: Partial<KiroRuntime>) => void,
   setKiroIf: (slug: string, from: KiroState, patch: Partial<KiroRuntime>) => void,
+  onSource: (s: 'bedrock' | 'fallback') => void,
 ) {
   const [bubbles, setBubbles] = useState<Record<string, string>>({})
   const [log, setLog] = useState<LogEntry[]>([])
   const [busy, setBusy] = useState(false)
-  const [lastSource, setLastSource] = useState<'bedrock' | 'fallback' | null>(null)
   const busyRef = useRef(false)
   const timers = useRef<number[]>([])
 
@@ -71,7 +71,7 @@ export function useEvents(
       const eventId = (ins.data as { id: number } | null)?.id
 
       const { lines, source } = await fetchLines(type, opts?.updateId)
-      setLastSource(source)
+      onSource(source)
       setBubbles({
         ...Object.fromEntries(ev.extras.map((p) => [p.slug, p.message])),
         ...Object.fromEntries(lines.map((l) => [l.kiro_slug, l.message])),
@@ -100,8 +100,8 @@ export function useEvents(
       )
       return true
     },
-    [setKiro, setKiroIf],
+    [setKiro, setKiroIf, onSource],
   )
 
-  return { bubbles, log, busy, run, lastSource }
+  return { bubbles, log, busy, run }
 }

@@ -2,12 +2,15 @@ import { MAX_PLAYS, isActive, type LibCm } from '../cmScheduler'
 import { PROGRAMS, formatTime, type Program } from '../programs'
 import type { LibProgram } from '../programScheduler'
 import type { Block } from '../useChannel'
-import { CREATE_MS, DELIVER_MS, cmTitle, type Job, type Report, type Spot } from '../useCmPipeline'
+import { DELIVER_MS, GATHER_MS, INTERVAL_MS, PRODUCE_MS, cmTitle, type Job, type LastRun, type Report, type Spot } from '../useCmPipeline'
 import { formatAiring, type ProductionJob, type ProgramReport } from '../useProduction'
+import { Countdown } from './Countdown'
 import { OnAir } from './OnAir'
 
 interface Props {
   job: Job | null
+  nextRunAt: number | null
+  lastRun: LastRun | null
   library: LibCm[]
   upNext: LibCm | null
   spot: Spot | null
@@ -36,18 +39,28 @@ const prodText = (j: ProductionJob | null, deliveredAll: boolean) => {
   }
 }
 
+const agentText = (j: Job | null) => {
+  if (!j) return 'Waiting for the next trigger.'
+  const sec = (ms: number) => `${Math.round(ms / 1000)}s`
+  switch (j.phase) {
+    case 'gathering': return `Gathering the latest AWS and Kiro news (${sec(GATHER_MS)})...`
+    case 'writing': return 'Writing the script with Amazon Bedrock for the 15s and 30s versions...'
+    case 'producing': return `Making the 15s and 30s versions (${sec(PRODUCE_MS)}). Script: ${j.copy === 'bedrock' ? 'written by Bedrock' : 'prepared copy (Bedrock not available)'}.`
+    case 'delivering': return `Delivering both versions to the station (${sec(DELIVER_MS)})...`
+  }
+}
+
 /** The supply chains and the channel: agency, production company, the station's schedule, and what is on air. */
 export function CmPanel(p: Props) {
   const nowProgram = p.block?.type === 'program' ? p.block.program : null
   return (
     <div className="flex w-full flex-col gap-3">
       <section className="rounded-xl border border-orange-200 bg-white p-3 shadow-sm">
-        <h2 className="text-xs font-bold uppercase text-orange-700">1. Ad Agency (makes CMs)</h2>
-        <p className="mt-1 text-sm text-gray-700" role="status">
-          {!p.job && 'Waiting for a request.'}
-          {p.job?.phase === 'creating' &&
-            `Gathering the latest news and making a ${p.job.seconds}s CM (${Math.round(CREATE_MS[p.job.seconds] / 1000)}s)...`}
-          {p.job?.phase === 'delivering' && `Delivering the CM to the station (${Math.round(DELIVER_MS / 1000)}s)...`}
+        <h2 className="text-xs font-bold uppercase text-orange-700">1. Ad Agency (agent makes CMs)</h2>
+        <p className="mt-1 text-sm text-gray-700" role="status">{agentText(p.job)}</p>
+        <p className="text-xs text-gray-500">
+          Trigger every {Math.round(INTERVAL_MS / 60000)} min. Next run in <Countdown at={p.nextRunAt} />.
+          {p.lastRun?.result === 'skipped' && ' Last run skipped: the station had enough CMs.'}
         </p>
         <h3 className="mt-2 text-xs font-bold text-gray-500">Reports from the station</h3>
         {p.reports.length === 0 ? (
@@ -132,6 +145,7 @@ export function CmPanel(p: Props) {
               {p.library.slice(-6).map((c) => (
                 <li key={c.id} className={isActive(c) ? '' : 'text-gray-400'}>
                   {c.seconds}s CM: {cmTitle(c.items)} · aired {c.plays}/{MAX_PLAYS}
+                  {c.copy && <span className="text-gray-400"> · script: {c.copy === 'bedrock' ? 'Bedrock' : 'prepared'}</span>}
                   {!isActive(c) && ' (retired)'}
                 </li>
               ))}

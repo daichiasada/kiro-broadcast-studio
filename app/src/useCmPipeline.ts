@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { backend, fire } from './backend'
+import { applyCopy, fetchCopy } from './agencyCopy'
 import { buildScenes, pickUpdates, type Scene, type SpotSeconds, type Update } from './cmSpot'
 import { MAX_PLAYS, isActive, pickNext, type LibCm } from './cmScheduler'
 import type { RunOptions } from './useEvents'
@@ -7,12 +8,25 @@ import type { EventType } from './events'
 import type { KiroState } from './catalog'
 import type { KiroRuntime } from './state/kiroMachine'
 
-export const CREATE_MS: Record<SpotSeconds, number> = { 15: 5000, 30: 8000 }
+/** Demo-time steps of the agency agent. */
+export const GATHER_MS = 3000
+export const PRODUCE_MS = 2000
 export const DELIVER_MS = 3500
+/** The periodic trigger: first run shortly after the station is ready, then every 5 minutes. */
+export const FIRST_RUN_MS = 20_000
+export const INTERVAL_MS = 300_000
+/** The agency skips a run when this many CMs are still waiting in the station. */
+export const STOCK_LIMIT = 4
 export const REPORT_MS = 3000
 const CURSOR_KEY = 'kbs.cmCursor'
 
-export interface Job { phase: 'creating' | 'delivering'; seconds: SpotSeconds; items: Update[] }
+export interface Job {
+  phase: 'gathering' | 'writing' | 'producing' | 'delivering'
+  items: Update[]
+  /** Who wrote the script, known after the writing step. */
+  copy?: 'bedrock' | 'fixed'
+}
+export interface LastRun { at: number; result: 'delivered' | 'skipped'; copy?: 'bedrock' | 'fixed' }
 export interface Report {
   id: number
   seconds: SpotSeconds
@@ -50,8 +64,16 @@ export const cmTitle = (items: { headline: string }[]) =>
  *  4. The CM airs on every home's TV, then the station reports back to the agency.
  * The channel (useChannel) decides when a break happens and calls playBreak.
  */
-export function useCmPipeline(setKiro: SetKiro, setKiroIf: SetKiroIf, runEvent: RunEvent) {
+export function useCmPipeline(
+  enabled: boolean,
+  setKiro: SetKiro,
+  setKiroIf: SetKiroIf,
+  runEvent: RunEvent,
+  onSource: (s: 'bedrock' | 'fallback') => void,
+) {
   const [job, setJob] = useState<Job | null>(null)
+  const [nextRunAt, setNextRunAt] = useState<number | null>(null)
+  const [lastRun, setLastRun] = useState<LastRun | null>(null)
   const [library, setLibrary] = useState<LibCm[]>([])
   const [spot, setSpot] = useState<Spot | null>(null)
   const [reports, setReports] = useState<Report[]>([])
@@ -182,39 +204,88 @@ export function useCmPipeline(setKiro: SetKiro, setKiroIf: SetKiroIf, runEvent: 
     return true
   }, [setKiroIf])
 
-  const requestCm = useCallback(
-    (seconds: SpotSeconds) => {
-      if (jobRef.current) return
-      jobRef.current = true
-      const cursor = Number(localStorage.getItem(CURSOR_KEY) ?? 0) || 0
-      const items = pickUpdates(seconds === 30 ? 3 : 1, cursor)
-      localStorage.setItem(CURSOR_KEY, String(cursor + items.length))
+  /**
+   * One run of the agency's agent: gather the news, write the script (Amazon Bedrock), make the 15 s and
+   * the 30 s version, deliver both. It is started by the timer below, or by the demo button.
+   * It skips the run when the station still has plenty of CMs waiting.
+   */
+  const runAgent = useCallback(async (): Promise<'busy' | 'stocked' | 'started'> => {
+    if (jobRef.current) return 'busy'
+    const waiting = libRef.current.filter(isActive).length
+    if (waiting >= STOCK_LIMIT) {
+      say('cm_creator', `The station still has ${waiting} CMs waiting. Skipping this round.`)
+      later(5000, () => say('cm_creator', null))
+      setLastRun({ at: Date.now(), result: 'skipped' })
+      return 'stocked'
+    }
+    jobRef.current = true
+    const cursor = Number(localStorage.getItem(CURSOR_KEY) ?? 0) || 0
+    const picked = pickUpdates(3, cursor)
+    localStorage.setItem(CURSOR_KEY, String(cursor + 3))
 
-      setJob({ phase: 'creating', seconds, items })
-      setKiro('cm_creator', { state: 'work' })
-      say('cm_creator', 'Checking the latest AWS and Kiro news...')
+    setJob({ phase: 'gathering', items: picked })
+    setKiro('cm_creator', { state: 'work' })
+    say('cm_creator', 'Checking the latest AWS and Kiro news...')
 
-      later(CREATE_MS[seconds], () => {
-        setJob({ phase: 'delivering', seconds, items })
-        setKiro('cm_creator', { state: 'idle' })
-        say('cm_creator', 'The CM is ready. Sending it to the station!')
-        setKiro('gateway', { state: 'work' })
-        say('gateway', 'Receiving a CM file from the ad agency.')
+    later(GATHER_MS, () => {
+      setJob({ phase: 'writing', items: picked })
+      say('cm_creator', 'Writing the script for the 15s and 30s versions...')
+      void fetchCopy(picked.map((u) => u.id)).then((copy) => {
+        const { items, used } = applyCopy(picked, copy)
+        const source = used ? ('bedrock' as const) : ('fixed' as const)
+        onSource(used ? 'bedrock' : 'fallback')
+        setJob({ phase: 'producing', items, copy: source })
+        say('cm_creator', used ? 'Script written. Cutting the 15s and 30s versions...' : 'Using the prepared copy. Cutting the 15s and 30s versions...')
 
-        later(DELIVER_MS, () => {
-          setJob(null)
-          jobRef.current = false
-          say('cm_creator', null)
-          say('gateway', null)
-          setKiro('gateway', { state: 'idle' })
-          setLib([...libRef.current, { id: Date.now(), seconds, items, plays: 0, deliveredAt: Date.now() }])
-          // The station reacts. Skipped quietly if another event is playing.
-          void runEvent('add_cm_slot', { updateId: items[0].id, payload: { seconds, update_ids: items.map((u) => u.id) } })
+        later(PRODUCE_MS, () => {
+          setJob({ phase: 'delivering', items, copy: source })
+          setKiro('cm_creator', { state: 'idle' })
+          say('cm_creator', 'Both versions are ready. Sending them to the station!')
+          setKiro('gateway', { state: 'work' })
+          say('gateway', 'Receiving two CM files from the ad agency.')
+
+          later(DELIVER_MS, () => {
+            setJob(null)
+            jobRef.current = false
+            say('cm_creator', null)
+            say('gateway', null)
+            setKiro('gateway', { state: 'idle' })
+            const at = Date.now()
+            setLib([
+              ...libRef.current,
+              { id: at, seconds: 15, items: items.slice(0, 1), plays: 0, deliveredAt: at, copy: source },
+              { id: at + 1, seconds: 30, items, plays: 0, deliveredAt: at + 1, copy: source },
+            ])
+            setLastRun({ at, result: 'delivered', copy: source })
+            // The station reacts. Skipped quietly if another event is playing.
+            void runEvent('add_cm_slot', { updateId: items[0].id, payload: { versions: [15, 30], update_ids: items.map((u) => u.id) } })
+          })
         })
       })
-    },
-    [later, runEvent, say, setKiro],
-  )
+    })
+    return 'started'
+  }, [later, onSource, runEvent, say, setKiro])
 
-  return { reports, reportFlying, job, library, upNext, spot, bubbles, requestCm, playBreak, cancelBreak, shelf: library.filter(isActive).length }
+  // The periodic trigger. The latest runAgent is read through a ref so the timer never goes stale.
+  const runRef = useRef(runAgent)
+  runRef.current = runAgent
+  const scheduledRef = useRef(false)
+  useEffect(() => {
+    if (!enabled || scheduledRef.current) return
+    scheduledRef.current = true
+    const arm = (ms: number) => {
+      setNextRunAt(Date.now() + ms)
+      timers.current.push(
+        window.setTimeout(() => {
+          void runRef.current()
+          arm(INTERVAL_MS)
+        }, ms),
+      )
+    }
+    arm(FIRST_RUN_MS)
+  }, [enabled])
+
+  const runNow = useCallback(() => void runRef.current(), [])
+
+  return { reports, reportFlying, job, library, upNext, spot, bubbles, runNow, nextRunAt, lastRun, playBreak, cancelBreak, shelf: library.filter(isActive).length }
 }
