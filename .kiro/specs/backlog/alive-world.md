@@ -2,6 +2,7 @@
 
 Status: ideas for later. Each one becomes a requirement (R16 and up) only when the owner picks it.
 To start one: `./factory.sh "Plan backlog idea A<n> from .kiro/specs/backlog/alive-world.md"`. The planner turns it into EARS criteria and tasks.
+Factory loop (issue #6): the workflow `factory-loop` picks the first unused row below (no issue or PR mentions `backlog A<n>`, and its `Needs` ideas are merged), then opens a bilingual issue from that idea's section with `Spec reference: backlog A<n>`; Kiro writes the EARS spec from "Rough criteria". Spec change: needs owner approval. See `.kiro/steering/factory-loop.md`.
 Builds on R15 (personas, props, blinking, habits, small talk). All ideas follow `brand.md` (characters), `edu-accessibility.md` (motion, flashes, reduced motion) and `edu-writing-style.md` (lines).
 
 | Id | Idea | Effort | Needs |
