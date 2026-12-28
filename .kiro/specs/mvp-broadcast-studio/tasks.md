@@ -21,10 +21,10 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [x] 4.2 Node API `/api/react` with JWT forwarding.
   - [ ] 4.3 Connect Bedrock integration (Nova), schema-validated output, fallback table. (code written and unit-tested; live Bedrock call untested, needs AWS credentials and deploy)
   - [x] 4.4 Speech bubbles, persist logs and state.
-- [ ] 5. Resilience and polish (R7)
-  - [ ] 5.1 Wake-up/loading state and error handling.
-  - [ ] 5.2 Accessibility: keyboard focus on Kiros, reduced motion.
-  - [ ] 5.3 English copy review.
+- [x] 5. Resilience and polish (R7)
+  - [x] 5.1 Wake-up/loading state and error handling.
+  - [x] 5.2 Accessibility: keyboard focus on Kiros, reduced motion.
+  - [x] 5.3 English copy review.
 - [ ] 6. Deploy
   - [ ] 6.1 `aws amplifygen3 create` and `deploy` to preview, verify Bedrock path (a green deploy does not prove the AI call works; check logs).
   - [ ] 6.2 Promote to production in ap-northeast-1. Test as a fresh guest in a private window.
@@ -35,3 +35,15 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [ ] 7.3 Article 500+ words with all required sections.
   - [ ] 7.4 Final check of Rules page, then submit before the deadline.
   - [ ] 7.5 Day before judging: open app, `aws amplifygen3 backend resume` if needed.
+
+## Deploy runbook (task 6)
+```bash
+aws login                                   # human step
+cd app
+aws amplifygen3 create --name kiro-broadcast-studio --region ap-northeast-1
+aws amplifygen3 integration connect bedrock --name ai --arn <Nova model or inference profile ARN> --env preview --env production
+# Before deploying: call that model once in the Bedrock console playground (see CLI help for model access rules).
+aws amplifygen3 deploy                      # preview
+aws amplifygen3 logs get --env preview ...  # check /api/react really reached Bedrock (source "bedrock", not "offline reply")
+```
+Open question: which Nova model/inference profile is offered in ap-northeast-1. Check in the Bedrock console first.
