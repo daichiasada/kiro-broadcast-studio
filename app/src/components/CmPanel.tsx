@@ -1,5 +1,5 @@
 import { MAX_PLAYS, isActive, type LibCm } from '../cmScheduler'
-import { CREATE_MS, DELIVER_MS, type Job, type NextBreak, type Spot } from '../useCmPipeline'
+import { CREATE_MS, DELIVER_MS, type Job, type NextBreak, type Report, type Spot } from '../useCmPipeline'
 import { CmPlayer } from './CmPlayer'
 
 interface Props {
@@ -8,13 +8,14 @@ interface Props {
   nextBreak: NextBreak | null
   spot: Spot | null
   now: number
+  reports: Report[]
 }
 
 const names = (items: { headline: string }[]) =>
   items.length > 1 ? `${items[0].headline} + ${items.length - 1} more` : items[0].headline
 
 /** Shows the CM supply chain: agency, the station's library and next break, and what is on air. */
-export function CmPanel({ job, library, nextBreak, spot, now }: Props) {
+export function CmPanel({ job, library, nextBreak, spot, now, reports }: Props) {
   const secs = (t: number) => Math.max(0, Math.ceil((t - now) / 1000))
   const next = nextBreak ? library.find((c) => c.id === nextBreak.cmId) : undefined
   return (
@@ -27,6 +28,19 @@ export function CmPanel({ job, library, nextBreak, spot, now }: Props) {
             `Gathering the latest news and making a ${job.seconds}s CM (${Math.round(CREATE_MS[job.seconds] / 1000)}s)...`}
           {job?.phase === 'delivering' && `Delivering the CM to the station (${Math.round(DELIVER_MS / 1000)}s)...`}
         </p>
+        <h3 className="mt-2 text-xs font-bold text-gray-500">Reports from the station</h3>
+        {reports.length === 0 ? (
+          <p className="text-xs text-gray-500">None yet. The station reports after each airing.</p>
+        ) : (
+          <ul className="mt-0.5 space-y-0.5 text-xs text-gray-700">
+            {[...reports].reverse().map((r) => (
+              <li key={r.id}>
+                {r.final ? '🏁' : '✓'} {r.title} aired ({r.playNo}/{MAX_PLAYS}){r.final && ' · campaign complete'}
+                <span className="ml-1 text-gray-400">{new Date(r.at).toLocaleTimeString('en-GB')}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="rounded-xl border border-pink-200 bg-white p-3 shadow-sm">

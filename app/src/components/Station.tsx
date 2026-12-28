@@ -1,6 +1,6 @@
 import { BUILDINGS, KIROS, ROOMS, roomById, type BuildingId, type RoomId } from '../catalog'
 import type { StationState } from '../state/kiroMachine'
-import { DELIVER_MS } from '../useCmPipeline'
+import { DELIVER_MS, REPORT_MS } from '../useCmPipeline'
 import { KiroCharacter } from './KiroCharacter'
 
 const W = 900
@@ -39,11 +39,12 @@ interface Props {
   cmOn: boolean
   tape: 'hidden' | 'desk' | 'transit'
   shelf: number
+  report: boolean
   bubbles: Record<string, string>
   onSelect: (slug: string) => void
 }
 
-export function Station({ station, selected, cmOn, tape, shelf, bubbles, onSelect }: Props) {
+export function Station({ station, selected, cmOn, tape, shelf, report, bubbles, onSelect }: Props) {
   // Kiros visiting another room are spread out so they do not overlap.
   const offsetIn = (slug: string) => {
     const room = station[slug].room
@@ -72,7 +73,8 @@ export function Station({ station, selected, cmOn, tape, shelf, bubbles, onSelec
 
       {/* Flow between the buildings */}
       <g fontSize="12" fill="#6d28d9" fontWeight="600" textAnchor="middle">
-        <text x="155" y="248">CM material ↓</text>
+        <text x="95" y="248">CM material ↓</text>
+        <text x="215" y="248">↑ Airing report</text>
         <text x="600" y="248">↑ Broadcast signal</text>
       </g>
 
@@ -124,6 +126,19 @@ export function Station({ station, selected, cmOn, tape, shelf, bubbles, onSelec
         }}
       >
         <Tape x={0} y={0} />
+      </g>
+
+      {/* The airing report travelling from the station back to the agency */}
+      <g
+        aria-hidden="true"
+        style={{
+          transform: report ? 'translate(250px, 150px)' : 'translate(120px, 340px)',
+          transition: report ? `transform ${REPORT_MS}ms ease-in-out` : 'none',
+          opacity: report ? 1 : 0,
+        }}
+      >
+        <rect width="26" height="18" rx="2" fill="#fff" stroke="#6d28d9" strokeWidth="2" />
+        <path d="M0 0 L13 10 L26 0" fill="none" stroke="#6d28d9" strokeWidth="2" />
       </g>
 
       {KIROS.map((k) => {

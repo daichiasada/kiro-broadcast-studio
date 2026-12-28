@@ -8,9 +8,18 @@ import type { KiroRuntime } from './state/kiroMachine'
 
 export const CREATE_MS: Record<SpotSeconds, number> = { 15: 5000, 30: 8000 }
 export const DELIVER_MS = 3500
+export const REPORT_MS = 3000
 const CURSOR_KEY = 'kbs.cmCursor'
 
 export interface Job { phase: 'creating' | 'delivering'; seconds: SpotSeconds; items: Update[] }
+export interface Report {
+  id: number
+  seconds: SpotSeconds
+  title: string
+  playNo: number
+  final: boolean
+  at: number
+}
 export interface NextBreak { cmId: number; airAt: number }
 export interface Spot {
   id: number
@@ -40,6 +49,8 @@ export function useCmPipeline(setKiro: SetKiro, runEvent: RunEvent) {
   const [library, setLibrary] = useState<LibCm[]>([])
   const [nextBreak, setNextBreak] = useState<NextBreak | null>(null)
   const [spot, setSpot] = useState<Spot | null>(null)
+  const [reports, setReports] = useState<Report[]>([])
+  const [reportFlying, setReportFlying] = useState(false)
   const [bubbles, setBubbles] = useState<Record<string, string>>({})
   const [now, setNow] = useState(() => Date.now())
   const timers = useRef<number[]>([])
@@ -78,6 +89,28 @@ export function useCmPipeline(setKiro: SetKiro, runEvent: RunEvent) {
 
   // The two functions call each other, so they live in a ref.
   const api = useRef<{ air: (cmId: number) => void; scheduleNext: () => void }>({ air: () => {}, scheduleNext: () => {} })
+
+  /** After airing, the station reports back to the ad agency. */
+  const sendReport = (cm: LibCm, playNo: number) => {
+    const title = cm.items.length > 1 ? `${cm.items[0].headline} + ${cm.items.length - 1} more` : cm.items[0].headline
+    const final = playNo >= MAX_PLAYS
+    say('producer', 'Reporting the broadcast to the ad agency.')
+    setReportFlying(true)
+    later(REPORT_MS, () => {
+      setReportFlying(false)
+      say('producer', null)
+      setReports((r) => [...r, { id: Date.now(), seconds: cm.seconds, title, playNo, final, at: Date.now() }].slice(-5))
+      // Do not interrupt the agency if it is busy making another CM.
+      if (jobRef.current) return
+      setKiro('cm_creator', { state: 'happy' })
+      say('cm_creator', final ? `Campaign complete! "${title}" aired ${MAX_PLAYS} times.` : `Report received: "${title}" aired (${playNo} of ${MAX_PLAYS}).`)
+      later(4500, () => {
+        if (jobRef.current) return
+        say('cm_creator', null)
+        setKiro('cm_creator', { state: 'idle' })
+      })
+    })
+  }
 
   api.current.scheduleNext = () => {
     if (nextRef.current || airingRef.current) return
@@ -127,6 +160,7 @@ export function useCmPipeline(setKiro: SetKiro, runEvent: RunEvent) {
       setSpot((p) => (p ? { ...p, playing: false } : p))
       for (const s of ['producer', 'cm_creator', ...VIEWERS]) setKiro(s, { state: 'idle' })
       api.current.scheduleNext() // the station plans the next break
+      sendReport(cm, playNo)
     })
   }
 
@@ -165,5 +199,5 @@ export function useCmPipeline(setKiro: SetKiro, runEvent: RunEvent) {
     [later, runEvent, say, setKiro],
   )
 
-  return { job, library, nextBreak, spot, now, bubbles, requestCm, shelf: library.filter(isActive).length, maxPlays: MAX_PLAYS }
+  return { reports, reportFlying, job, library, nextBreak, spot, now, bubbles, requestCm, shelf: library.filter(isActive).length, maxPlays: MAX_PLAYS }
 }

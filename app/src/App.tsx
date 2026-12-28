@@ -30,9 +30,9 @@ export default function App() {
       )}
 
       <div className="grid w-full gap-4 md:grid-cols-[1fr_300px]">
-        <Station station={station} selected={selected} cmOn={!!cm.spot?.playing} tape={cm.job ? (cm.job.phase === 'creating' ? 'desk' : 'transit') : 'hidden'} shelf={cm.shelf} bubbles={{ ...cm.bubbles, ...bubbles }} onSelect={setSelected} />
+        <Station station={station} selected={selected} cmOn={!!cm.spot?.playing} tape={cm.job ? (cm.job.phase === 'creating' ? 'desk' : 'transit') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} bubbles={{ ...cm.bubbles, ...bubbles }} onSelect={setSelected} />
         <div className="flex flex-col gap-4">
-          <CmPanel job={cm.job} library={cm.library} nextBreak={cm.nextBreak} spot={cm.spot} now={cm.now} />
+          <CmPanel job={cm.job} library={cm.library} nextBreak={cm.nextBreak} spot={cm.spot} now={cm.now} reports={cm.reports} />
           <InfoPanel slug={selected} onClose={() => setSelected(null)} />
         </div>
       </div>
