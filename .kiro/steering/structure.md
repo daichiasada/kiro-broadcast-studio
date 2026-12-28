@@ -16,7 +16,7 @@ Repository root: `.kiro/` (steering, specs, agents, hooks, skills), `app/` (the 
 - `src/components/` presentational components. `Station.tsx` is the SVG world, `KiroCharacter.tsx` is the only place with character art (swap art there).
 - `shared/*.json` curated content (updates, programs, events). Official sources only.
 - `server/` Hono API under `/api`: `app.mjs` (routes), `cmCopy.mjs` (CM script prompt and validation), `health.mjs` (AWS Health feed). Unit tests `*.test.mjs` next to them.
-- `migrations/` SQL with RLS. Forward only, each must be safe for the previous app version.
+- `migrations/` SQL with RLS. Forward only, each must be safe for the previous app version. Source of truth is `app/migrations/`; the repo-root `migrations/` is a mirror for Amplify's Git deployments (`npm run migrations:sync`).
 - `e2e/` Playwright end-to-end checks. `scripts/` helper scripts (`aws.sh` loads `.env`, `rls-check.mjs`).
 
 ## Commands (run from app/)
