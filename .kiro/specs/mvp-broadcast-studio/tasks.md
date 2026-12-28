@@ -7,10 +7,10 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [x] 1.2 Run `aws agent-toolkit add-skill --skill-name aws-amplify`. Save proof for submission.
   - [x] 1.3 `npm create vite@latest app -- --template react-ts`, add Tailwind, Vitest.
   - [x] 1.4 `aws amplifygen3 local init --type fullstack`. Set region ap-northeast-1. Commit.
-- [ ] 2. Database and auth (R5, R6)
-  - [ ] 2.1 Migration: `kiros`, `events`, `kiro_logs` with RLS and grants.
-  - [ ] 2.2 Guest bootstrap module (`src/guest.ts`) per design.md.
-  - [ ] 2.3 RLS test script: own=1, other=0, anon=0.
+- [x] 2. Database and auth (R5, R6)
+  - [x] 2.1 Migration: `kiros`, `events`, `kiro_logs` with RLS and grants.
+  - [x] 2.2 Guest bootstrap module (`src/guest.ts`) per design.md.
+  - [x] 2.3 RLS test script: own=1, other=0, anon=0.
 - [ ] 3. Station UI (R1, R2, R3)
   - [ ] 3.1 SVG cross-section with 3 rooms and layer labels.
   - [ ] 3.2 KiroCharacter component and state machine (idle/move/work/alert).

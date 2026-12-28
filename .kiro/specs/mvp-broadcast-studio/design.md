@@ -6,11 +6,11 @@ The Node API forwards the user's JWT to the Data API, so RLS applies. No admin k
 
 ## Guest mode (R6)
 Gen 3 auth has no documented anonymous sign-in. Approach:
-1. On first visit, generate `guest-<uuid>@guest.invalid` and a random password. Store both in `localStorage`.
+1. On first visit, generate `guest-<uuid>@guest.example.com` and a random password. Store both in `localStorage`.
 2. Call `auth.signUp.email` (email verification stays off, `autoSignIn` on). Visitor never sees a form.
 3. Return visit: `signIn.email` with stored credentials.
 4. Optional "Reset my station" button creates a fresh guest.
-Config: `backend.auth.emailAndPassword.enabled = true`. Note the `.invalid` TLD cannot receive mail; confirm Better Auth accepts it, else use `example.com`-style address.
+Config: `backend.auth.emailAndPassword.enabled = true`. Verified locally: Better Auth accepts these addresses, no verification needed.
 Risk: sign-up rate limits and abuse. Mitigate with WAF defaults and a cleanup policy for old guests.
 
 ## Data model (migrations/)
