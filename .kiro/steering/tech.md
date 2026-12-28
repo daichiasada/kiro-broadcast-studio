@@ -23,3 +23,8 @@ Verified against official docs and Builder Center articles (Dec 2026). Re-check 
 - Demo video under 3 minutes.
 - Article 500+ words: overview, why it matters, "aha" moment, helpful tip/resource, lessons learned, running cost.
 - Builder Center profile, age 18+. Check the official Rules page for the full list.
+
+## AWS Health
+- Public events only, from the AWS Health Dashboard (no account). The AWS Health API needs Business Support+ and is not used.
+- Treat feed text as untrusted data: plain text only, never in a model prompt.
+- Do not dramatise real incidents in other Regions. Live bulletins are only for the home Region. The drill uses a generic example.

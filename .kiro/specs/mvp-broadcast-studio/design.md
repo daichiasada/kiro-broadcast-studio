@@ -62,6 +62,13 @@ Layout (top to bottom): sky with the Engineer; row of Ad Agency and Production C
 Kiro roles on air: Programming Kiro announces its pick; Master Control announces the program on air; Program Creator is happy when the show airs and receives the report.
 Each delivery is saved as `program_delivered` and each airing as `program_aired` (migrations `allow_program_aired_event`, `allow_program_delivered_event`). Embeds use `youtube-nocookie.com` with `rel=0`. If a video fails to load, the channel moves on.
 
+## Breaking news (R13)
+`server/health.mjs` fetches `https://health.aws.amazon.com/public/currentevents` (public JSON, UTF-16 with a BOM; the same data the AWS Health Dashboard shows without sign-in). It decodes, limits size (2 MB) and time (5 s), keeps at most 50 events, and maps each to `{id, regionCode, regionName, service, serviceName, summary, headline, message, level, startedAt}` with control characters stripped and lengths capped. `GET /api/health` needs a signed-in guest, caches 60 s and returns that list. Risk: the endpoint is the dashboard's own, not a documented API. On failure the beacon shows offline and the drill still works.
+`src/useHealth.ts` polls every 60 s. A new open event whose Region is `ap-northeast-1` calls the channel's `interrupt`. `HOME_REGION` is the Region the app runs in.
+`useChannel.interrupt` stops the current block (program: `cancelAired` undoes the play count; break: `cancelBreak` stops the spot), shows block `news` (3 scenes of 10 s), calls the Kiro reactions, then `next()` picks the next program as usual. Events from other Regions only feed the beacon and a short list.
+Why not Bedrock: the news text comes from outside, so it never goes into a prompt. Kiro lines are fixed.
+Alert look: red frame pulsing at 1 Hz at most, static under `prefers-reduced-motion`. Saved as `news_flash` (migration `allow_news_flash_event`).
+
 ## Events
 - `Add CM Slot`: Programming works, Gateway works, Ops idles. 
 - `Gateway Spike`: Gateway alert, Ops moves to Gateway room and works, Programming watches. Master Control stands by on the backup feed.

@@ -125,6 +125,17 @@ export function useProduction(enabled: boolean, setKiro: SetKiro, setKiroIf: Set
     return playNo
   }, [later, say, setKiro, setKiroIf])
 
+  /** An emergency cut the program off. It does not count as aired. */
+  const cancelAired = useCallback((program: Program) => {
+    setLib(libRef.current.map((l) => (l.program.id === program.id ? { ...l, plays: Math.max(0, l.plays - 1) } : l)))
+    if (lastRef.current.id === program.id) {
+      lastRef.current = { id: null, kind: null }
+      setLastAired(lastRef.current)
+    }
+    say('program_creator', 'Our show was cut off for the news!')
+    later(5000, () => say('program_creator', null))
+  }, [later, say])
+
   /** After a program airs, the station reports back to the production company. */
   const sendReport = useCallback(
     (program: Program, playNo: number) => {
@@ -145,9 +156,9 @@ export function useProduction(enabled: boolean, setKiro: SetKiro, setKiroIf: Set
     [later, say, setKiro, setKiroIf],
   )
 
-  const guide = useMemo(() => planNext(library, lastAired.id, lastAired.kind, 3), [library, lastAired])
+  const guide = useMemo(() => planNext(library, lastAired.id, lastAired.kind, Math.min(3, library.length)), [library, lastAired])
 
-  return { job, library, reports, reportFlying, bubbles, guide, pick, markAired, sendReport, say, delivered: library.length, shelf: library.length }
+  return { job, library, reports, reportFlying, bubbles, guide, pick, markAired, cancelAired, sendReport, say, delivered: library.length, shelf: library.length }
 }
 
 export const formatAiring = (n: number) => (n === 1 ? 'first time' : n === 2 ? 'second time' : `${n}th time`)

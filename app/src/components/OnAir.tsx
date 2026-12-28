@@ -63,6 +63,36 @@ function ArticleScreen({ program, sceneIndex, startedAt }: { program: Program; s
   )
 }
 
+function NewsScreen({ block, sceneIndex }: { block: Extract<Block, { type: 'news' }>; sceneIndex: number }) {
+  const scene = block.scenes[Math.min(sceneIndex, block.scenes.length - 1)]
+  const total = block.scenes.reduce((n, x) => n + x.ms, 0)
+  const drill = !!block.event.drill
+  return (
+    <section className="w-full rounded-xl border-2 border-red-600 bg-white p-3 shadow-sm" aria-label="Breaking news">
+      <div className="flex min-h-44 flex-col justify-center rounded-lg bg-red-800 p-4 text-center text-white" role="alert">
+        <span className="mx-auto mb-2 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-red-700">{scene.label}</span>
+        <p className="text-lg font-bold leading-tight">{scene.title}</p>
+        <p className="mt-1 text-sm text-red-50">{scene.text}</p>
+      </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded bg-gray-200" aria-hidden="true">
+        <div key={block.startedAt} className="cm-progress h-full bg-red-600" style={{ animationDuration: `${total / 1000}s` }} />
+      </div>
+      <p className="mt-2 text-xs text-gray-600">
+        {drill ? (
+          <>This is a <b>drill</b>. Nothing is wrong. It shows how the station reacts to an AWS Health alert.</>
+        ) : (
+          <>
+            Source:{' '}
+            <a className="text-violet-700 underline" href="https://health.aws.amazon.com/health/status" target="_blank" rel="noopener noreferrer">
+              AWS Health Dashboard
+            </a>
+          </>
+        )}
+      </p>
+    </section>
+  )
+}
+
 interface Props {
   block: Block | null
   sceneIndex: number
@@ -96,6 +126,7 @@ function StandBy() {
 /** The screen of the channel: a program, or the commercial break. */
 export function OnAir({ block, sceneIndex, remaining, spot, cmWaiting, onSkip, onVideoEnded }: Props) {
   if (block?.type === 'standby') return <StandBy />
+  if (block?.type === 'news') return <NewsScreen block={block} sceneIndex={sceneIndex} />
   if (!block || block.type === 'break' || (spot?.playing && block.type !== 'program')) {
     return (
       <div>

@@ -58,12 +58,16 @@ export function useCmPipeline(setKiro: SetKiro, setKiroIf: SetKiroIf, runEvent: 
   const [reportFlying, setReportFlying] = useState(false)
   const [bubbles, setBubbles] = useState<Record<string, string>>({})
   const timers = useRef<number[]>([])
+  const breakTimers = useRef<number[]>([]) // timers of the CM on air, so an emergency can cancel them
   const jobRef = useRef(false)
   const libRef = useRef<LibCm[]>([])
   const lastAiredRef = useRef<number | null>(null)
 
   const later = useCallback((ms: number, fn: () => void) => {
     timers.current.push(window.setTimeout(fn, ms))
+  }, [])
+  const laterBreak = useCallback((ms: number, fn: () => void) => {
+    breakTimers.current.push(window.setTimeout(fn, ms))
   }, [])
   const say = useCallback((slug: string, text: string | null) => {
     setBubbles((b) => {
@@ -78,7 +82,10 @@ export function useCmPipeline(setKiro: SetKiro, setKiroIf: SetKiroIf, runEvent: 
     setLibrary(lib)
   }
 
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  useEffect(() => () => {
+    timers.current.forEach(clearTimeout)
+    breakTimers.current.forEach(clearTimeout)
+  }, [])
 
   /** The CM the station would air at the next break. Used for the schedule display. */
   const upNext = useMemo(() => pickNext(library, lastAiredRef.current), [library, spot])
@@ -140,9 +147,10 @@ export function useCmPipeline(setKiro: SetKiro, setKiroIf: SetKiroIf, runEvent: 
       let t = 0
       scenes.forEach((sc, i) => {
         t += sc.ms
-        if (i < scenes.length - 1) later(t, () => setSpot((p) => (p ? { ...p, index: i + 1 } : p)))
+        if (i < scenes.length - 1) laterBreak(t, () => setSpot((p) => (p ? { ...p, index: i + 1 } : p)))
       })
-      later(cm.seconds * 1000, () => {
+      laterBreak(cm.seconds * 1000, () => {
+        breakTimers.current = []
         setSpot((p) => (p ? { ...p, playing: false } : p))
         // Only undo what this airing set, so an incident that started meanwhile keeps its own states.
         setKiroIf('cm_creator', 'happy', { state: 'idle' })
@@ -155,8 +163,24 @@ export function useCmPipeline(setKiro: SetKiro, setKiroIf: SetKiroIf, runEvent: 
       return true
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [later, say, setKiro, setKiroIf],
+    [later, laterBreak, say, setKiro, setKiroIf],
   )
+
+  /** An emergency cuts the CM off. It does not count as aired and is not reported. Returns true if a CM was on air. */
+  const cancelBreak = useCallback((): boolean => {
+    if (breakTimers.current.length === 0) return false
+    breakTimers.current.forEach(clearTimeout)
+    breakTimers.current = []
+    setSpot((p) => (p ? { ...p, playing: false } : p))
+    const cmId = lastAiredRef.current
+    if (cmId !== null) setLib(libRef.current.map((c) => (c.id === cmId ? { ...c, plays: Math.max(0, c.plays - 1) } : c)))
+    lastAiredRef.current = null
+    setKiroIf('cm_creator', 'happy', { state: 'idle' })
+    for (const v of VIEWERS) setKiroIf(v, 'happy', { state: 'idle' })
+    setKiroIf('master_control', 'work', { state: 'idle' })
+    setKiroIf('gateway', 'work', { state: 'idle' })
+    return true
+  }, [setKiroIf])
 
   const requestCm = useCallback(
     (seconds: SpotSeconds) => {
@@ -192,5 +216,5 @@ export function useCmPipeline(setKiro: SetKiro, setKiroIf: SetKiroIf, runEvent: 
     [later, runEvent, say, setKiro],
   )
 
-  return { reports, reportFlying, job, library, upNext, spot, bubbles, requestCm, playBreak, shelf: library.filter(isActive).length }
+  return { reports, reportFlying, job, library, upNext, spot, bubbles, requestCm, playBreak, cancelBreak, shelf: library.filter(isActive).length }
 }

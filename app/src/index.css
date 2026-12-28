@@ -27,3 +27,11 @@
 
 .cm-progress { width: 0; animation-name: cmfill; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes cmfill { to { width: 100%; } }
+
+/* Emergency: a slow pulse (once per second at most). Static when the visitor prefers reduced motion. */
+.emergency-frame { animation: emergency 1.2s ease-in-out infinite; }
+.beacon-alert { animation: emergency 1.2s ease-in-out infinite; }
+@keyframes emergency { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .emergency-frame, .beacon-alert { animation: none; }
+}

@@ -2,6 +2,7 @@ import { BUILDINGS, KIROS, ROOMS, roomById, type BuildingId, type RoomId } from 
 import type { StationState } from '../state/kiroMachine'
 import { DELIVER_MS, REPORT_MS } from '../useCmPipeline'
 import { DELIVER_PROGRAM_MS, REPORT_PROGRAM_MS } from '../useProduction'
+import type { BeaconState } from '../health'
 import { KiroCharacter } from './KiroCharacter'
 
 const W = 900
@@ -68,7 +69,9 @@ function Envelope({ color }: { color: string }) {
 interface Props {
   station: StationState
   selected: string | null
-  tv: 'show' | 'cm' | 'standby'
+  tv: 'show' | 'cm' | 'standby' | 'news'
+  beacon: { state: BeaconState; text: string }
+  emergency: boolean
   tape: 'hidden' | 'desk' | 'transit'
   shelf: number
   report: boolean
@@ -79,15 +82,16 @@ interface Props {
   onSelect: (slug: string) => void
 }
 
-export function Station({ station, selected, tv, tape, shelf, report, reel, programShelf, programReport, bubbles, onSelect }: Props) {
+export function Station({ station, selected, tv, beacon, emergency, tape, shelf, report, reel, programShelf, programReport, bubbles, onSelect }: Props) {
   // Kiros visiting another room are spread out so they do not overlap.
   const offsetIn = (slug: string) => {
     const room = station[slug].room
     const peers = KIROS.filter((k) => station[k.slug].room === room && k.homeRoom !== room)
     return peers.findIndex((k) => k.slug === slug)
   }
-  const tvFill = tv === 'cm' ? '#fde68a' : tv === 'standby' ? '#d1d5db' : '#bfdbfe'
-  const tvText = tv === 'cm' ? 'CM' : tv === 'standby' ? 'STANDBY' : 'SHOW'
+  const tvFill = tv === 'cm' ? '#fde68a' : tv === 'standby' ? '#d1d5db' : tv === 'news' ? '#fca5a5' : '#bfdbfe'
+  const tvText = tv === 'cm' ? 'CM' : tv === 'standby' ? 'STANDBY' : tv === 'news' ? 'NEWS' : 'SHOW'
+  const beaconColor = { clear: '#16a34a', elsewhere: '#d97706', alert: '#dc2626', offline: '#6b7280', checking: '#6b7280' }[beacon.state]
 
   return (
     <svg
@@ -103,8 +107,14 @@ export function Station({ station, selected, tv, tape, shelf, report, reel, prog
         <ellipse cx="450" cy="100" rx="96" ry="16" />
         <ellipse cx="400" cy="92" rx="40" ry="18" />
         <ellipse cx="505" cy="92" rx="46" ry="18" />
-        <ellipse cx="120" cy="70" rx="60" ry="14" />
-        <ellipse cx="780" cy="60" rx="70" ry="14" />
+        <ellipse cx="780" cy="70" rx="64" ry="14" />
+      </g>
+      {/* AWS Health beacon: the public AWS Health Dashboard, read through our server */}
+      <g aria-label={`AWS Health: ${beacon.text}`} role="img">
+        <rect x="24" y="34" width="210" height="58" rx="10" fill="#fff" stroke={beaconColor} strokeWidth="3" />
+        <circle cx="52" cy="63" r="11" fill={beaconColor} className={beacon.state === 'alert' ? 'beacon-alert' : undefined} />
+        <text x="72" y="56" fontSize="12" fontWeight="700" fill="#0f172a">AWS HEALTH</text>
+        <text x="72" y="74" fontSize="11" fill="#374151">{beacon.text}</text>
       </g>
       <g transform={`translate(0 ${SKY_H})`}>
         {BUILDINGS.map((b) => {
@@ -246,6 +256,9 @@ export function Station({ station, selected, tv, tape, shelf, report, reel, prog
           )
         })}
       </g>
+      {emergency && (
+        <rect x="4" y="4" width={W - 8} height={HEIGHT - 8} rx="18" fill="none" stroke="#dc2626" strokeWidth="8" className="emergency-frame" pointerEvents="none" aria-hidden="true" />
+      )}
     </svg>
   )
 }

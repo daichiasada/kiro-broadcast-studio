@@ -11,6 +11,9 @@ If the first load is slow, the backend is waking up (it sleeps when idle).
 ## Content policy
 Programs and CM updates come from official AWS and Kiro sources only (aws.amazon.com, docs.aws.amazon.com, kiro.dev and the official Kiro videos). Videos are embedded unchanged with credit. Blog posts are retold in our own words with a link. See `app/shared/programs.json` and `app/shared/updates.json`.
 
+## Breaking news
+The server reads the public AWS Health Dashboard (no account needed). The "AWS Health" beacon in the cloud shows its state. If AWS Health reports a problem in the home Region (Tokyo), or you press "Run a breaking news drill", the station cuts the broadcast and airs an emergency bulletin. Events in other Regions are only listed, never dramatised.
+
 ## Stack
 React + Vite + Tailwind (SVG) / Amplify Gen 3 (PostgreSQL 17, managed Better Auth, Data API) / Node API (Hono) / Amazon Bedrock (Nova).
 Per-guest isolation uses Postgres row-level security.

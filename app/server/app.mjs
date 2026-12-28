@@ -3,6 +3,7 @@ import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-r
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import events from '../shared/events.json' with { type: 'json' }
 import updates from '../shared/updates.json' with { type: 'json' }
+import { createHealthReader } from './health.mjs'
 
 const KIRO_ROLES = {
   producer: 'Programming Kiro (Business layer: decides what airs and when, books CM slots)',
@@ -63,8 +64,21 @@ async function callBedrock(type, update) {
   return res.output?.message?.content?.[0]?.text ?? ''
 }
 
-export function createApp({ verifyUser, generate = callBedrock } = {}) {
+export function createApp({ verifyUser, generate = callBedrock, readHealth = createHealthReader() } = {}) {
   const app = new Hono()
+
+  // Public AWS Health events, cleaned. Needs a signed-in guest so strangers cannot use us as a proxy.
+  app.get('/api/health', async (c) => {
+    const jwt = c.req.header('authorization')?.replace(/^Bearer\s+/i, '')
+    if (!jwt) return c.json({ error: 'Sign in first.' }, 401)
+    if (!(await (verifyUser ?? defaultVerify)(jwt))) return c.json({ error: 'Invalid session.' }, 401)
+    try {
+      return c.json(await readHealth())
+    } catch (e) {
+      console.error('health failed', e?.message)
+      return c.json({ error: 'AWS Health unavailable.' }, 502)
+    }
+  })
 
   app.post('/api/react', async (c) => {
     const jwt = c.req.header('authorization')?.replace(/^Bearer\s+/i, '')

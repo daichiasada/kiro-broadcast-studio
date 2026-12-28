@@ -72,3 +72,15 @@ User story: As a visitor, I see that programs are made outside the station, and 
 - The visitor SHALL be able to skip to the next break so a demo does not need to wait. Skipping ends the current program early and goes to the commercial break, or to the next program when no CM is waiting.
 - Videos start muted (browsers block sound on autoplay) and the visitor can unmute. If a video cannot play, the channel SHALL carry on with the next block.
 - Program deliveries and each program that goes on air SHALL be saved as events (`program_delivered`, `program_aired`).
+
+## R13 Breaking news from AWS Health
+User story: As a visitor, I see the station drop everything for an emergency news flash, the way a real station does for an earthquake, driven by AWS Health.
+- The server SHALL read the public AWS Health Dashboard current events (no account needed), from one fixed URL, cache the answer for 60 s, limit its size and time, and pass only a cleaned subset to the browser. The AWS Health API (needs Business Support+) is not used.
+- An "AWS Health" beacon in the cloud SHALL show the state: checking, all clear, events elsewhere (count), alert in the home Region, or offline.
+- WHEN a new open event appears for the home Region (ap-northeast-1, Tokyo), OR the visitor presses "Run a breaking news drill", THEN the station SHALL cancel what is on air at once (program or commercial), show a red BREAKING NEWS bulletin (about 30 s, three scenes: what happened, what AWS says, what it means for us), turn every TV to NEWS, and let the Kiros react: Gateway receives the alert, Programming cancels the show, Master Control cuts to the news, Ops checks the impact.
+- AFTER the bulletin THEN the station SHALL resume by picking the next program as usual. A cancelled program or CM airing SHALL NOT count as aired and SHALL NOT be reported as aired.
+- The drill SHALL be clearly marked DRILL and SHALL use a generic example event, never a real service outage.
+- Events for other Regions SHALL be listed neutrally (service, Region, since when) and SHALL NOT interrupt the broadcast or be dramatised.
+- Feed text SHALL be treated as untrusted: shown as plain text only, never sent to Amazon Bedrock.
+- The red alert SHALL NOT flash faster than once per second and SHALL be static when the visitor prefers reduced motion.
+- Each news flash SHALL be saved as an event (`news_flash`, with `source` drill or live).

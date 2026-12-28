@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { backend, fire } from './backend'
+import { HOME_REGION, buildBulletin, type HealthEvent, type NewsScene } from './health'
 import { formatTime, type Program } from './programs'
 
 const VIDEO_GRACE_MS = 20000 // if a video never reports that it ended, move on this long after its real length
@@ -8,10 +9,20 @@ export type Block =
   | { type: 'standby' }
   | { type: 'program'; program: Program; startedAt: number; endsAt: number }
   | { type: 'break' }
+  | { type: 'news'; event: HealthEvent; scenes: NewsScene[]; startedAt: number }
+
+/** What the app does around an emergency news flash. */
+export interface Emergency {
+  /** Cuts the CM on air, if any. Returns true when one was cut. */
+  cancelBreak: () => boolean
+  onStart: (e: HealthEvent) => void
+  onEnd: (e: HealthEvent) => void
+}
 
 interface ProductionApi {
   pick: () => Program | null
   markAired: (p: Program) => number
+  cancelAired: (p: Program) => void
   sendReport: (p: Program, playNo: number) => void
   /** Changes when a new program is delivered, so a stand-by channel can start. */
   delivered: number
@@ -28,6 +39,7 @@ export function useChannel(
   production: ProductionApi,
   playBreak: (onDone: () => void) => boolean,
   say: (slug: string, text: string | null) => void,
+  emergency: Emergency,
 ) {
   const [block, setBlock] = useState<Block | null>(null)
   const [sceneIndex, setSceneIndex] = useState(0)
@@ -41,6 +53,8 @@ export function useChannel(
   playBreakRef.current = playBreak
   const sayRef = useRef(say)
   sayRef.current = say
+  const emergencyRef = useRef(emergency)
+  emergencyRef.current = emergency
 
   const later = useCallback((ms: number, fn: () => void) => {
     timers.current.push(window.setTimeout(fn, ms))
@@ -95,6 +109,41 @@ export function useChannel(
     if (!aired) api.current.next()
   }
 
+  /**
+   * Breaking news: cut whatever is on air at once, show the bulletin, then carry on as usual.
+   * What was cut does not count as aired. Returns false if a bulletin is already running.
+   */
+  const interrupt = useCallback((event: HealthEvent): boolean => {
+    const cur = blockRef.current
+    if (cur?.type === 'news') return false
+    timers.current.forEach(clearTimeout)
+    timers.current = []
+    if (cur?.type === 'program') prodRef.current.cancelAired(cur.program)
+    if (cur?.type === 'break') emergencyRef.current.cancelBreak()
+    const scenes = buildBulletin(event)
+    const startedAt = Date.now()
+    put({ type: 'news', event, scenes, startedAt })
+    setSceneIndex(0)
+    emergencyRef.current.onStart(event)
+    let t = 0
+    scenes.forEach((sc, i) => {
+      t += sc.ms
+      if (i < scenes.length - 1) later(t, () => setSceneIndex(i + 1))
+    })
+    later(t, () => {
+      put(null)
+      emergencyRef.current.onEnd(event)
+      api.current.next()
+    })
+    fire(
+      backend().from('events').insert({
+        type: 'news_flash',
+        payload: { source: event.drill ? 'drill' : 'live', region: event.regionCode || HOME_REGION, service: event.service },
+      }),
+    )
+    return true
+  }, [later])
+
   // Start once the station is ready, and again when a program arrives while standing by.
   useEffect(() => {
     if (!enabled) return
@@ -124,5 +173,5 @@ export function useChannel(
   const remaining =
     block?.type === 'program' ? formatTime(block.program.seconds - (now - block.startedAt) / 1000) : null
 
-  return { block, sceneIndex, remaining, skipToBreak, videoEnded }
+  return { block, sceneIndex, remaining, skipToBreak, videoEnded, interrupt }
 }

@@ -29,6 +29,10 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [x] 3d.2 Channel: program, break, program; skip to next break
   - [x] 3d.4 Production company (R12): own building, autonomous research/plan/produce/deliver, station decides which program and when, stand-by screen, reports back
   - [ ] 3d.3 Before submission: re-check every program source and that each YouTube video still embeds
+- [ ] 3e. Breaking news from AWS Health (R13)
+  - [x] 3e.1 Server: /api/health reads the public feed (cache, limits, cleaning, tests)
+  - [x] 3e.2 Beacon, bulletin screen, channel interrupt, Kiro reactions, drill button
+  - [ ] 3e.3 Before submission: check the feed URL still works and the bulletin shows nothing from other Regions
 - [x] 5. Resilience and polish (R7)
   - [x] 5.1 Wake-up/loading state and error handling.
   - [x] 5.2 Accessibility: keyboard focus on Kiros, reduced motion.
