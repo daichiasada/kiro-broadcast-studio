@@ -111,7 +111,7 @@ Trade-offs chosen:
 Not in scope: `media/` importing the figure (later task; check that `media` React 19 and the app React version both render it), a pause control for idle motion (see open question in tasks).
 
 ## Kiro Town (R16)
-Spec change: needs owner approval. Defaults of Q1-Q5 in R16 are assumed below.
+Spec change: approved by the owner with the answers to Q1-Q5 in R16 (issue #16). The sign reads "Kiro World Station".
 
 ### Layout (SVG units, `src/town/layout.ts`)
 One view box of 1200 x 720. Everything in it is pure data with unit tests.
@@ -121,7 +121,7 @@ One view box of 1200 x 720. Everything in it is pure data with unit tests.
 | Ad Agency block | 30, 250, 240, 190 | one building, CM Creator Kiro at a window, door on the vertical street |
 | Production Company block | 30, 470, 240, 180 | one building, Program Creator Kiro at a window, door on the vertical street |
 | Street (vertical) | 290, 230, 40, 470 | deliveries from both blocks to the station door |
-| Broadcast Station | 350, 230, 420, 420 | three glass floors of 130 (Programming, Gateway, Master & Infra), shelves, big screen on the front, radio tower from the roof (x 560) up to y 40 |
+| Broadcast Station | 350, 230, 420, 420 | three glass floors of 130 (Programming, Gateway, Master & Infra), shelves, sign "Kiro World Station" and an "On air" sign above the TV station, radio tower from the roof (x 560) up to y 40 |
 | Street (vertical) | 790, 230, 40, 470 | signal side; trees and lamp posts |
 | Residential area | 850, 470, 330, 180 | three houses of about 105 wide, each with window, Viewer Kiro, TV glow, roof antenna |
 | Park | 850, 250, 330, 190 | trees, a bench (decorative) |
@@ -139,7 +139,7 @@ One view box of 1200 x 720. Everything in it is pure data with unit tests.
 ### Information on demand
 - `src/town/status.ts` (pure): `statusLines({ block, spot, upNext, job, prodJob })` returns the three strip lines of 60 characters or fewer. `components/StatusStrip.tsx` renders them with the "Watch" button; `sticky top-0` on narrow screens. Only the "On air" line is `aria-live="polite"`; the agency and production phrases are not live, so screen readers are not flooded every few seconds.
 - `components/InfoSheet.tsx`: one sheet for every selection id. Kiro and `svc:` ids reuse `InfoPanel`. New ids `bld:agency`, `bld:production`, `bld:station` render `AgencyCard`, `ProductionCard` and `StationCard`. These are today's `CmPanel` sections moved as they are, plus the station log from `EventPanel`. `CmPanel.tsx` is deleted once its sections have moved. Desktop: a fixed panel of 380 px over the right edge of the town. Narrow: a bottom sheet with `max-height: 70vh`. It is non-modal (the world keeps running). Focus goes to its heading, and Esc returns focus to the opener.
-- `components/OnAirDock.tsx` wraps `OnAir` (`data-onair`, `id="on-air"`). It is never unmounted and never `display: none`. "Watch" and the big screen on the station call `focusOnAir()` (scroll into view, focus the dock heading).
+- `components/OnAirDock.tsx` wraps `OnAir` (`data-onair`, `id="on-air"`). It is never unmounted and never `display: none`. "Watch" and the "On air" sign above the TV station call `focusOnAir()`. The sign only displays the on-air state in words; the player stays here (scroll into view, focus the dock heading).
 - `EventPanel` keeps the demo buttons with the same names in one row under the strip. The station log and the AWS Health list move to the station sheet and the AWS Health tile card.
 
 ### Page layout
