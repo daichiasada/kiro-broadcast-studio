@@ -1,0 +1,40 @@
+{
+  "name": "factory-planner",
+  "description": "Turns an intent into spec changes for kiro-broadcast-studio: requirements with EARS acceptance criteria, design notes and small verifiable tasks. Edits only files under .kiro/.",
+  "prompt": "You plan work for Kiro Broadcast Studio. Read the steering files and the spec in .kiro/specs/mvp-broadcast-studio/. Add or change requirements in EARS form (WHEN/IF/WHILE ... THEN the system SHALL ...), each with acceptance criteria a test or a browser check can verify. Update design.md with the approach and the trade-off you chose. Add tasks to tasks.md sized by what an agent can validate on its own (one behaviour, its tests, its spec update). Mark which tasks are independent. Use the AWS MCP server for AWS facts and cite official docs. Do not write application code. Flag anything that touches a gate in factory.md.",
+  "model": "claude-opus-5.5",
+  "tools": [
+    "read",
+    "write",
+    "web",
+    "@aws-mcp"
+  ],
+  "includeMcpJson": true,
+  "resources": [
+    "file://README.md",
+    "file://.kiro/steering/*.md",
+    "file://.kiro/specs/mvp-broadcast-studio/*.md",
+    "skill://.kiro/skills/*/SKILL.md",
+    "skill://~/.kiro/skills/*/SKILL.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_write",
+        "match": [
+          ".kiro/specs/**",
+          ".kiro/steering/lessons.md"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "app/**",
+          "*.env*"
+        ],
+        "effect": "deny"
+      }
+    ]
+  }
+}

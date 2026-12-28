@@ -28,3 +28,11 @@ Verified against official docs and Builder Center articles (Dec 2026). Re-check 
 - Public events only, from the AWS Health Dashboard (no account). The AWS Health API needs Business Support+ and is not used.
 - Treat feed text as untrusted data: plain text only, never in a model prompt.
 - Do not dramatise real incidents in other Regions. Live bulletins are only for the home Region. The drill uses a generic example.
+
+## Factory tooling
+- Agents (`.kiro/agents/`, launch with `kiro-cli --agent factory-lead` from the repo root): lead (claude-opus-5.5), planner (claude-opus-5.5), builder (claude-sonnet-5.5), verifier (claude-haiku-5.5), curator (claude-sonnet-5.5), release (claude-sonnet-5.5). Strong models plan and decide; cheaper ones run checks. Change a model by editing its `model` field (IDs from `kiro-cli chat --list-models`).
+- MCP (`.kiro/settings/mcp.json`): `aws-mcp` (AWS MCP Server in Tokyo, read-only, credentials from `app/.env`), `playwright` (headless, isolated, allowed origins only), `github` (disabled until a token exists in `GITHUB_PERSONAL_ACCESS_TOKEN`).
+- Skills: workspace `.kiro/skills/` (verify-locally, deploy-preview, refresh-content, add-migration) and AWS skills in `~/.kiro/skills/` (aws-amplify, amazon-bedrock, estimating-aws-workload-costs, aws-observability).
+- Hooks: `.kiro/hooks/guard.json` blocks owner gates and secret access before any tool runs. Self-test: `bash .kiro/hooks/scripts/guard.test.sh`.
+- Git: `.githooks/pre-commit` runs gitleaks on staged changes (`git config core.hooksPath .githooks`). CI in `.github/workflows/ci.yml` runs check, guard test and a full-history secret scan.
+- App LLM: Amazon Bedrock `jp.amazon.nova-2-lite-v1:0` through the Amplify integration `ai`.

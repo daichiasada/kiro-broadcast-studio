@@ -13,4 +13,4 @@ Target contest: AWS "Amplify Your Ideas", category Personal Expression. Deadline
 ## Content policy
 - Programs, CM updates and any other editorial content come from official sources only: aws.amazon.com, docs.aws.amazon.com, kiro.dev and the official Kiro YouTube videos.
 - No personal blogs or community posts. Retell in our own words, credit the source and link to the original. Embed videos unchanged with the official player.
-- Check `app/shared/programs.json` and `app/shared/updates.json` against the sources before submission.
+- Check `app/shared/programs.json` and `app/shared/updates.json` against the sources before submission (`node scripts/check-embeds.mjs`, skill refresh-content).

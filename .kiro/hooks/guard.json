@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "factory-guard",
+      "description": "Blocks production deploys, destructive commands and reading secrets. Human gates in .kiro/steering/factory.md.",
+      "trigger": "PreToolUse",
+      "action": { "type": "command", "command": "bash .kiro/hooks/scripts/guard.sh" },
+      "timeout": 10
+    }
+  ]
+}

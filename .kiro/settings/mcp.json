@@ -1,0 +1,49 @@
+{
+  "mcpServers": {
+    "aws-mcp": {
+      "command": "app/scripts/aws.sh",
+      "args": [
+        "uvx",
+        "mcp-proxy-for-aws-cli@latest",
+        "https://aws-mcp.ap-northeast-1.api.aws/mcp",
+        "--read-only",
+        "--metadata",
+        "AWS_REGION=ap-northeast-1",
+        "--disable-telemetry"
+      ],
+      "timeout": 120000,
+      "autoApprove": [
+        "aws___search_documentation",
+        "aws___read_documentation",
+        "aws___retrieve_skill",
+        "aws___list_regions",
+        "aws___get_regional_availability"
+      ],
+      "disabled": false
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.88",
+        "--headless",
+        "--isolated",
+        "--viewport-size",
+        "1250,1500",
+        "--output-dir",
+        "app/e2e-results/mcp",
+        "--allowed-origins",
+        "http://localhost:5173;http://localhost:8787;http://localhost:3001;https://preview-qma3--kiro-broadcast-studio.amplify.app;https://www.youtube-nocookie.com;https://i.ytimg.com"
+      ],
+      "timeout": 120000,
+      "disabled": false
+    },
+    "github": {
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}"
+      },
+      "disabled": true
+    }
+  }
+}

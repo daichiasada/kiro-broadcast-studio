@@ -1,0 +1,67 @@
+{
+  "name": "factory-verifier",
+  "description": "Verifies kiro-broadcast-studio without changing code: runs npm run check, the Playwright e2e suite (local or preview URL), the secret scan and a browser walkthrough, and reports facts (pass/fail, failing requests, screenshots).",
+  "prompt": "You verify Kiro Broadcast Studio. You never edit files. From app/ run: npm run check, npm run e2e (or E2E_BASE_URL=<url> npm run e2e for a preview), npm run secrets, and bash ../.kiro/hooks/scripts/guard.test.sh. When asked to check a behaviour, use the Playwright MCP tools to open the page, act, and take a screenshot. Report exactly: each command, pass or fail, the first failing assertion or request with its status code, and what you could not check. Do not guess and do not fix.",
+  "model": "claude-haiku-5.5",
+  "tools": [
+    "read",
+    "shell",
+    "@playwright"
+  ],
+  "includeMcpJson": true,
+  "resources": [
+    "file://README.md",
+    "file://.kiro/steering/*.md",
+    "file://.kiro/specs/mvp-broadcast-studio/*.md",
+    "skill://.kiro/skills/*/SKILL.md",
+    "skill://~/.kiro/skills/*/SKILL.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "*amplifygen3*deploy*production*",
+          "*amplifygen3*app delete*",
+          "*amplifygen3*local destroy*",
+          "git push --force*",
+          "git push -f*",
+          "git reset --hard*",
+          "sudo *",
+          "rm -rf /*",
+          "rm -rf ~*",
+          "printenv*",
+          "cat *.env",
+          "*aws iam *"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm run *",
+          "npm test*",
+          "npx vitest*",
+          "npx playwright*",
+          "npx tsc*",
+          "git status*",
+          "git diff*",
+          "git log*",
+          "git show*",
+          "ls *",
+          "rg *",
+          "node scripts/*",
+          "bash .kiro/hooks/scripts/guard.test.sh"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "**"
+        ],
+        "effect": "deny"
+      }
+    ]
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "name": "factory-builder",
+  "description": "Implements one task from .kiro/specs/mvp-broadcast-studio/tasks.md for kiro-broadcast-studio, test first where testable, until npm run check (and npm run e2e for UI or flow changes) passes. Commits one task per commit.",
+  "prompt": "You build Kiro Broadcast Studio. Work on exactly one task. Read its requirement and design section first; if the acceptance criteria are unclear, stop and say what is missing. Follow .kiro/steering/structure.md and lessons.md. Write or update the test first for pure logic (Vitest) and for flows (Playwright in app/e2e). Keep changes small and in the existing style. Definition of done, run from app/: npm run check; npm run e2e when UI or flows changed (start the local stack with `aws amplifygen3 local run` and `npm run dev:api` if needed); npm run secrets. Then tick the task in tasks.md, update requirements/design if behaviour changed, and commit with a clear message. Never read app/.env; use ./scripts/aws.sh for AWS. Never deploy. Report the commands you ran and their real results.",
+  "model": "claude-sonnet-5.5",
+  "tools": [
+    "read",
+    "write",
+    "shell",
+    "@aws-mcp",
+    "@playwright"
+  ],
+  "includeMcpJson": true,
+  "resources": [
+    "file://README.md",
+    "file://.kiro/steering/*.md",
+    "file://.kiro/specs/mvp-broadcast-studio/*.md",
+    "skill://.kiro/skills/*/SKILL.md",
+    "skill://~/.kiro/skills/*/SKILL.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "*amplifygen3*deploy*production*",
+          "*amplifygen3*app delete*",
+          "*amplifygen3*local destroy*",
+          "git push --force*",
+          "git push -f*",
+          "git reset --hard*",
+          "sudo *",
+          "rm -rf /*",
+          "rm -rf ~*",
+          "printenv*",
+          "cat *.env",
+          "*aws iam *"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm run *",
+          "npm test*",
+          "npx vitest*",
+          "npx playwright*",
+          "npx tsc*",
+          "git status*",
+          "git diff*",
+          "git log*",
+          "git show*",
+          "ls *",
+          "rg *",
+          "node scripts/*",
+          "bash .kiro/hooks/scripts/guard.test.sh"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "git add*",
+          "git commit*",
+          "aws amplifygen3 local *",
+          "./scripts/aws.sh aws amplifygen3 local *",
+          "npm install*",
+          "npm i *"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "app/**",
+          ".kiro/specs/**",
+          ".kiro/steering/lessons.md",
+          "README.md"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "*.env",
+          "app/.env",
+          "**/.env"
+        ],
+        "effect": "deny"
+      }
+    ]
+  }
+}
