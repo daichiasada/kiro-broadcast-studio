@@ -3,29 +3,105 @@
     "label": "Add CM Slot",
     "description": "A sales team books a new commercial slot in tonight's schedule.",
     "steps": [
-      { "slug": "producer", "state": "work" },
-      { "slug": "gateway", "state": "work" },
-      { "slug": "ops", "state": "idle" }
+      {
+        "slug": "producer",
+        "state": "work"
+      },
+      {
+        "slug": "gateway",
+        "state": "work"
+      },
+      {
+        "slug": "ops",
+        "state": "idle"
+      }
     ],
     "fallback": [
-      { "kiro_slug": "producer", "message": "New CM slot booked! Rebuilding tonight's schedule." },
-      { "kiro_slug": "gateway", "message": "Sending the updated schedule to the playout systems." },
-      { "kiro_slug": "ops", "message": "Load looks normal. I'm keeping watch." }
+      {
+        "kiro_slug": "producer",
+        "message": "New CM slot booked! Rebuilding tonight's schedule."
+      },
+      {
+        "kiro_slug": "gateway",
+        "message": "Sending the updated schedule to the playout systems."
+      },
+      {
+        "kiro_slug": "ops",
+        "message": "Load looks normal. I'm keeping watch."
+      }
+    ],
+    "people": [
+      {
+        "slug": "cm_creator",
+        "state": "happy",
+        "message": "My new commercial is in tonight's schedule!"
+      },
+      {
+        "slug": "program_creator",
+        "state": "work",
+        "message": "Trimming the show to fit the new slot."
+      },
+      {
+        "slug": "viewer2",
+        "state": "happy",
+        "message": "Oh, a new commercial!"
+      }
     ]
   },
   "gateway_spike": {
     "label": "Gateway Spike",
     "description": "Traffic through the integration gateway suddenly jumps well above normal.",
     "steps": [
-      { "slug": "gateway", "state": "alert" },
-      { "slug": "ops", "state": "move", "room": "gateway" },
-      { "slug": "producer", "state": "idle" }
+      {
+        "slug": "gateway",
+        "state": "alert"
+      },
+      {
+        "slug": "ops",
+        "state": "move",
+        "room": "gateway"
+      },
+      {
+        "slug": "producer",
+        "state": "idle"
+      }
     ],
-    "arrive": [{ "slug": "ops", "state": "work" }],
+    "arrive": [
+      {
+        "slug": "ops",
+        "state": "work"
+      }
+    ],
     "fallback": [
-      { "kiro_slug": "gateway", "message": "Traffic is spiking! Requests are piling up." },
-      { "kiro_slug": "ops", "message": "On my way. Scaling out capacity now." },
-      { "kiro_slug": "producer", "message": "Schedule changes can wait a moment." }
+      {
+        "kiro_slug": "gateway",
+        "message": "Traffic is spiking! Requests are piling up."
+      },
+      {
+        "kiro_slug": "ops",
+        "message": "On my way. Scaling out capacity now."
+      },
+      {
+        "kiro_slug": "producer",
+        "message": "Schedule changes can wait a moment."
+      }
+    ],
+    "people": [
+      {
+        "slug": "viewer1",
+        "state": "upset",
+        "message": "The picture is freezing!"
+      },
+      {
+        "slug": "viewer3",
+        "state": "upset",
+        "message": "Why is it buffering?"
+      },
+      {
+        "slug": "program_creator",
+        "state": "upset",
+        "message": "Our live show is glitching!"
+      }
     ]
   }
 }

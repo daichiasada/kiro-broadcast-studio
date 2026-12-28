@@ -8,7 +8,7 @@ import { useStation } from './useStation'
 
 export default function App() {
   const { station, status, error, retry, setKiro } = useStation()
-  const { bubbles, log, busy, run } = useEvents(setKiro)
+  const { bubbles, people, log, busy, run } = useEvents(setKiro)
   const [selected, setSelected] = useState<string | null>(null)
 
   return (
@@ -27,7 +27,7 @@ export default function App() {
       )}
 
       <div className="grid w-full gap-4 md:grid-cols-[1fr_260px]">
-        <Station station={station} selected={selected} bubbles={bubbles} onSelect={setSelected} />
+        <Station station={station} selected={selected} people={people} bubbles={bubbles} onSelect={setSelected} />
         <InfoPanel slug={selected} onClose={() => setSelected(null)} />
       </div>
       <EventPanel busy={busy} disabled={status !== 'ready'} log={log} onRun={run} />

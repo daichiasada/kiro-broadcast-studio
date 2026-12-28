@@ -28,6 +28,10 @@ Static catalog (Kiro roles, rooms, event definitions) lives in code, not DB. Fir
 | Master & Infrastructure | Infra/Ops | Ops Kiro | monitoring, scaling, alerts |
 | (optional) Master & Infrastructure | Infra/Ops | Engineer Kiro | deploys, rollbacks |
 
+## People (R9)
+Humans are separate from Kiros: `PEOPLE` in `catalog.ts`, drawn by `PersonCharacter`. State is local and transient (set per event from `shared/events.json` `people[]`, reset after the scene). Bubbles are fixed text.
+Floors (top to bottom): Viewers' Living Room (Audience), Programming & Operations, Integration Gateway, Master & Infrastructure.
+
 ## Events
 - `Add CM Slot`: Producer works, Gateway works, Ops idles. 
 - `Gateway Spike`: Gateway alert, Ops moves to Gateway room and works, Producer watches.

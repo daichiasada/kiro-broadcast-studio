@@ -23,3 +23,5 @@
   .kiro-body, .kiro-gear { animation: none !important; }
   .kiro-pos { transition: none; }
 }
+
+.bubble-person { border-color: #d97706; background: #fffbeb; }
