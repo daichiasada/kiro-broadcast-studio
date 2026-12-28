@@ -2,10 +2,11 @@
 // The runner (factory-loop.mjs) gathers the facts and calls decideLoop().
 // Rule: idea text comes only from the repo's own backlog file. Text written by others (issues, PRs) is only
 // compared (ids, titles), never copied into a new issue.
-import { ciBrakeOn } from './automerge-lib.mjs';
+import { ciBrakeOn, linkedIssueNumbers } from './automerge-lib.mjs';
 
 export const DEFAULT_LOOP_DAILY_LIMIT = 3;
 export const DEFAULT_LOOP_MAX_OPEN_PRS = 2;
+export const DEFAULT_LOOP_MAX_OPEN_ISSUES = 2;
 export const LOOP_LABEL = 'factory-loop';
 export const LOOP_LABELS = ['kiro', 'factory', LOOP_LABEL];
 export const NOVELTY_THRESHOLD = 0.6;
@@ -77,20 +78,57 @@ export function isNovel(candidate, knownTitles = [], threshold = NOVELTY_THRESHO
 // ---------- picking ----------
 
 const refRegex = (id) => new RegExp(`backlog\\s+${id}(?!\\d)`, 'i');
+const labelName = (l) => (typeof l === 'string' ? l : l?.name);
+export const hasLabel = (item, name) => (item?.labels ?? []).some((l) => labelName(l) === name);
 const referencedBy = (id, items) => (items ?? []).some((i) => refRegex(id).test(`${i.title ?? ''}\n${i.body ?? ''}`));
 
-/** Ideas not yet used: no issue/PR references 'backlog A<n>' and no existing title is a near-duplicate. */
+/**
+ * Ideas not yet used: no loop issue or PR references 'backlog A<n>' and no existing title is a near-duplicate.
+ * Only issues labelled factory-loop count as references, so a discussion issue that mentions an id does not use it up.
+ */
 export function remainingIdeas({ ideas = [], issues = [], prs = [] } = {}) {
-  const all = [...issues, ...prs];
-  const titles = all.map((i) => i.title ?? '');
-  return ideas.filter((idea) => !referencedBy(idea.id, all) && isNovel(idea.title, titles));
+  const loopIssues = issues.filter((i) => hasLabel(i, LOOP_LABEL));
+  const refs = [...loopIssues, ...prs];
+  const titles = [...issues, ...prs].map((i) => i.title ?? '');
+  return ideas.filter((idea) => !referencedBy(idea.id, refs) && isNovel(idea.title, titles));
 }
 
-/** The first unused idea whose A<n> dependencies are done (a merged PR references them), else null. */
-export function pickNextIdea({ ideas = [], issues = [], prs = [] } = {}) {
+/**
+ * An idea is done when a merged PR references it, or when a loop issue for it was closed by a merged PR
+ * (the PR links the issue; the issue carries 'backlog A<n>'). The second path needs no wording from the PR.
+ */
+export function doneIdeaIds({ ideas = [], issues = [], prs = [] } = {}) {
   const merged = prs.filter((p) => p.merged);
-  const done = (id) => referencedBy(id, merged);
-  return remainingIdeas({ ideas, issues, prs }).find((idea) => (idea.needs ?? []).filter((n) => /^A\d+$/.test(n)).every(done)) ?? null;
+  const closedByMerge = new Set(merged.flatMap((p) => linkedIssueNumbers({ body: p.body, headRef: p.head?.ref })));
+  const doneLoopIssues = issues.filter((i) => hasLabel(i, LOOP_LABEL) && closedByMerge.has(i.number));
+  return new Set(ideas.filter((idea) => referencedBy(idea.id, merged) || referencedBy(idea.id, doneLoopIssues)).map((i) => i.id));
+}
+
+/** The first unused idea whose A<n> dependencies are done, else null. */
+export function pickNextIdea({ ideas = [], issues = [], prs = [] } = {}) {
+  const done = doneIdeaIds({ ideas, issues, prs });
+  return remainingIdeas({ ideas, issues, prs }).find((idea) => (idea.needs ?? []).filter((n) => /^A\d+$/.test(n)).every((n) => done.has(n))) ?? null;
+}
+
+/** Loop issues created at or after dayStartMs (JST day start). Status issues are excluded by the caller. */
+export const countStartedToday = (issues, dayStartMs) =>
+  (issues ?? []).filter((i) => hasLabel(i, LOOP_LABEL) && Date.parse(i.created_at) >= dayStartMs).length;
+
+/** Loop issues that are still open (no PR yet, or a PR not yet merged). */
+export const countOpenLoopIssues = (issues) => (issues ?? []).filter((i) => i.state === 'open' && hasLabel(i, LOOP_LABEL)).length;
+
+/** One conclusion per factory/* PR branch (its latest run), latest first, so two pushes to one PR are one signal. */
+export function loopPrCiConclusions(runs = [], count = 2) {
+  const seen = new Set();
+  const out = [];
+  for (const r of runs) {
+    const branch = String(r.head_branch ?? '');
+    if (!branch.startsWith('factory/') || r.conclusion === 'cancelled' || r.conclusion === 'skipped' || seen.has(branch)) continue;
+    seen.add(branch);
+    out.push(r.conclusion);
+    if (out.length === count) break;
+  }
+  return out;
 }
 
 // ---------- limits and decision ----------
@@ -104,6 +142,7 @@ export function loopLimits(env = {}) {
   return {
     daily: posInt(env.FACTORY_LOOP_DAILY_LIMIT, DEFAULT_LOOP_DAILY_LIMIT),
     maxOpenPrs: posInt(env.FACTORY_LOOP_MAX_OPEN_PRS, DEFAULT_LOOP_MAX_OPEN_PRS),
+    maxOpenIssues: posInt(env.FACTORY_LOOP_MAX_OPEN_ISSUES, DEFAULT_LOOP_MAX_OPEN_ISSUES),
   };
 }
 
@@ -112,14 +151,14 @@ export const loopEnabled = (env = {}) => env.FACTORY_LOOP_ENABLED === 'true';
 
 /**
  * Decide whether to start one task.
- * enabled: boolean, startedToday: number, openLoopPrs: number,
+ * enabled: boolean, startedToday: number, openLoopPrs: number, openLoopIssues: number (open factory-loop issues),
  * recentCiRuns: conclusions of ci on main (latest first),
  * recentLoopPrCiRuns: conclusions of the latest completed ci runs of factory/* PRs (latest first),
- * idea: the idea to start or null, limits: { daily, maxOpenPrs }.
+ * idea: the idea to start or null, limits: { daily, maxOpenPrs, maxOpenIssues }.
  * Returns { start, code, reason } where reason is English / Japanese.
  */
 export function decideLoop({
-  enabled = false, startedToday = 0, openLoopPrs = 0, recentCiRuns = [], recentLoopPrCiRuns = [], idea = null,
+  enabled = false, startedToday = 0, openLoopPrs = 0, openLoopIssues = 0, recentCiRuns = [], recentLoopPrCiRuns = [], idea = null,
   limits = loopLimits(),
 } = {}) {
   const no = (code, en, ja) => ({ start: false, code, reason: `${en} / ${ja}` });
@@ -134,6 +173,9 @@ export function decideLoop({
   }
   if (openLoopPrs >= limits.maxOpenPrs) {
     return no('pr-cap', `Open PR cap ${limits.maxOpenPrs} reached (${openLoopPrs} open factory/* PRs).`, `オープンPRの上限 ${limits.maxOpenPrs} 件に達しました (factory/* のPR ${openLoopPrs} 件)。`);
+  }
+  if (openLoopIssues >= limits.maxOpenIssues) {
+    return no('issue-cap', `Open loop issue cap ${limits.maxOpenIssues} reached (${openLoopIssues} open factory-loop issues). Close or finish them to continue.`, `オープンなループissueの上限 ${limits.maxOpenIssues} 件に達しました (${openLoopIssues} 件)。続けるには閉じるか完了させてください。`);
   }
   if (startedToday >= limits.daily) {
     return no('daily-cap', `Daily limit ${limits.daily} reached (${startedToday} started today).`, `1日の上限 ${limits.daily} 件に達しました (本日 ${startedToday} 件)。`);
@@ -170,6 +212,30 @@ export function ideateAllowed({ ideateIssues = [] } = {}) {
   if (ideateIssues.some((i) => i.state === 'open')) return false;
   const lastTwo = ideateIssues.slice(0, 2);
   return !(lastTwo.length === 2 && lastTwo.every((i) => !i.fruitful));
+}
+
+/**
+ * Builds the ideateAllowed() input from issues and PRs. fetchBacklogPatch(prNumber) returns the diff patch of
+ * the backlog file in that PR (or undefined) and may throw (counted as fruitless).
+ */
+export function ideateHistory({ issues = [], prs = [], backlogTitles = [], fetchBacklogPatch, warn = () => {} } = {}) {
+  const knownOther = [...issues, ...prs].map((i) => i.title ?? '');
+  const ideate = issues
+    .filter((i) => hasLabel(i, LOOP_LABEL) && String(i.body ?? '').includes(IDEATE_MARKER))
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  return ideate.map((issue, idx) => {
+    if (issue.state === 'open') return { state: 'open', fruitful: false };
+    if (idx >= 2) return { state: 'closed', fruitful: false }; // only the latest two matter
+    const closing = prs.find((p) => p.merged && linkedIssueNumbers({ body: p.body, headRef: p.head?.ref }).includes(issue.number));
+    if (!closing) return { state: 'closed', fruitful: false };
+    try {
+      const patch = fetchBacklogPatch(closing.number);
+      return { state: 'closed', fruitful: Boolean(patch && addedNovelRow(patch, [...backlogTitles, ...knownOther])) };
+    } catch (err) {
+      warn(`ideate history lookup failed (counted as fruitless): ${String(err.message).split('\n')[0]}`);
+      return { state: 'closed', fruitful: false };
+    }
+  });
 }
 
 // ---------- issue text ----------

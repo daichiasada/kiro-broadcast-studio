@@ -1,7 +1,7 @@
 // Post-report mode runner (issue #34). Runs from the default branch only: it reads PR data through the
 // API and never checks out or executes PR head code.
 import { api, gh, repo, searchIssues } from './gh.mjs';
-import { decide, dailyLimit, jstDate, jstDayStartMs, searchTime } from './automerge-lib.mjs';
+import { decide, dailyLimit, isLoopHeldPr, jstDate, jstDayStartMs, searchTime } from './automerge-lib.mjs';
 
 const MARKER = '<!-- automerge-status -->';
 const LABELS = [
@@ -41,20 +41,10 @@ function e2eOk(sha) {
   return latest?.state === 'success';
 }
 
-// A PR that closes an issue labelled factory-loop is held for the owner. Fails closed: a failed lookup holds the PR.
+// A PR linked to an issue labelled factory-loop is held for the owner. Fails closed (see isLoopHeldPr).
 function isLoopHeld(pr) {
-  try {
-    if (pr.labels.some((l) => l.name === 'factory-loop')) return true;
-    const numbers = [...String(pr.body ?? '').matchAll(/\b(?:closes|fixes|resolves)\s+#(\d+)/gi)].map((m) => m[1]);
-    for (const n of new Set(numbers)) {
-      const issue = api(`repos/${R}/issues/${n}`);
-      if ((issue.labels ?? []).some((l) => (typeof l === 'string' ? l : l.name) === 'factory-loop')) return true;
-    }
-    return false;
-  } catch (err) {
-    console.error(`loop-held lookup failed, holding the PR: ${String(err.message).split('\n')[0]}`);
-    return true;
-  }
+  const issueLabels = (n) => (api(`repos/${R}/issues/${n}`).labels ?? []).map((l) => (typeof l === 'string' ? l : l.name));
+  return isLoopHeldPr({ labels: pr.labels.map((l) => l.name), body: pr.body, headRef: pr.head?.ref }, issueLabels);
 }
 
 function dispatchCi() {

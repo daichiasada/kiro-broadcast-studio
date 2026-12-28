@@ -6,7 +6,7 @@ import { api, gh, repo } from './gh.mjs';
 import { jstDate, jstDayStartMs } from './automerge-lib.mjs';
 import {
   parseBacklog, remainingIdeas, pickNextIdea, loopLimits, loopEnabled, decideLoop, buildIssue, buildIdeateIssue,
-  ideateAllowed, addedNovelRow, LOOP_LABEL, LOOP_LABELS, IDEATE_MARKER,
+  ideateAllowed, ideateHistory, countStartedToday, countOpenLoopIssues, loopPrCiConclusions, hasLabel, LOOP_LABEL, LOOP_LABELS,
 } from './factory-loop-lib.mjs';
 
 const BACKLOG_FILE = '.kiro/specs/backlog/alive-world.md';
@@ -21,13 +21,16 @@ const LABELS = [
 const R = repo();
 const DRY = process.env.DRY_RUN === 'true';
 
+// Create only the labels that are missing: never rewrite the color or description of a label the owner set.
 function ensureLabels() {
   for (const [name, color, description] of LABELS) {
-    gh(['label', 'create', name, '--repo', R, '--color', color, '--description', description, '--force']);
+    try {
+      api(`repos/${R}/labels/${encodeURIComponent(name)}`);
+    } catch {
+      gh(['label', 'create', name, '--repo', R, '--color', color, '--description', description]);
+    }
   }
 }
-
-const hasLabel = (item, name) => (item.labels ?? []).some((l) => (typeof l === 'string' ? l : l.name) === name);
 
 // Same logic as automerge.mjs: ci on main from push or workflow_dispatch.
 function recentCiConclusions() {
@@ -38,34 +41,16 @@ function recentCiConclusions() {
     .map((r) => r.conclusion);
 }
 
-// The two latest completed ci runs of factory/* PR branches (pull_request events), latest first.
+// The latest completed ci run of each of the two most recent factory/* PR branches (pull_request events), latest first.
+// Fetches 100 runs so non-factory traffic is less likely to hide them.
 function recentLoopPrCiConclusions() {
-  const res = api(`repos/${R}/actions/workflows/ci.yml/runs?event=pull_request&status=completed&per_page=30`);
-  return res.workflow_runs
-    .filter((r) => String(r.head_branch ?? '').startsWith('factory/') && r.conclusion !== 'cancelled' && r.conclusion !== 'skipped')
-    .slice(0, 2)
-    .map((r) => r.conclusion);
+  const res = api(`repos/${R}/actions/workflows/ci.yml/runs?event=pull_request&status=completed&per_page=100`);
+  return loopPrCiConclusions(res.workflow_runs);
 }
 
-function ideateHistory(issues, prs, backlogTitles) {
-  const knownOther = [...issues, ...prs].map((i) => i.title ?? '');
-  const ideate = issues
-    .filter((i) => hasLabel(i, LOOP_LABEL) && String(i.body ?? '').includes(IDEATE_MARKER))
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-  return ideate.map((issue, idx) => {
-    if (issue.state === 'open') return { state: 'open', fruitful: false };
-    if (idx >= 2) return { state: 'closed', fruitful: false }; // only the latest two matter
-    const closing = prs.find((p) => p.merged && new RegExp(`\\b(?:closes|fixes|resolves)\\s+#${issue.number}\\b`, 'i').test(p.body ?? ''));
-    if (!closing) return { state: 'closed', fruitful: false };
-    try {
-      const files = api(`repos/${R}/pulls/${closing.number}/files?per_page=100`, { paginate: true });
-      const f = files.find((x) => x.filename === BACKLOG_FILE);
-      return { state: 'closed', fruitful: Boolean(f && addedNovelRow(f.patch, [...backlogTitles, ...knownOther])) };
-    } catch (err) {
-      console.error(`ideate history lookup failed (counted as fruitless): ${String(err.message).split('\n')[0]}`);
-      return { state: 'closed', fruitful: false };
-    }
-  });
+function backlogPatch(prNumber) {
+  const files = api(`repos/${R}/pulls/${prNumber}/files?per_page=100`, { paginate: true });
+  return files.find((x) => x.filename === BACKLOG_FILE)?.patch;
 }
 
 function upsertStatus(code, reason) {
@@ -117,7 +102,8 @@ function main() {
   const prs = all.filter((i) => i.pull_request).map((i) => ({ ...i, merged: Boolean(i.pull_request.merged_at) }));
 
   const dayStart = jstDayStartMs(jstDate(new Date()));
-  const startedToday = issues.filter((i) => hasLabel(i, LOOP_LABEL) && Date.parse(i.created_at) >= dayStart).length;
+  const startedToday = countStartedToday(issues, dayStart);
+  const openLoopIssues = countOpenLoopIssues(issues);
   const base = api(`repos/${R}`).default_branch;
   const openLoopPrs = api(`repos/${R}/pulls?state=open&base=${encodeURIComponent(base)}&per_page=100`, { paginate: true })
     .filter((p) => String(p.head?.ref ?? '').startsWith('factory/')).length;
@@ -126,14 +112,14 @@ function main() {
   let task = idea ? buildIssue(idea) : null;
   if (!idea && remainingIdeas({ ideas, issues, prs }).length === 0) {
     // Every backlog idea is used: allow one ideate task unless the well is dry.
-    if (ideateAllowed({ ideateIssues: ideateHistory(issues, prs, ideas.map((i) => i.title)) })) {
+    if (ideateAllowed({ ideateIssues: ideateHistory({ issues, prs, backlogTitles: ideas.map((i) => i.title), fetchBacklogPatch: backlogPatch, warn: console.error }) })) {
       idea = { id: undefined };
       task = buildIdeateIssue();
     }
   }
 
   const verdict = decideLoop({
-    enabled, startedToday, openLoopPrs, recentCiRuns: recentCiConclusions(), recentLoopPrCiRuns: recentLoopPrCiConclusions(), idea, limits,
+    enabled, startedToday, openLoopPrs, openLoopIssues, recentCiRuns: recentCiConclusions(), recentLoopPrCiRuns: recentLoopPrCiConclusions(), idea, limits,
   });
   summary(`Factory loop: ${verdict.code}. ${verdict.reason}`);
 

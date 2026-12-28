@@ -30,6 +30,7 @@ jobs:
       FACTORY_LOOP_ENABLED: ${{ vars.FACTORY_LOOP_ENABLED }}
       FACTORY_LOOP_DAILY_LIMIT: ${{ vars.FACTORY_LOOP_DAILY_LIMIT }}
       FACTORY_LOOP_MAX_OPEN_PRS: ${{ vars.FACTORY_LOOP_MAX_OPEN_PRS }}
+      FACTORY_LOOP_MAX_OPEN_ISSUES: ${{ vars.FACTORY_LOOP_MAX_OPEN_ISSUES }}
     steps:
       - uses: actions/checkout@v4
         with:

@@ -145,3 +145,33 @@ export const searchTime = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/
 export function jstDayStartMs(day) {
   return Date.parse(`${day}T00:00:00+09:00`);
 }
+
+/**
+ * Issue numbers a PR is linked to: every GitHub closing keyword form (close/closes/closed, fix/fixes/fixed,
+ * resolve/resolves/resolved, optional colon, optional owner/repo before #N) plus the number in a
+ * `factory/<number>-slug` head branch.
+ */
+export function linkedIssueNumbers({ body = '', headRef = '' } = {}) {
+  const numbers = new Set();
+  const re = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+(?:[\w.-]+\/[\w.-]+)?#(\d+)/gi;
+  for (const m of String(body ?? '').matchAll(re)) numbers.add(Number(m[1]));
+  const branch = /^factory\/(\d+)(?:-|$)/.exec(String(headRef ?? ''));
+  if (branch) numbers.add(Number(branch[1]));
+  return [...numbers];
+}
+
+/**
+ * True when the PR belongs to the factory loop and the owner must merge it. Fails closed: a failed lookup holds
+ * the PR, and so does a factory/* branch whose linked issue cannot be determined.
+ * pr: { labels: string[], body, headRef }, issueLabels(n): label names of issue n (may throw).
+ */
+export function isLoopHeldPr({ labels = [], body = '', headRef = '' } = {}, issueLabels) {
+  try {
+    if ((labels ?? []).some((l) => String(l) === 'factory-loop')) return true;
+    const numbers = linkedIssueNumbers({ body, headRef });
+    if (numbers.length === 0) return String(headRef ?? '').startsWith('factory/');
+    return numbers.some((n) => issueLabels(n).includes('factory-loop'));
+  } catch {
+    return true;
+  }
+}

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  linkedIssueNumbers, isLoopHeldPr,
   decide, touchesGate, gateLabels, missingSections, ciBrakeOn, dailyLimit,
   DEFAULT_DAILY_LIMIT, jstDate, jstDayStartMs,
 } from './automerge-lib.mjs';
@@ -149,4 +150,30 @@ test('loopHeld holds a factory-loop PR even when every other condition passes', 
   assert.match(held.reason, /オーナー/);
   assert.equal(decide({ ...base(), loopHeld: false }).merge, true);
   assert.equal(decide(base()).merge, true);
+});
+
+test('linkedIssueNumbers accepts every closing keyword form and the factory branch number', () => {
+  const nums = (body, headRef) => linkedIssueNumbers({ body, headRef }).sort((a, b) => a - b);
+  assert.deepEqual(nums('Closes #7'), [7]);
+  assert.deepEqual(nums('closes: #7'), [7]);
+  assert.deepEqual(nums('Fixes owner/repo#8'), [8]);
+  assert.deepEqual(nums('Resolved #9 and fixed: #10, close #11, resolve #12, fix #13, closed #14, resolves #15'), [9, 10, 11, 12, 13, 14, 15]);
+  assert.deepEqual(nums('see #99, closest to #98'), []);
+  assert.deepEqual(nums('', 'factory/6-factory-loop'), [6]);
+  assert.deepEqual(nums('Closes #6', 'factory/6-x'), [6]);
+  assert.deepEqual(nums('', 'feature/6-x'), []);
+  assert.deepEqual(linkedIssueNumbers(), []);
+});
+
+test('isLoopHeldPr holds by label, by linked loop issue, by factory branch, and when the lookup fails', () => {
+  const lookup = (map) => (n) => { if (!(n in map)) throw new Error('404'); return map[n]; };
+  const labels = lookup({ 7: ['factory-loop', 'kiro'], 8: ['factory'] });
+  assert.equal(isLoopHeldPr({ labels: ['factory-loop'], body: '', headRef: 'x' }, labels), true);
+  assert.equal(isLoopHeldPr({ labels: [], body: 'Closes: #7', headRef: 'x' }, labels), true);
+  assert.equal(isLoopHeldPr({ labels: [], body: 'Fixes owner/repo#7', headRef: 'x' }, labels), true);
+  assert.equal(isLoopHeldPr({ labels: [], body: 'no link', headRef: 'factory/7-slug' }, labels), true);
+  assert.equal(isLoopHeldPr({ labels: [], body: 'Closes #8', headRef: 'factory/8-slug' }, labels), false);
+  assert.equal(isLoopHeldPr({ labels: [], body: 'no link', headRef: 'factory/slug' }, labels), true);
+  assert.equal(isLoopHeldPr({ labels: [], body: 'no link', headRef: 'feature/x' }, labels), false);
+  assert.equal(isLoopHeldPr({ labels: [], body: 'Closes #404', headRef: 'x' }, labels), true);
 });
