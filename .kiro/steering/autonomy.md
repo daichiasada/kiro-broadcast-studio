@@ -15,6 +15,7 @@ All must hold (logic in `.github/scripts/automerge-lib.mjs`):
 4. `e2e-preview` is successful on the PR head commit (commit status published by `e2e-preview.yml`).
 5. The PR body has all required sections (below), each with content.
 6. The brake is off (below).
+7. It is not a factory loop PR: a PR linked to an issue labelled `factory-loop` (closing keyword or `factory/<number>-` branch), or carrying that label, or on a `factory/*` branch with no determinable issue, is never auto-merged (code `loop-held`); the owner merges it. See `factory-loop.md`. / ファクトリーループのPRは自動マージされない(`loop-held`)。
 
 ## Owner gates / オーナーゲート
 These always need the owner, never auto-merged:

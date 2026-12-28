@@ -100,6 +100,7 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [x] 17.1 Backend: `server/factory.mjs`, `GET /api/factory`, tests (R17.1 to R17.5).
     Done when: `npm run check` passes.
   - [x] 17.2 UI: Factory tile in the Cloud area with state in words (R16.25, R17.5).
+    Status: partly done. Done: `npm run check`, e2e twice (43 passed each, mock backend), JS size (+4.6 kB), dependencies unchanged, contrast calculation, scripted keyboard walkthrough, R16 coverage matrix. Remains: `npm run secrets`, VoiceOver, human keyboard run, e2e on the real stack and the PR preview, R16.26 frame count, follow-up tasks for the gaps. See `review-notes.md`.
 - [x] 5. Resilience and polish (R7)
   - [x] 5.1 Wake-up/loading state and error handling.
   - [x] 5.2 Accessibility: keyboard focus on Kiros, reduced motion.
