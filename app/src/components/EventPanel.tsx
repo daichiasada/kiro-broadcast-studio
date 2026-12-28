@@ -1,13 +1,10 @@
 import { EVENTS, EVENT_TYPES, type EventType } from '../events'
-import type { LogEntry } from '../useEvents'
-import { kiroBySlug } from '../catalog'
 import { Countdown } from './Countdown'
 import type { BeaconState, HealthEvent } from '../health'
 
 interface Props {
   busy: boolean
   disabled: boolean
-  log: LogEntry[]
   agencyBusy: boolean
   newsOn: boolean
   health: { state: BeaconState; text: string; events: HealthEvent[] }
@@ -17,7 +14,7 @@ interface Props {
   onRunAgent: () => void
 }
 
-export function EventPanel({ busy, disabled, agencyBusy, newsOn, health, onDrill, log, onRun, nextRunAt, onRunAgent }: Props) {
+export function EventPanel({ busy, disabled, agencyBusy, newsOn, health, onDrill, onRun, nextRunAt, onRunAgent }: Props) {
   return (
     <section className="w-full rounded-xl border border-violet-200 bg-white p-4 shadow-sm">
       <h2 className="mb-2 text-sm font-bold text-violet-900">Ad agency agent</h2>
@@ -68,19 +65,6 @@ export function EventPanel({ busy, disabled, agencyBusy, newsOn, health, onDrill
         </ul>
       )}
       <p className="mt-1 text-xs text-gray-500">Only an alert in the home Region (Tokyo) interrupts the broadcast. Events elsewhere are listed, nothing more.</p>
-      <h3 className="mb-1 mt-4 text-xs font-bold uppercase text-gray-500">Station log</h3>
-      {log.length === 0 ? (
-        <p className="text-sm text-gray-500">Nothing yet. Press a button to see how the Kiros react.</p>
-      ) : (
-        <ul className="max-h-40 space-y-1 overflow-y-auto text-sm">
-          {log.map((l) => (
-            <li key={l.id}>
-              <span className="font-medium">{kiroBySlug(l.kiro_slug)?.name ?? l.kiro_slug}:</span> {l.message}
-              {l.source === 'fallback' && <span className="ml-1 text-xs text-gray-400">(offline reply)</span>}
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   )
 }

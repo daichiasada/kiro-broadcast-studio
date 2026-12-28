@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useAlive } from './useAlive'
 import { useReducedMotion } from './useReducedMotion'
 import { resetGuest } from './guest'
-import { InfoPanel } from './components/InfoPanel'
-import { CmPanel } from './components/CmPanel'
+import { InfoSheet } from './components/InfoSheet'
+import { OnAir } from './components/OnAir'
 import { EventPanel } from './components/EventPanel'
 import { Station } from './components/Station'
 import { serviceTiles } from './awsServices'
@@ -96,29 +96,27 @@ export default function App() {
 
       <div className="grid w-full gap-4">
         <Station station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tiles={tiles} block={channel.block} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'delivering' ? 'transit' : 'desk') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={eventBubbles} blinking={alive.blinking} habit={alive.habit} ambient={alive.ambient} onSelect={setSelected} />
-        <div className="flex flex-col gap-4">
-          <CmPanel
-            job={cm.job}
-            nextRunAt={cm.nextRunAt}
-            lastRun={cm.lastRun}
-            library={cm.library}
-            upNext={cm.upNext}
-            spot={cm.spot}
-            reports={cm.reports}
-            prodJob={prod.job}
-            programLibrary={prod.library}
-            programReports={prod.reports}
-            guide={prod.guide}
+        <div>
+          <h2 className="mb-1 text-xs font-bold uppercase text-amber-700">4. On air</h2>
+          <OnAir
             block={channel.block}
             sceneIndex={channel.sceneIndex}
             remaining={channel.remaining}
+            spot={cm.spot}
+            cmWaiting={!!cm.upNext}
             onSkip={channel.skipToBreak}
             onVideoEnded={channel.videoEnded}
           />
-          <InfoPanel slug={selected} onClose={() => setSelected(null)} />
         </div>
       </div>
-      <EventPanel busy={busy} agencyBusy={!!cm.job} newsOn={!!channel.newsEvent} health={{ ...beacon, events: health.events }} onDrill={() => channel.interrupt(DRILL_EVENT)} disabled={status !== 'ready'} log={log} onRun={(t) => void run(t)} nextRunAt={cm.nextRunAt} onRunAgent={cm.runNow} />
+      <EventPanel busy={busy} agencyBusy={!!cm.job} newsOn={!!channel.newsEvent} health={{ ...beacon, events: health.events }} onDrill={() => channel.interrupt(DRILL_EVENT)} disabled={status !== 'ready'} onRun={(t) => void run(t)} nextRunAt={cm.nextRunAt} onRunAgent={cm.runNow} />
+      <InfoSheet
+        selected={selected}
+        onClose={() => setSelected(null)}
+        agency={{ job: cm.job, nextRunAt: cm.nextRunAt, lastRun: cm.lastRun, reports: cm.reports, disabled: status !== 'ready', onRunAgent: cm.runNow }}
+        production={{ prodJob: prod.job, programLibrary: prod.library, programReports: prod.reports }}
+        station={{ block: channel.block, upNext: cm.upNext, guide: prod.guide, programLibrary: prod.library, library: cm.library, log }}
+      />
       <footer className="pb-4 text-xs text-gray-500">
         You are playing as an automatic guest. No sign-up needed.{' '}
         <button
