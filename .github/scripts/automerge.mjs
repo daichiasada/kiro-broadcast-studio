@@ -60,6 +60,14 @@ function upsertComment(number, text) {
   }
 }
 
+function safely(fn) {
+  try {
+    fn();
+  } catch (err) {
+    console.error(`non-fatal: ${String(err.message).split('\n')[0]}`);
+  }
+}
+
 function main() {
   if (!DRY) ensureLabels();
   const limit = dailyLimit(process.env);
@@ -90,21 +98,31 @@ function main() {
 
     if (DRY) continue;
     if (!verdict.merge) {
-      upsertComment(pr.number, `**自動マージしません / Not auto-merged**\n\n${verdict.reason}\n\nオーナーがレビューします。 / The owner will review.`);
+      safely(() => upsertComment(pr.number, `**自動マージしません / Not auto-merged**\n\n${verdict.reason}\n\nオーナーがレビューします。 / The owner will review.`));
       continue;
     }
+    let merged = false;
     try {
       // Add the label first so a merged PR is always reported, then merge only if the head is unchanged.
       gh(['pr', 'edit', String(pr.number), '--repo', R, '--add-label', 'post-report']);
       gh(['pr', 'merge', String(pr.number), '--repo', R, '--squash', '--match-head-commit', sha]);
-      mergedToday += 1;
-      dispatchCi();
-      upsertComment(pr.number, `**自動マージしました (事後報告) / Auto-merged (post-report)**\n\nCI check: success / e2e-preview: success\n\n確認したらラベル \`confirmed\` を付けてください。戻すには \`git revert\` のPRを作ります。\nAdd the label \`confirmed\` once you have checked it. To undo, open a \`git revert\` PR.`);
+      merged = true;
     } catch (err) {
-      gh(['pr', 'edit', String(pr.number), '--repo', R, '--remove-label', 'post-report']);
-      upsertComment(pr.number, `**自動マージに失敗しました / Auto-merge failed**\n\nThe merge call was rejected (for example branch protection or a new commit). The owner will review. / マージが拒否されました。オーナーが確認します。`);
       console.error(`#${pr.number} merge failed: ${String(err.message).split('\n')[0]}`);
+      // Cleanup must not abort the loop, and must not run if the PR did get merged.
+      safely(() => gh(['pr', 'edit', String(pr.number), '--repo', R, '--remove-label', 'post-report']));
+      safely(() => upsertComment(pr.number, `**自動マージに失敗しました / Auto-merge failed**\n\nThe merge call was rejected (for example branch protection or a new commit). The owner will review. / マージが拒否されました。オーナーが確認します。`));
     }
+    if (!merged) continue;
+
+    // Post-merge steps: a failure here never undoes the merge or the label.
+    mergedToday += 1;
+    dispatchCi();
+    safely(() => upsertComment(pr.number, `**自動マージしました (事後報告) / Auto-merged (post-report)**\n\nCI check: success / e2e-preview: success\n\n確認したらラベル \`confirmed\` を付けてください。戻すには \`git revert\` のPRを作ります。\nAdd the label \`confirmed\` once you have checked it. To undo, open a \`git revert\` PR.`));
+    // The brake reads ci results once per run. Stop after one merge: the dispatched ci run ends with a
+    // workflow_run event that starts the next pass with a fresh result.
+    console.log('merged one PR; stopping so the next run sees the new ci result');
+    break;
   }
 }
 

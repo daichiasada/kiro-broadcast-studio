@@ -34,6 +34,8 @@ Auto-merge stops when any of these is true:
 - The PR has the label `pause-automerge`.
 - The two latest completed `ci` runs on `main` both failed. Merges made with the workflow token do not start `push` runs, so the workflow dispatches `ci` on `main` after each auto-merge (`ci.yml` has `workflow_dispatch`) and the brake reads push and dispatch runs.
 - The daily limit is reached: **100** merges per day, counted as PRs labelled `post-report` merged since 00:00 Asia/Tokyo (all search pages are read) (owner decision on issue #34). Override with the repository variable `AUTOMERGE_DAILY_LIMIT`.
+The runner merges at most one PR per run, so the next run (started by the `workflow_run` of the dispatched `ci`, or by the 15-minute cron) reads a fresh `ci` result before it merges again.
+Releasing the brake / ブレーキの解除: nothing auto-merges while the brake is on, so nothing dispatches `ci` either. The owner fixes `main` (or confirms a flaky failure) and then runs `ci` on `main` from the Actions tab (`workflow_dispatch`) or merges a fix. One successful run clears it. / オーナーが `main` を直すか、Actionsタブで `ci` を手動実行して成功させると解除されます。
 Disabling the `automerge` workflow in the Actions tab stops everything.
 
 ## PR body, required sections / PR本文の必須セクション
