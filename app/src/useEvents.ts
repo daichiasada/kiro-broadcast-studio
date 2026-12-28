@@ -41,6 +41,7 @@ export function useEvents(
   const [bubbles, setBubbles] = useState<Record<string, string>>({})
   const [log, setLog] = useState<LogEntry[]>([])
   const [busy, setBusy] = useState(false)
+  const [lastSource, setLastSource] = useState<'bedrock' | 'fallback' | null>(null)
   const busyRef = useRef(false)
   const timers = useRef<number[]>([])
 
@@ -70,6 +71,7 @@ export function useEvents(
       const eventId = (ins.data as { id: number } | null)?.id
 
       const { lines, source } = await fetchLines(type, opts?.updateId)
+      setLastSource(source)
       setBubbles({
         ...Object.fromEntries(ev.extras.map((p) => [p.slug, p.message])),
         ...Object.fromEntries(lines.map((l) => [l.kiro_slug, l.message])),
@@ -101,5 +103,5 @@ export function useEvents(
     [setKiro, setKiroIf],
   )
 
-  return { bubbles, log, busy, run }
+  return { bubbles, log, busy, run, lastSource }
 }

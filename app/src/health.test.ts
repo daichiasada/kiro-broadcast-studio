@@ -17,14 +17,14 @@ describe('beaconOf', () => {
     expect(beaconOf('checking', [], false).state).toBe('checking')
     expect(beaconOf('offline', [], false).state).toBe('offline')
     expect(beaconOf('ok', [], false).state).toBe('clear')
-    expect(beaconOf('ok', [ev({ regionCode: 'me-central-1' })], false)).toEqual({ state: 'elsewhere', text: '1 open event elsewhere' })
+    expect(beaconOf('ok', [ev({ regionCode: 'me-central-1' })], false)).toEqual({ state: 'elsewhere', text: '1 event elsewhere' })
     expect(beaconOf('ok', [ev({ regionCode: HOME_REGION })], false).state).toBe('alert')
   })
   it('goes to alert during a drill, even when offline', () => {
     expect(beaconOf('offline', [], true).state).toBe('alert')
   })
   it('does not call other Regions an alert', () => {
-    expect(beaconOf('ok', [ev({ regionCode: 'us-east-1' }), ev({ regionCode: 'eu-west-1' })], false).text).toBe('2 open events elsewhere')
+    expect(beaconOf('ok', [ev({ regionCode: 'us-east-1' }), ev({ regionCode: 'eu-west-1' })], false).text).toBe('2 events elsewhere')
   })
 })
 

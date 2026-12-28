@@ -2,15 +2,16 @@ import { BUILDINGS, KIROS, ROOMS, roomById, type BuildingId, type RoomId } from 
 import type { StationState } from '../state/kiroMachine'
 import { DELIVER_MS, REPORT_MS } from '../useCmPipeline'
 import { DELIVER_PROGRAM_MS, REPORT_PROGRAM_MS } from '../useProduction'
-import type { BeaconState } from '../health'
+import type { Tile, TileState } from '../awsServices'
 import { KiroCharacter } from './KiroCharacter'
 
 const W = 900
 const ROOM_H = 182
 /** Height of the sky above the buildings, where the Engineer Kiro lives. */
-const SKY_H = 120
-const HEIGHT = 1250
-const CLOUD_FEET = -22
+const SKY_H = 176
+const HEIGHT = 1306
+/** The Engineer Kiro stands on the cloud, 98 units below the top of the sky. */
+const CLOUD_FEET = 98 - SKY_H
 
 /**
  * Layout, in SVG units (inside the group that is shifted down by the sky).
@@ -33,6 +34,8 @@ const ROOM_RECT: Record<RoomId, { x: number; y: number; w: number }> = {
   home3: { x: 596, y: 926, w: 279 },
   cloud: { x: 24, y: -SKY_H, w: 852 },
 }
+
+const TILE_COLOR: Record<TileState, string> = { on: '#16a34a', warn: '#d97706', off: '#6b7280', alert: '#dc2626' }
 
 function Tape({ x, y }: { x: number; y: number }) {
   return (
@@ -70,7 +73,7 @@ interface Props {
   station: StationState
   selected: string | null
   tv: 'show' | 'cm' | 'standby' | 'news'
-  beacon: { state: BeaconState; text: string }
+  tiles: Tile[]
   emergency: boolean
   tape: 'hidden' | 'desk' | 'transit'
   shelf: number
@@ -82,7 +85,7 @@ interface Props {
   onSelect: (slug: string) => void
 }
 
-export function Station({ station, selected, tv, beacon, emergency, tape, shelf, report, reel, programShelf, programReport, bubbles, onSelect }: Props) {
+export function Station({ station, selected, tv, tiles, emergency, tape, shelf, report, reel, programShelf, programReport, bubbles, onSelect }: Props) {
   // Kiros visiting another room are spread out so they do not overlap.
   const offsetIn = (slug: string) => {
     const room = station[slug].room
@@ -91,7 +94,6 @@ export function Station({ station, selected, tv, beacon, emergency, tape, shelf,
   }
   const tvFill = tv === 'cm' ? '#fde68a' : tv === 'standby' ? '#d1d5db' : tv === 'news' ? '#fca5a5' : '#bfdbfe'
   const tvText = tv === 'cm' ? 'CM' : tv === 'standby' ? 'STANDBY' : tv === 'news' ? 'NEWS' : 'SHOW'
-  const beaconColor = { clear: '#16a34a', elsewhere: '#d97706', alert: '#dc2626', offline: '#6b7280', checking: '#6b7280' }[beacon.state]
 
   return (
     <svg
@@ -102,20 +104,41 @@ export function Station({ station, selected, tv, beacon, emergency, tape, shelf,
     >
       {/* Sky: the Engineer Kiro builds the world from up here */}
       <rect x="10" y="4" width={W - 20} height={SKY_H - 14} rx="14" fill="#e0f2fe" stroke="#7dd3fc" strokeWidth="2" strokeDasharray="6 5" />
-      <text x="26" y="24" fontSize="12" fontWeight="700" fill="#0369a1">THE CLOUD · outside every building</text>
+      <text x="26" y="24" fontSize="12" fontWeight="700" fill="#0369a1">THE CLOUD · the AWS services this world runs on (click a tile)</text>
       <g aria-hidden="true" fill="#fff" stroke="#bae6fd" strokeWidth="2">
         <ellipse cx="450" cy="100" rx="96" ry="16" />
         <ellipse cx="400" cy="92" rx="40" ry="18" />
         <ellipse cx="505" cy="92" rx="46" ry="18" />
-        <ellipse cx="780" cy="70" rx="64" ry="14" />
+        <ellipse cx="790" cy="60" rx="64" ry="14" />
+        <ellipse cx="130" cy="70" rx="60" ry="14" />
       </g>
-      {/* AWS Health beacon: the public AWS Health Dashboard, read through our server */}
-      <g aria-label={`AWS Health: ${beacon.text}`} role="img">
-        <rect x="24" y="34" width="210" height="58" rx="10" fill="#fff" stroke={beaconColor} strokeWidth="3" />
-        <circle cx="52" cy="63" r="11" fill={beaconColor} className={beacon.state === 'alert' ? 'beacon-alert' : undefined} />
-        <text x="72" y="56" fontSize="12" fontWeight="700" fill="#0f172a">AWS HEALTH</text>
-        <text x="72" y="74" fontSize="11" fill="#374151">{beacon.text}</text>
-      </g>
+      {/* The AWS services this world really runs on. Click a tile to learn what it does here. */}
+      {tiles.map((t, i) => {
+        const x = 24 + i * 142
+        const color = TILE_COLOR[t.state]
+        const isSel = selected === `svc:${t.id}`
+        return (
+          <g
+            key={t.id}
+            role="button"
+            tabIndex={0}
+            aria-label={`${t.name}: ${t.sub}`}
+            className="svc-tile"
+            onClick={() => onSelect(`svc:${t.id}`)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                onSelect(`svc:${t.id}`)
+              }
+            }}
+          >
+            <rect x={x} y="118" width="134" height="40" rx="8" fill="#fff" stroke={isSel ? '#4c1d95' : color} strokeWidth={isSel ? 4 : 3} />
+            <circle cx={x + 14} cy="138" r="6" fill={color} className={t.state === 'alert' ? 'beacon-alert' : undefined} />
+            <text x={x + 26} y="134" fontSize="11" fontWeight="700" fill="#0f172a">{t.name}</text>
+            <text x={x + 26} y="149" fontSize="10" fill="#374151">{t.sub}</text>
+          </g>
+        )
+      })}
       <g transform={`translate(0 ${SKY_H})`}>
         {BUILDINGS.map((b) => {
           if (b.id === 'sky') return null

@@ -69,6 +69,11 @@ Each delivery is saved as `program_delivered` and each airing as `program_aired`
 Why not Bedrock: the news text comes from outside, so it never goes into a prompt. Kiro lines are fixed.
 Alert look: red frame pulsing at 1 Hz at most, static under `prefers-reduced-motion`. Saved as `news_flash` (migration `allow_news_flash_event`).
 
+## The Cloud: AWS service map (R14)
+`src/awsServices.ts` holds the 6 tiles (id, name, what it does here, where you see it, official doc link) and `serviceTiles()`, a pure function that turns the app state (beacon state, last reply source) into tile states. The sky band is taller (`SKY_H`) so a row of tiles sits under the Engineer Kiro. The AWS Health tile replaces the old separate beacon. Tiles are keyboard-focusable SVG buttons; selecting one shows a service card in the info panel (selection id `svc:<id>`).
+`useEvents` exposes `lastSource` (bedrock or fallback) for the Bedrock tile.
+Not listed on purpose: anything the app does not use (for example Lambda, S3). Add a tile only when the code uses the service.
+
 ## Events
 - `Add CM Slot`: Programming works, Gateway works, Ops idles. 
 - `Gateway Spike`: Gateway alert, Ops moves to Gateway room and works, Programming watches. Master Control stands by on the backup feed.

@@ -65,7 +65,7 @@ export const KIROS: KiroDef[] = [
   {
     slug: 'engineer', name: 'Engineer Kiro', role: 'Builds this whole world', layer: 'Platform',
     homeRoom: 'cloud', homeX: 450, color: '#7dd3fc',
-    blurb: 'Lives in the cloud, outside every building. Builds and deploys the whole world: the buildings, the database and the sign-in. This is where AWS Amplify comes in.',
+    blurb: 'Lives in the cloud, outside every building. Builds this world with Kiro and the AWS services shown on the tiles below: click one to see what it does here.',
   },
   {
     slug: 'cm_creator', name: 'CM Creator Kiro', role: 'Makes commercials', layer: 'Business',

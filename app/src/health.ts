@@ -41,7 +41,7 @@ export function beaconOf(status: 'checking' | 'ok' | 'offline', events: HealthEv
   if (status === 'checking') return { state: 'checking', text: 'Checking...' }
   if (status === 'offline') return { state: 'offline', text: 'Feed offline' }
   const elsewhere = events.filter((e) => !isHomeAlert(e) && e.level !== 'info').length
-  if (elsewhere > 0) return { state: 'elsewhere', text: `${elsewhere} open event${elsewhere === 1 ? '' : 's'} elsewhere` }
+  if (elsewhere > 0) return { state: 'elsewhere', text: `${elsewhere} event${elsewhere === 1 ? '' : 's'} elsewhere` }
   return { state: 'clear', text: `All clear in ${HOME_REGION_NAME}` }
 }
 

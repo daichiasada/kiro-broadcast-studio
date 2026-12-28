@@ -4,6 +4,7 @@ import { InfoPanel } from './components/InfoPanel'
 import { CmPanel } from './components/CmPanel'
 import { EventPanel } from './components/EventPanel'
 import { Station } from './components/Station'
+import { serviceTiles } from './awsServices'
 import { beaconOf, DRILL_EVENT, type HealthEvent } from './health'
 import { useChannel } from './useChannel'
 import { useHealth } from './useHealth'
@@ -14,7 +15,7 @@ import { useStation } from './useStation'
 
 export default function App() {
   const { station, status, error, retry, setKiro, setKiroIf } = useStation()
-  const { bubbles, log, busy, run } = useEvents(setKiro, setKiroIf)
+  const { bubbles, log, busy, run, lastSource } = useEvents(setKiro, setKiroIf)
   const cm = useCmPipeline(setKiro, setKiroIf, run)
   const prod = useProduction(status === 'ready', setKiro, setKiroIf)
   // Emergency news. Order: Gateway receives the alert, Master Control orders the flash, the station cuts.
@@ -56,6 +57,7 @@ export default function App() {
   const health = useHealth(status === 'ready', (e) => channel.interrupt(e))
   const drillOn = !!channel.newsEvent?.drill
   const beacon = beaconOf(health.status, health.events, drillOn)
+  const tiles = serviceTiles({ beacon, lastSource })
   const [selected, setSelected] = useState<string | null>(null)
 
   return (
@@ -74,7 +76,7 @@ export default function App() {
       )}
 
       <div className="grid w-full gap-4 md:grid-cols-[1fr_340px]">
-        <Station station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} beacon={beacon} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'creating' ? 'desk' : 'transit') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={{ ...cm.bubbles, ...prod.bubbles, ...bubbles }} onSelect={setSelected} />
+        <Station station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tiles={tiles} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'creating' ? 'desk' : 'transit') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={{ ...cm.bubbles, ...prod.bubbles, ...bubbles }} onSelect={setSelected} />
         <div className="flex flex-col gap-4">
           <CmPanel
             job={cm.job}

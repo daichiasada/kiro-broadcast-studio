@@ -54,7 +54,7 @@ User story: As a visitor, I see how a commercial about the latest AWS and Kiro u
 ## R11 Roles
 User story: As a visitor, I can tell who does what, and which IT layer each role belongs to.
 - Inside the Broadcast Station: Programming Kiro (Business: decides which program and which CM airs and when, reports back to the agency and the production company), Gateway Kiro (Integration: receives CMs and programs from outside, sends the signal out), Master Control Kiro (Infrastructure & Ops: plays programs and CMs on air, and is the one who orders an emergency news flash), Ops Kiro (Infrastructure & Ops: monitors, scales).
-- Engineer Kiro SHALL live in "The Cloud", above and outside every building (layer Platform). Engineer builds and deploys the whole world and is not part of the broadcast chain.
+- Engineer Kiro SHALL live in "The Cloud", above and outside every building (layer Platform). Engineer builds the world with Kiro and AWS services and is not part of the broadcast chain.
 - Each role SHALL own one visible step of the CM flow or of an incident, with a speech bubble.
 - Scenes that share a Kiro (a CM on air during an incident) SHALL NOT undo each other's states.
 - No content-review ("kosa") step in the MVP.
@@ -84,3 +84,10 @@ User story: As a visitor, I see the station drop everything for an emergency new
 - Feed text SHALL be treated as untrusted: shown as plain text only, never sent to Amazon Bedrock.
 - The red alert SHALL NOT flash faster than once per second and SHALL be static when the visitor prefers reduced motion.
 - Each news flash SHALL be saved as an event (`news_flash`, with `source` drill or live).
+
+## R14 The Cloud: the AWS services behind this world
+User story: As a judge or visitor, I can see which real AWS services this app runs on, what each one does here, and whether it is live.
+- The Cloud SHALL show one tile for each service the app really uses: AWS Amplify, PostgreSQL (Amplify backend), Better Auth (Amplify auth), Amazon Bedrock, AWS Health, and Kiro (the build tool). It SHALL NOT list a service the app does not use.
+- Clicking a tile (or pressing Enter on it) SHALL show what it does in this app, where the visitor sees it, and a link to the official documentation. Links SHALL go to official hosts only.
+- Tiles SHALL show honest state. The Bedrock tile SHALL say whether the last speech bubbles came from Bedrock ("Live replies") or from the fixed fallback lines ("Offline replies"), and "Not used yet" before any. The AWS Health tile SHALL show the feed state and SHALL pulse (once per second at most, static under reduced motion) while a home-Region alert or drill is on.
+- Where the app runs locally in Docker instead of AWS, the tile text SHALL say so.
