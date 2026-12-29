@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { KIROS, ROOMS } from '../catalog'
 import {
-  ANTENNAS, BUILDING_BOX, CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, MAP_FONT,
-  BREAK_CORNER, MASTER_ROOM, MIN_TOWN_PX, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox,
+  ANTENNAS, BREAK_CORNER, BUILDING_BOX, CM_SHELF, CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, KIRO_HIT,
+  KIRO_SPOT, MAP_FONT, MASTER_ROOM, MIN_TOWN_PX, PROGRAM_SHELF, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox, shelfSlot,
   type Box, type Point,
 } from './layout'
 
@@ -173,9 +173,8 @@ describe('master control room', () => {
 describe('break corner', () => {
   const props = Object.entries(BREAK_CORNER) as [string, Box][]
   const f = FLOOR_BOX.gateway
-  const floorInset: Box = { x: f.x + 8, y: f.y + 6, w: f.w - 16, h: f.h - 12 }
   it('sits inside the gateway floor', () => {
-    for (const [name, b] of props) expect(inside(b, floorInset), name).toBe(true)
+    for (const [name, b] of props) expect(inside(b, FLOOR_INSET(f)), name).toBe(true)
   })
   it('does not overlap any Kiro hit box', () => {
     for (const [name, b] of props)
@@ -191,5 +190,111 @@ describe('break corner', () => {
   it('keeps the props apart', () => {
     for (let i = 0; i < props.length; i++)
       for (let j = i + 1; j < props.length; j++) expect(overlap(props[i][1], props[j][1]), `${props[i][0]} vs ${props[j][0]}`).toBe(false)
+  })
+})
+
+describe('master room inside the drawn infra floor', () => {
+  it('keeps every prop inside the inset rect', () => {
+    for (const [name, b] of Object.entries(MASTER_ROOM)) expect(inside(b, FLOOR_INSET(FLOOR_BOX.infra)), name).toBe(true)
+  })
+})
+
+describe('floor slabs and plates', () => {
+  const floors = Object.keys(FLOOR_PLATE) as (keyof typeof FLOOR_PLATE)[]
+  it('numbers the floors 3F, 2F, 1F from the top', () => {
+    expect(floors.map((f) => FLOOR_PLATE[f].text)).toEqual(['3F', '2F', '1F'])
+  })
+  it('puts a slab on each floor boundary, inside the station and clear of Kiro hit boxes', () => {
+    const slabs = Object.values(FLOOR_SLAB)
+    expect(slabs).toHaveLength(2)
+    const bounds = [FLOOR_BOX.gateway.y, FLOOR_BOX.infra.y]
+    slabs.forEach((s, i) => {
+      expect(inside(s, BUILDING_BOX.station)).toBe(true)
+      expect(s.y).toBeLessThanOrEqual(bounds[i])
+      expect(s.y + s.h).toBeGreaterThanOrEqual(bounds[i])
+      for (const [slug, p] of Object.entries(KIRO_SPOT)) expect(overlap(s, hitBox(p)), `slab ${i} vs ${slug}`).toBe(false)
+    })
+  })
+  it('keeps each plate inside its floor, clear of Kiros, visit points, the label card, shelves and master room', () => {
+    for (const f of floors) {
+      const box = FLOOR_PLATE[f].box
+      const fb = FLOOR_BOX[f]
+      expect(inside(box, FLOOR_INSET(fb)), f).toBe(true)
+      for (const [slug, p] of Object.entries(KIRO_SPOT)) expect(overlap(box, hitBox(p)), `${f} vs ${slug}`).toBe(false)
+      for (const p of VISIT_SPOT[f]) expect(pointIn(p, box), `${f} covers a visit point`).toBe(false)
+      expect(overlap(box, { x: fb.x + 12, y: fb.y + 10, w: 260, h: 46 }), `${f} vs label`).toBe(false)
+      if (f === 'programming') for (const r of [CM_SHELF.rack, PROGRAM_SHELF.rack]) expect(overlap(box, r), 'shelves').toBe(false)
+      if (f === 'infra') for (const [name, b] of Object.entries(MASTER_ROOM)) expect(overlap(box, b), name).toBe(false)
+    }
+  })
+  it('fits the MAP_FONT text', () => {
+    for (const f of floors) {
+      const { box, text } = FLOOR_PLATE[f]
+      expect(box.h).toBeGreaterThanOrEqual(MAP_FONT)
+      expect(box.w).toBeGreaterThanOrEqual(text.length * MAP_FONT)
+    }
+  })
+})
+
+describe('shelf racks', () => {
+  const shelves = [['CM', CM_SHELF], ['program', PROGRAM_SHELF]] as const
+  // Half sizes of the drawn items: tape 28 x 18, reel 24 x 24.
+  const half = { CM: { w: 14, h: 9 }, program: { w: 12, h: 12 } }
+  const slotBox = (name: 'CM' | 'program', i: number): Box => {
+    const p = shelfSlot(name === 'CM' ? CM_SHELF : PROGRAM_SHELF, i)
+    return { x: p.x - half[name].w, y: p.y - half[name].h, w: half[name].w * 2, h: half[name].h * 2 }
+  }
+  it('holds 5 tapes and 6 reels', () => {
+    expect(CM_SHELF.count).toBe(5)
+    expect(PROGRAM_SHELF.count).toBe(6)
+  })
+  it('contains every slot and stays inside the programming floor', () => {
+    for (const [name, s] of shelves) {
+      expect(inside(s.rack, FLOOR_BOX.programming), name).toBe(true)
+      for (let i = 0; i < s.count; i++) expect(inside(slotBox(name, i), s.rack), `${name} slot ${i}`).toBe(true)
+    }
+  })
+  it('does not overlap any Kiro hit box, visit point or the floor label card', () => {
+    const f = FLOOR_BOX.programming
+    const label: Box = { x: f.x + 12, y: f.y + 10, w: 260, h: 46 }
+    for (const [name, s] of shelves) {
+      for (const [slug, p] of Object.entries(KIRO_SPOT)) expect(overlap(s.rack, hitBox(p)), `${name} vs ${slug}`).toBe(false)
+      for (const p of VISIT_SPOT.programming) expect(pointIn(p, s.rack), `${name} covers a visit point`).toBe(false)
+      expect(overlap(s.rack, label), `${name} vs label`).toBe(false)
+    }
+  })
+  it('keeps the two racks apart', () => {
+    expect(overlap(CM_SHELF.rack, PROGRAM_SHELF.rack)).toBe(false)
+  })
+  it('keeps the racks clear of the floor slabs and plates', () => {
+    for (const [name, s] of shelves) {
+      for (const [slab, b] of Object.entries(FLOOR_SLAB)) expect(overlap(s.rack, b), `${name} vs ${slab}`).toBe(false)
+      for (const [floor, p] of Object.entries(FLOOR_PLATE)) expect(overlap(s.rack, p.box), `${name} vs ${floor} plate`).toBe(false)
+    }
+  })
+  it('keeps the slot positions the tapes and reels had before the racks', () => {
+    expect(shelfSlot(CM_SHELF, 0)).toEqual({ x: 380, y: 373 })
+    expect(shelfSlot(CM_SHELF, 5)).toEqual({ x: 550, y: 373 })
+    expect(shelfSlot(PROGRAM_SHELF, 0)).toEqual({ x: 602, y: 373 })
+    expect(shelfSlot(PROGRAM_SHELF, 6)).toEqual({ x: 782, y: 373 })
+  })
+})
+
+describe('station decorations do not overlap each other', () => {
+  const decor: [string, Box][] = [
+    ['CM rack', CM_SHELF.rack],
+    ['program rack', PROGRAM_SHELF.rack],
+    ...Object.entries(FLOOR_SLAB).map(([k, b]): [string, Box] => [`slab ${k}`, b]),
+    ...Object.entries(FLOOR_PLATE).map(([k, p]): [string, Box] => [`plate ${k}`, p.box]),
+    ...Object.entries(BREAK_CORNER).map(([k, b]): [string, Box] => [`break ${k}`, b]),
+    ...Object.entries(MASTER_ROOM).map(([k, b]): [string, Box] => [`master ${k}`, b]),
+  ]
+  it('keeps racks, slabs, plates, the break corner and the master room apart', () => {
+    for (let i = 0; i < decor.length; i++)
+      for (let j = i + 1; j < decor.length; j++) expect(overlap(decor[i][1], decor[j][1]), `${decor[i][0]} vs ${decor[j][0]}`).toBe(false)
+  })
+  it('keeps every decoration clear of every Kiro hit box', () => {
+    for (const [name, b] of decor)
+      for (const [slug, p] of Object.entries(KIRO_SPOT)) expect(overlap(b, hitBox(p)), `${name} vs ${slug}`).toBe(false)
   })
 })

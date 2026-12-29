@@ -1,5 +1,5 @@
 import { BUILDINGS, ROOMS, type RoomId } from '../catalog'
-import { ANTENNAS, type Box, BREAK_CORNER, BUILDING_BOX, FLOOR_BOX, HOUSE_BOX, MAP_FONT, MASTER_ROOM, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
+import { ANTENNAS, type Box, BREAK_CORNER, BUILDING_BOX, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, MAP_FONT, MASTER_ROOM, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
 import { signText } from '../town/status'
 
@@ -97,8 +97,25 @@ export function TownBuilding({ id, selected, open = false, onSelect }: BuildingP
           {FLOORS.map((f) => {
             const r = FLOOR_BOX[f]
             const room = ROOMS.find((x) => x.id === f)
-            return <rect key={f} x={r.x + 8} y={r.y + 6} width={r.w - 16} height={r.h - 12} rx="6" fill={room?.color} stroke={PALETTE.outline} strokeWidth="1" />
+            const g = FLOOR_INSET(r)
+            return <rect key={f} x={g.x} y={g.y} width={g.w} height={g.h} rx="6" fill={room?.color} stroke={PALETTE.outline} strokeWidth="1" />
           })}
+          <g data-floor-slabs aria-hidden="true">
+            {Object.entries(FLOOR_SLAB).map(([k, s]) => (
+              <rect key={k} x={s.x} y={s.y} width={s.w} height={s.h} fill={PALETTE.roof} stroke={PALETTE.outline} strokeWidth="1" />
+            ))}
+          </g>
+          <g data-floor-plates aria-hidden="true">
+            {FLOORS.map((f) => {
+              const { box, text } = FLOOR_PLATE[f]
+              return (
+                <g key={f}>
+                  <rect x={box.x} y={box.y} width={box.w} height={box.h} rx="4" fill={PALETTE.cardFill} stroke={PALETTE.outline} strokeWidth="1" />
+                  <text x={box.x + box.w / 2} y={box.y + 21} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{text}</text>
+                </g>
+              )
+            })}
+          </g>
           <MasterRoom />
           <BreakCorner />
         </>
