@@ -2,6 +2,7 @@ import type { Tile } from '../awsServices'
 import { PALETTE } from '../town/palette'
 import { E, R } from './townShapes'
 import { SKY_BOX } from '../town/layout'
+import { MAIN_CLOUDS, cloudShade } from '../town/skyextras'
 
 /** The sky band: backdrop and clouds. Engineer Kiro stands on the middle cloud. */
 export function SkyBackdrop() {
@@ -9,11 +10,10 @@ export function SkyBackdrop() {
     <g data-sky aria-hidden="true">
       {R(SKY_BOX.x, SKY_BOX.y, SKY_BOX.w, SKY_BOX.h, PALETTE.sky)}
       <g fill={PALETTE.cloud} stroke={PALETTE.outline} strokeWidth="1">
-        {E(600, 104, 120, 18)}
-        {E(545, 94, 50, 20)}
-        {E(665, 94, 56, 20)}
-        {E(1010, 44, 80, 15)}
-        {E(190, 60, 76, 15)}
+        {MAIN_CLOUDS.map((c, i) => E(c.cx, c.cy, c.rx, c.ry, undefined, undefined, undefined, i))}
+      </g>
+      <g fill={PALETTE.skyExtras.shade}>
+        {MAIN_CLOUDS.map((c, i) => { const s = cloudShade(c); return E(s.cx, s.cy, s.rx, s.ry, undefined, undefined, undefined, i) })}
       </g>
     </g>
   )

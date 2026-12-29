@@ -24,6 +24,7 @@ export const PALETTE = {
   flags: { pole: '#6b7280', string: '#4b5563', pennants: ['#f87171', '#fcd34d', '#60a5fa', '#6fcf97'], flags: ['#f87171', '#60a5fa', '#fcd34d'], banner: '#a78bfa', bannerTrim: '#fcd34d' },
   posters: { papers: ['#f87171', '#60a5fa', '#fcd34d', '#a78bfa'], bar: '#ffffff', star: '#fef3c7', frame: '#6b7280', cork: '#c08a4f', corkEdge: '#8a5a2b', notes: ['#fef9c3', '#fecaca', '#bfdbfe'], pin: '#e05a5a', clockFace: '#ffffff', clockRim: '#4b5563', hand: '#1f2937' },
   plants: { soil: '#7a5230', soilEdge: '#5b3a1e', hedge: '#4d9a5f', hedgeLight: '#7cc48a', hedgeEdge: '#2f6b3d', shrub: '#5fae6e', shrubLight: '#8fd19b', pot: '#c47f4a', potEdge: '#8a5a2b', stem: '#2f6b3d', blooms: ['#f87171', '#fcd34d', '#f472b6', '#a78bfa', '#ffffff'] },
+  skyExtras: { shade: '#e6eef9', trail: '#ffffff', balloon: '#f87171', balloonBand: '#fcd34d', basket: '#a8723c', string: '#6b7280' },
   lines: { pole: '#8b6a47', wire: '#6b7280', pipe: '#8d96a3' },
   house: '#fff4d6',
   window: '#bfdbfe',
