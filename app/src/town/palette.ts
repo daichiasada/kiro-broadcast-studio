@@ -40,6 +40,7 @@ export const PALETTE = {
   },
   tile: { on: '#16a34a', warn: '#d97706', off: '#6b7280', alert: '#dc2626' },
   lobby: { tileLight: '#f3f4f6', tileDark: '#cbd5e1', mat: '#b45309', matEdge: '#78350f', desk: '#d6b98c', trim: '#92400e', pot: '#c47f4a', leaf: '#4ea36a', picture: '#bfdbfe', frame: '#8a5a2b' },
+  shop: { soil: '#9a5b34', flowerA: '#ec4899', flowerB: '#f59e0b', flowerC: '#f9fafb', signBoard: '#fef3c7', signPlate: '#0e7490' },
   masterRoom: { desk: '#6b7280', deskEdge: '#374151', screen: '#1f2937', screenGlow: '#38bdf8', lampOn: '#b91c1c', lampText: '#ffffff' },
   breakCorner: { sofa: '#7c3aed', sofaDark: '#5b21b6', machine: '#4b5563', machineDark: '#1f2937', cup: '#f9fafb', lamp: '#22c55e', pot: '#b45309', leaf: '#15803d' },
   tape: '#f59e0b',
