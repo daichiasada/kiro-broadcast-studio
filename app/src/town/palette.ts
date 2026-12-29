@@ -52,6 +52,7 @@ export const PALETTE = {
   // Focus colour of the service tiles and the Kiro glow. The same hex is in src/index.css (palette.test.ts checks they match).
   focusAlt: '#7c3aed',
   scenery: { crosswalk: '#f9fafb', bedSoil: '#92400e', flowers: ['#f472b6', '#fbbf24', '#c084fc'], leaf: '#4d9a5b', lampPost: '#4b5563', lampGlow: '#fde68a', signBoard: '#ffffff' },
+  facade: { awning: '#f87171', awningAlt: '#ffffff', door: '#92400e', knob: '#fcd34d', frame: '#6b7280', shutter: '#15803d' },
 } as const
 
 export type PairKind = 'text' | 'outline' | 'focus' | 'tv'
