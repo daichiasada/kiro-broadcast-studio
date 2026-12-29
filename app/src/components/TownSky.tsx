@@ -51,8 +51,8 @@ export function ServiceTiles({ tiles, selected, onSelect }: { tiles: Tile[]; sel
           >
             <rect x={x} y={TILE_Y} width={TILE_W} height={TILE_H} rx="8" fill={PALETTE.cardFill} stroke={isSel ? PALETTE.focus : color} strokeWidth={isSel ? 4 : 3} />
             <circle cx={x + 14} cy={TILE_Y + TILE_H / 2} r="6" fill={color} className={t.state === 'alert' ? 'beacon-alert' : undefined} />
-            <text x={x + 22} y={TILE_Y + 23} fontSize="16" fontWeight="700" fill={PALETTE.text}>{t.name}</text>
-            <text x={x + 22} y={TILE_Y + 46} fontSize="16" fill={PALETTE.text}>{t.sub}</text>
+            <text x={x + 22} y={TILE_Y + 23} fontSize="17" fontWeight="700" fill={PALETTE.text}>{t.name}</text>
+            <text x={x + 22} y={TILE_Y + 46} fontSize="17" fill={PALETTE.text}>{t.sub}</text>
           </g>
         )
       })}
