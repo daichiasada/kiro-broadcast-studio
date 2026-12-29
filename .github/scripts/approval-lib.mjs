@@ -51,9 +51,14 @@ export const APPROVAL_CATEGORIES = [
   },
 ];
 
-/** Removes fenced code blocks and HTML comments (including our own markers) before matching. */
+/**
+ * Removes fenced code blocks, HTML comments (including our own markers) and unticked checkbox lines before matching.
+ * Issue forms render every option as `- [ ] label`, so the template's own boilerplate must not match; a ticked
+ * `- [x]` line stays and counts as an explicit signal.
+ */
 export function stripNoise(text) {
   return String(text ?? '')
+    .replace(/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[[ \t]\][^\n]*$/gm, ' ')
     .replace(/```[\s\S]*?(```|$)/g, ' ')
     .replace(/~~~[\s\S]*?(~~~|$)/g, ' ')
     .replace(/<!--[\s\S]*?(-->|$)/g, ' ');

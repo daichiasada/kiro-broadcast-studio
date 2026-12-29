@@ -45,6 +45,13 @@ test('needs-comment and in review are skipped; in progress is required', () => {
   assert.equal(act({ comments: [human(100)], labels: ['kiro'] }), 'none');
 });
 
+test('needs-approval without approved is skipped; with approved it is watched', () => {
+  const comments = [human(100)];
+  assert.equal(act({ labels: ['kiro', 'in progress', 'needs-approval'], comments }), 'none');
+  assert.equal(act({ labels: ['kiro', 'in progress', 'needs-approval', 'approved'], comments }), 'resume');
+  assert.equal(act({ labels: ['kiro', 'in progress', 'stalled', 'needs-approval'], comments: [resume(60), human(10)] }), 'recover');
+});
+
 test('open PR updates and other events count as activity', () => {
   assert.equal(act({ comments: [human(100)], openPrUpdatedMs: at(10) }), 'none');
   assert.equal(act({ comments: [human(100)], eventsMs: [at(5)] }), 'none');

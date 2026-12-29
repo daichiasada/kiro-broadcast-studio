@@ -57,3 +57,61 @@ test('approvalComment: marker, JA first, category labels, UI note', () => {
   assert.ok(c.includes('approved') && c.includes('Visual or UI changes'));
   assert.ok(!c.includes('\u2014'));
 });
+
+// Body as GitHub renders .github/ISSUE_TEMPLATE/factory-task.yml (labels only, one `- [ ]` line per option).
+const rendered = (ticked = []) => {
+  const box = (l) => `- [${ticked.includes(l) ? 'x' : ' '}] ${l}`;
+  const approval = [
+    'Creating new AWS resources / 新しいAWSリソースの作成',
+    'Changes that incur cost or billing / 費用・課金が発生する変更',
+    'Deleting data or resources / データやリソースの削除',
+    'Changing production data / 本番データの変更',
+    'Authentication or authorization changes / 認証・認可の変更',
+  ];
+  const gates = [
+    'New or changed requirement (scope)',
+    'Paid AWS API, new integration, IAM or account change',
+    'Database migration',
+    'Agents, hooks, settings or CI workflows',
+    'Brand (logos, public images)',
+  ];
+  return [
+    '### Intent / 目的', '', 'Make the bench sprite bigger', '',
+    '### Acceptance criteria / 受け入れ基準', '', '- WHEN the page loads THEN the system SHALL show it (check: e2e)', '',
+    '### Spec reference / 仕様参照', '', '_No response_', '',
+    '### Needs owner approval before work / 着手前にオーナー承認が必要', '', ...approval.map(box), '',
+    '### Gates this touches (the owner decides) / 触れるゲート(オーナーが判断)', '', ...gates.map(box),
+  ].join('\n');
+};
+
+test('rendered template body with nothing ticked matches no category and needs no approval', () => {
+  assert.deepEqual(matchApproval(rendered()), []);
+  assert.deepEqual(decideApproval({ labels: ['kiro'], title: 'Bigger bench', body: rendered() }), { action: 'none', categories: [] });
+});
+
+test('ticked boxes in a rendered template body count, unticked ones do not', () => {
+  const body = rendered(['Creating new AWS resources / 新しいAWSリソースの作成', 'Authentication or authorization changes / 認証・認可の変更']);
+  assert.deepEqual(matchApproval(body), ['aws-resource', 'auth']);
+  assert.equal(decideApproval({ labels: ['kiro'], title: 'Bigger bench', body }).action, 'require');
+});
+
+test('every approval option ticked individually yields its own category', () => {
+  const opts = [
+    ['Creating new AWS resources / 新しいAWSリソースの作成', 'aws-resource'],
+    ['Changes that incur cost or billing / 費用・課金が発生する変更', 'cost'],
+    ['Deleting data or resources / データやリソースの削除', 'deletion'],
+    ['Changing production data / 本番データの変更', 'production-data'],
+    ['Authentication or authorization changes / 認証・認可の変更', 'auth'],
+  ];
+  for (const [label, id] of opts) assert.ok(matchApproval(rendered([label])).includes(id), id);
+});
+
+test('issue text still matches next to an unticked template', () => {
+  const body = rendered().replace('Make the bench sprite bigger', 'Add login with cognito');
+  assert.deepEqual(matchApproval(body), ['auth']);
+});
+
+test('unticked checkbox lines are ignored in any list style; ticked ones are kept', () => {
+  assert.deepEqual(matchApproval('* [ ] delete the production database\n1. [ ] add login'), []);
+  assert.deepEqual(matchApproval('- [X] delete the production database'), ['deletion', 'production-data']);
+});

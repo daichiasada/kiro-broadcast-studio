@@ -43,6 +43,8 @@ export function decideStall({ labels = [], comments = [], eventsMs = [], openPrU
     return { action: 'recover', attempt: 0, idleMinutes };
   }
   if (!labels.includes('in progress') || labels.includes('needs-comment') || labels.includes('in review')) return none;
+  // Waiting for the owner's approval: a /kiro comment could restart the agent past the gate.
+  if (labels.includes('needs-approval') && !labels.includes('approved')) return none;
 
   const resumes = comments.filter((c) => (c.body ?? '').includes(RESUME_MARKER) && c.createdMs > lastActivity);
   const escalated = comments.some((c) => (c.body ?? '').includes(ESCALATE_MARKER) && c.createdMs > lastActivity);

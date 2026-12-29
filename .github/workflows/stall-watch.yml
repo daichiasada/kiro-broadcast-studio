@@ -5,7 +5,7 @@ name: stall-watch
 # This workflow's own comments and labels (github-actions[bot]) never count as activity.
 # Limitation (unconfirmed): a /kiro comment posted with the Actions token may be ignored by the Kiro app. The
 # optional repository secret STALL_WATCH_TOKEN (a personal access token of the owner) makes the comment come from
-# the owner. Without it the owner escalation is the fallback.
+# the owner (use a fine-grained token limited to Issues on this repo). Without it the owner escalation is the fallback.
 on:
   schedule:
     - cron: '*/15 * * * *'
@@ -27,7 +27,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      RESUME_TOKEN: ${{ secrets.STALL_WATCH_TOKEN }}
       OWNER: ${{ github.repository_owner }}
       DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
       STALL_WATCH_MINUTES: ${{ vars.STALL_WATCH_MINUTES }}
@@ -40,4 +39,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
+      # The personal token is exposed to this step only (not to checkout or setup-node). Use a fine-grained token
+      # limited to this repository with Issues: read and write. / このステップだけに渡す。このリポジトリ限定の
+      # fine-grained トークン(Issues の読み書きのみ)を使うこと。
       - run: node .github/scripts/stall-watch.mjs
+        env:
+          RESUME_TOKEN: ${{ secrets.STALL_WATCH_TOKEN }}
