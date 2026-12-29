@@ -1,6 +1,17 @@
 // Pure logic for the per-feature report posted on the linked Issue when a PR is merged. No I/O here.
 import { parseSections, linkedIssueNumbers } from './automerge-lib.mjs';
 
+// Reporting went live at this time; older merges are never reported.
+export const DEFAULT_REPORT_SINCE = '2026-12-29T11:00:00Z';
+
+// Earliest merge time (ms) that may be reported: the later of the lookback window and the fixed cutoff.
+export function reportSinceMs({ now = Date.now(), lookbackHours, reportSince } = {}) {
+  const hours = Number(lookbackHours);
+  const window = now - (Number.isFinite(hours) && hours > 0 ? hours : 48) * 3600_000;
+  const cut = Date.parse(reportSince || DEFAULT_REPORT_SINCE);
+  return Math.max(window, Number.isFinite(cut) ? cut : Date.parse(DEFAULT_REPORT_SINCE));
+}
+
 export const reportMarker = (prNumber) => `<!-- feature-report:pr-${prNumber} -->`;
 
 const MAX_CHANGE = 800;
