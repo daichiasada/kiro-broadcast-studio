@@ -1,5 +1,5 @@
 import { BUILDINGS, ROOMS, type RoomId } from '../catalog'
-import { ANTENNAS, type Box, BREAK_CORNER, BUILDING_BOX, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, MAP_FONT, MASTER_ROOM, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
+import { ANTENNAS, GROUND_BENCH, GROUND_PARK, LAMP, LAMPS, SIGN_BOX, TREE, TREES, type Box, BREAK_CORNER, BUILDING_BOX, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, MAP_FONT, MASTER_ROOM, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
 import { C, G, L, R } from './townShapes'
 import { signText } from '../town/status'
@@ -20,16 +20,11 @@ export type TvState = keyof typeof TV_TEXT
 
 /** Streets, ground, trees, lamp posts and the park. All decorative. */
 export function TownGround() {
-  const trees = [
-    { x: 880, y: 330 }, { x: 960, y: 395 }, { x: 1040, y: 320 }, { x: 1150, y: 390 }, { x: 1120, y: 290 },
-    { x: 810, y: 260 }, { x: 810, y: 460 }, { x: 310, y: 250 },
-  ]
-  const lamps = [{ x: 330, y: 655 }, { x: 560, y: 655 }, { x: 790, y: 655 }, { x: 1010, y: 655 }, { x: 100, y: 655 }]
   return (
     <g aria-hidden="true">
       {R(0, 180, 1200, 540, PALETTE.ground)}
-      <rect x="850" y="250" width="330" height="190" rx="14" fill={PALETTE.tree} fillOpacity="0.35" />
-      {R(990, 395, 70, 14, PALETTE.bench, 3)}
+      <rect x={GROUND_PARK.x} y={GROUND_PARK.y} width={GROUND_PARK.w} height={GROUND_PARK.h} rx="14" fill={PALETTE.tree} fillOpacity="0.35" />
+      {R(GROUND_BENCH.x, GROUND_BENCH.y, GROUND_BENCH.w, GROUND_BENCH.h, PALETTE.bench, 3)}
       {STREETS.map((s) => (
         <g key={s.id} data-street={s.id}>
           {R(s.box.x, s.box.y, s.box.w, s.box.h, PALETTE.street)}
@@ -40,16 +35,16 @@ export function TownGround() {
           )}
         </g>
       ))}
-      {trees.map((t, i) => (
+      {TREES.map((t, i) => (
         <g key={i}>
-          {R(t.x - 3, t.y, 6, 18, PALETTE.trunk)}
-          {C(t.x, t.y - 4, 16, PALETTE.tree, PALETTE.outline, 1)}
+          {R(t.x - TREE.trunkHalfW, t.y, 2 * TREE.trunkHalfW, TREE.trunkH, PALETTE.trunk)}
+          {C(t.x, t.y + TREE.crownDy, TREE.crownR, PALETTE.tree, PALETTE.outline, 1)}
         </g>
       ))}
-      {lamps.map((l, i) => (
+      {LAMPS.map((l, i) => (
         <g key={i}>
-          {L(l.x, l.y, l.x, l.y - 30, PALETTE.outline, 3)}
-          {C(l.x, l.y - 33, 5, PALETTE.tvGlow.show, PALETTE.outline, 1)}
+          {L(l.x, l.y, l.x, l.y - LAMP.poleH, PALETTE.outline, 3)}
+          {C(l.x, l.y + LAMP.headDy, LAMP.headR, PALETTE.tvGlow.show, PALETTE.outline, 1)}
         </g>
       ))}
     </g>
@@ -173,9 +168,6 @@ export function TownHouses({ tv }: { tv: TvState }) {
     </>
   )
 }
-
-/** Where the "On air" sign hangs: above the station roof, right of the tower base. */
-const SIGN_BOX = { x: 585, y: 190, w: 230, h: 34 }
 
 /**
  * The "On air" sign above the TV station (R16.17). It only displays the on-air state in words and is a button that

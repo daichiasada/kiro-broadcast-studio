@@ -139,6 +139,33 @@ export const DELIVERY: Record<'agency' | 'production', Point[]> = {
 
 /** Radio tower on the station roof (x 560, up to y 40). */
 export const TOWER = { x: 560, baseY: 230, topY: 40 }
+/** Half the width of the tower at its base; RadioTower draws the triangle from it. */
+export const TOWER_HALF_W = 14
+/** The box the radio tower occupies (its base triangle's extent). */
+export const TOWER_BOX: Box = { x: TOWER.x - TOWER_HALF_W, y: TOWER.topY, w: 2 * TOWER_HALF_W, h: TOWER.baseY - TOWER.topY }
+
+/** Where the "On air" sign hangs: above the station roof, right of the tower base. TownBuildings draws it from this box. */
+export const SIGN_BOX: Box = { x: 585, y: 190, w: 230, h: 34 }
+
+/** Ground props drawn by TownGround. TownBuildings draws them from these values and the overlap tests read the same ones. */
+export const TREES: Point[] = [
+  { x: 880, y: 330 }, { x: 960, y: 395 }, { x: 1040, y: 320 }, { x: 1150, y: 390 }, { x: 1120, y: 290 },
+  { x: 810, y: 260 }, { x: 810, y: 460 }, { x: 310, y: 250 },
+]
+/** Tree crown radius, crown centre above the trunk top, and trunk size (trunk x - 3, y, 6 x 18). */
+export const TREE = { crownR: 16, crownDy: -4, trunkHalfW: 3, trunkH: 18 }
+/** The extent of a tree: from the top of the crown to the foot of the trunk. */
+export const treeBox = (t: Point): Box => {
+  const top = t.y + TREE.crownDy - TREE.crownR
+  return { x: t.x - TREE.crownR, y: top, w: 2 * TREE.crownR, h: t.y + TREE.trunkH - top }
+}
+export const LAMPS: Point[] = [{ x: 330, y: 655 }, { x: 560, y: 655 }, { x: 790, y: 655 }, { x: 1010, y: 655 }, { x: 100, y: 655 }]
+/** Lamp post: pole height, and the lamp head radius at the top. */
+export const LAMP = { poleH: 30, headDy: -33, headR: 5 }
+export const groundLampBox = (l: Point): Box => ({ x: l.x - LAMP.headR, y: l.y + LAMP.headDy - LAMP.headR, w: 2 * LAMP.headR, h: -(LAMP.headDy - LAMP.headR) })
+/** The wooded park area and the bench inside it. */
+export const GROUND_PARK: Box = { x: 850, y: 250, w: 330, h: 190 }
+export const GROUND_BENCH: Box = { x: 990, y: 395, w: 70, h: 14 }
 
 /** Roof antenna tips of the three houses. */
 export const ANTENNAS: Record<HouseId, Point> = {

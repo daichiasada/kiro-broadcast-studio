@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ANTENNAS, TOWER, type Point } from '../town/layout'
+import { ANTENNAS, TOWER, TOWER_HALF_W, type Point } from '../town/layout'
 import { PALETTE } from '../town/palette'
 import { FLICKER_MS, RING_BURST_MS, RING_CYCLE_MS, signalLabel, type Signal } from '../town/signal'
 
@@ -39,7 +39,7 @@ export function RadioTower({ signal }: { signal: Signal }) {
   const flicker = useFlicker(signal)
   return (
     <g data-tower data-signal={signal} data-flicker={flicker ? 'true' : undefined} role="img" aria-label={signalLabel(signal)}>
-      <polygon points={`${x - 14},${baseY} ${x + 14},${baseY} ${x},${topY}`} fill={PALETTE.towerBody} stroke={PALETTE.outline} strokeWidth="2" />
+      <polygon points={`${x - TOWER_HALF_W},${baseY} ${x + TOWER_HALF_W},${baseY} ${x},${topY}`} fill={PALETTE.towerBody} stroke={PALETTE.outline} strokeWidth="2" />
       <line x1={x - 8} y1={baseY - 70} x2={x + 8} y2={baseY - 70} stroke={PALETTE.outline} strokeWidth="2" />
       <line x1={x - 5} y1={baseY - 140} x2={x + 5} y2={baseY - 140} stroke={PALETTE.outline} strokeWidth="2" />
       <circle cx={x} cy={topY} r="7" fill={PALETTE.signal[signal]} stroke={PALETTE.outline} strokeWidth="2" />
