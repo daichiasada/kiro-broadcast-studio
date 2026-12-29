@@ -49,3 +49,24 @@ export const homeBoxes = (): { id: string; box: Box }[] =>
       { id: `${id}-lamp`, box: union(l.pole, l.shade) },
     ]
   })
+
+export const ROOM_STROKE = 1
+
+export type RoomKind = 'shelf' | 'frame'
+export interface RoomItem { kind: RoomKind; box: Box }
+
+const roomItems = (id: HouseId): RoomItem[] => {
+  const { x, y } = HOUSE_BOX[id]
+  return [{ kind: 'shelf', box: bx(x + 30, y + 42, 22, 8) }, { kind: 'frame', box: bx(x + 56, y + 42, 14, 9) }]
+}
+
+/** A shelf and a picture frame on the back wall of each home, inside the glass. */
+export const ROOM_ITEMS: Record<HouseId, RoomItem[]> = {
+  home1: roomItems('home1'),
+  home2: roomItems('home2'),
+  home3: roomItems('home3'),
+}
+
+/** Every box of the wall details, for overlap checks. */
+export const homeDetailBoxes = (): { id: string; box: Box }[] =>
+  (Object.keys(ROOM_ITEMS) as HouseId[]).flatMap((k) => ROOM_ITEMS[k].map((p, i) => ({ id: `${k}-${p.kind}${i}`, box: p.box })))

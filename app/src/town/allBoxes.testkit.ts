@@ -3,12 +3,11 @@
 // exports a `*Boxes` function is missing from DECORATION_SOURCES.
 import type { Box } from './layout'
 import { facadeItems } from './facades'
-import { homeBoxes } from './homes'
+import { homeBoxes, homeDetailBoxes } from './homes'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
-import { lobbyBoxes } from './lobby'
+import { lobbyBoxes, wallClockBoxes } from './lobby'
 import { parkBoxes } from './park'
 import { plantBoxes } from './plants'
-import { roomDetailBoxes } from './roomdetail'
 import { roofBoxes, skyBoxes } from './roofs'
 import { sceneryBoxes } from './scenery'
 import { streetBoxes } from './street'
@@ -22,17 +21,18 @@ const interiorBoxes = (): NamedBox[] =>
 /** Source name to box list. Keys match the module that owns the boxes. */
 export const DECORATION_SOURCES: Record<string, () => NamedBox[]> = {
   facades: () => facadeItems().map((f) => ({ id: f.id, box: f.box })),
+  homedetail: homeDetailBoxes,
   homes: homeBoxes,
   interiors: interiorBoxes,
   lobby: lobbyBoxes,
   park: parkBoxes,
   plants: plantBoxes,
   roofs: roofBoxes,
-  roomdetail: roomDetailBoxes,
   scenery: sceneryBoxes,
   sky: skyBoxes,
   street: streetBoxes,
   towersky: towerSkyBoxes,
+  wallclock: wallClockBoxes,
 }
 
 /** All decoration boxes with ids prefixed by their source. Pass the source names to leave out (normally the module under test). */

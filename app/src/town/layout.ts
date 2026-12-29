@@ -173,7 +173,6 @@ export const SIGN_BOX: Box = bx(585, 190, 230, 34)
 /** Ground props drawn by TownGround. TownBuildings draws them from these values and the overlap tests read the same ones. */
 export const TREES: Point[] = [
   { x: 880, y: 330 }, { x: 960, y: 395 }, { x: 1040, y: 320 }, { x: 1150, y: 390 }, { x: 1120, y: 290 },
-  { x: 810, y: 260 }, { x: 810, y: 460 }, { x: 310, y: 250 },
 ]
 /** Tree crown radius, crown centre above the trunk top, and trunk size (trunk x - 3, y, 6 x 18). */
 export const TREE = { crownR: 16, crownDy: -4, trunkHalfW: 3, trunkH: 18 }
@@ -225,7 +224,6 @@ export const STATION_NAME_BOX: Box = bx(476, 232, 168, 26)
 /** The speech bubble of a Kiro in the sky, relative to its spot, and the distance from a spot down to the feet. */
 export const FEET = 27
 export const SKY_BUBBLE = { dx: 40, dy: -115, w: 260, h: 90 }
-export const skyBubbleBox = (p: Point): Box => ({ x: p.x + SKY_BUBBLE.dx, y: p.y + FEET + SKY_BUBBLE.dy, w: SKY_BUBBLE.w, h: SKY_BUBBLE.h })
 
 /** Text size on the map in SVG units, and the smallest town width in CSS px (R16.22). */
 export const MAP_FONT = 18

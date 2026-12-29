@@ -22,7 +22,7 @@ import { TownFacades } from './TownFacades'
 import { TownStreet } from './TownStreet'
 import { TownPark } from './TownPark'
 import { TownPlants } from './TownPlants'
-import { TownRoomDetail } from './TownRoomDetail'
+import { TownHomeDetail } from './TownHomeDetail'
 import { TownLobby } from './TownLobby'
 import { TownStation } from './TownStation'
 import { SLOT_RADIUS, STROKE, RADIUS } from '../town/style'
@@ -212,7 +212,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <TownPark />
       <TownPlants />
       <TownLobby />
-      <TownRoomDetail />
+      <TownHomeDetail />
 
       {KIROS.map((k) => {
         const rt = station[k.slug]

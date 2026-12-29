@@ -127,3 +127,20 @@ Cleanup branch removal target = every row with Remove or Merge-into.
 
 Delete components and data (and their tests): `TownRoadTexture`, `TownGroundDetails`, `TownTexture`, `TownStreetside`, `TownLines`, `TownGarden`, `TownShops`, `TownHomeExterior`, `TownSignDetail`, `TownPosters`, `TownFlags`, `TownRooftop`, `TownSkyExtras`, `TownTileProps`, `TownParkExtra`, `TownFloors`, `TownLibrary`, `TownRoomDetail` and the matching `roadtexture`, `ground`, `texture`, `streetside`, `lines`, `garden`, `shops`, `homeexterior`, `signdetail`, `posters`, `flags`, `rooftop`, `skyextras`, `tileprops`, `parkextra`, `floors`, `library`, `roomdetail`. Remove their palette keys and their entries in `allBoxes.testkit.ts` and `Town.tsx`. Keep the behaviour data (`layout.ts`, `signal.ts`, `status.ts`, `contrast.ts`).
 Expect about 1,400 lines of source and 1,000 lines of tests gone and a smaller bundle (the 35 kB limit is not to be raised further).
+
+## After the cleanup branch (factory/74-town-cleanup)
+
+Measured with `npm run check`: all `dist/assets/*.js` summed with gzip -9 is 175,040 bytes (176,194 before this branch, baseline 163,553 before task 3i.4). The main chunk is 146.85 kB gzip. The R16.29 limit is now +21,500 bytes over the baseline (185,053 bytes in total), down from 198,553. The spec files and `bundle.test.ts` carry the new number.
+
+Done in this branch: 15 unused top-level `PALETTE` groups and 47 unused nested colours removed; `roomdetail.ts` folded into `homes.ts` (tests now in `homedetail.test.ts`, component renamed `TownHomeDetail`); unused `skyBubbleBox` removed; the station dish is drawn as a bowl on a stem and base sitting on the roof edge; the three trees standing in the west and east roads are removed from `TREES`; a wall clock hangs on the empty right side of the 3F wall (`WALL_CLOCK` in `lobby.ts`, checked by the no-overlap tests).
+
+### Remaining weak points
+
+Fresh screenshots are in `.work/after-f` (not committed).
+
+- Phone: the map is still 780 px wide in a 366 px pane (M10). Fixed in the next branch (`factory/74-phone-cutaway`).
+- 3F is still the plainest floor: two shelf bars, one board and one clock. The shelves read as empty beige benches when no tape is on them.
+- The 2F gateway floor has large empty floor space between the sofa and the bench.
+- The homes are small: the shelf and frame on the back wall are hard to read at desktop size.
+- The park has few props (pond, bridge, benches, trees) and the path ends at the left edge of the park without a destination.
+- Test files still pin many `export`s that only tests use (`homeBoxes`, `parkBoxes` and similar); they are kept on purpose as test hooks.

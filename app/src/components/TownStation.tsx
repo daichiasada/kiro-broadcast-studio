@@ -1,4 +1,5 @@
 import { BREAK_CORNER, MAP_FONT, MASTER_ROOM, PLANNING_BOARD, floorBand, type FloorId } from '../town/layout'
+import { WALL_CLOCK } from '../town/lobby'
 import { PALETTE } from '../town/palette'
 import { RADIUS, SLOT_RADIUS, STROKE, inset, sofa } from '../town/style'
 import { C, L, P, R, RB } from './townShapes'
@@ -43,6 +44,10 @@ export function TownStation() {
       {R(board.x + 6, board.y + 6, 14, 10, c.note, 1)}
       {R(board.x + 26, board.y + 6, 14, 10, c.noteAlt, 1)}
       {R(board.x + 14, board.y + 20, 18, 10, c.board, 1)}
+
+      {C(WALL_CLOCK.x + 18, WALL_CLOCK.y + 18, 17, PALETTE.cardFill, PALETTE.outline, STROKE)}
+      {L(WALL_CLOCK.x + 18, WALL_CLOCK.y + 18, WALL_CLOCK.x + 18, WALL_CLOCK.y + 8, PALETTE.text, 2)}
+      {L(WALL_CLOCK.x + 18, WALL_CLOCK.y + 18, WALL_CLOCK.x + 25, WALL_CLOCK.y + 22, PALETTE.text, 2)}
 
       {S(monitors, c.rack)}
       {[0, 1, 2].map((i) => R(monitors.x + 2 + i * 14, monitors.y + 2, 12, monitors.h - 4, c.screen, SLOT_RADIUS, c.screenGlow, 1, i))}

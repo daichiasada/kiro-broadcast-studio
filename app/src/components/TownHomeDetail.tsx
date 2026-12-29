@@ -1,5 +1,5 @@
 import { PALETTE } from '../town/palette'
-import { ROOM_ITEMS, ROOM_STROKE, type RoomItem } from '../town/roomdetail'
+import { ROOM_ITEMS, ROOM_STROKE, type RoomItem } from '../town/homes'
 import { P, R } from './townShapes'
 
 const h = ROOM_STROKE / 2
@@ -27,7 +27,7 @@ function Shape({ it, n }: { it: RoomItem; n: number }) {
 }
 
 /** A shelf and a picture frame in each home. Static decoration: no text, no state, no events. */
-export function TownRoomDetail() {
+export function TownHomeDetail() {
   return (
     <g aria-hidden="true" pointerEvents="none">
       {Object.entries(ROOM_ITEMS).map(([k, items], n) => (
