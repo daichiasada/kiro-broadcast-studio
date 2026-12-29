@@ -1,0 +1,46 @@
+name: kiro-status
+# Shows on GitHub when a Kiro cloud session has stopped (label needs-comment). The Kiro GitHub App posts a start
+# comment but no end signal, so:
+# - comment: a comment with the hidden marker <!-- kiro:needs-comment --> (Kiro asks the owner, see AGENTS.md)
+#   adds the label; a /kiro comment or a new Kiro session removes it.
+# - scan (every 20 min): an open kiro issue with no activity for KIRO_STALL_MINUTES (default 60) after the last
+#   session start, and no open PR updated since, gets the label and one comment with the session link.
+on:
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the decision; change no label and post no comment
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write # labels on PRs
+concurrency:
+  group: kiro-status-${{ github.event.issue.number || 'scan' }}
+  cancel-in-progress: false
+jobs:
+  status:
+    # Skip comments from this repo's own workflows (github-actions[bot]) to avoid loops and noise.
+    if: github.event_name != 'issue_comment' || github.event.comment.user.login != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MODE: ${{ github.event_name == 'issue_comment' && 'comment' || 'scan' }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      COMMENT_ID: ${{ github.event.comment.id }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      KIRO_STALL_MINUTES: ${{ vars.KIRO_STALL_MINUTES }}
+    steps:
+      # Always the default branch; PR code is never checked out.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: node .github/scripts/kiro-status.mjs
