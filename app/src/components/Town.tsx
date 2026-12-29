@@ -11,9 +11,9 @@ import { PALETTE } from '../town/palette'
 import { signalOf } from '../town/signal'
 import { ServiceTiles, SkyBackdrop } from './TownSky'
 import { RadioTower } from './RadioTower'
-import { TownInteriors } from './TownInteriors'
 import { OnAirSign, TownBuilding, TownGround, TownHouses, type TvState } from './TownBuildings'
 import type { Block } from '../useChannel'
+import { TownInteriors } from './TownInteriors'
 
 export { STATION_SIGN } from './TownBuildings'
 
