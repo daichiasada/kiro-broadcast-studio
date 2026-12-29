@@ -3,8 +3,9 @@ import { execFileSync } from 'node:child_process';
 
 export const repo = () => process.env.GITHUB_REPOSITORY;
 
-export function gh(args, input) {
-  return execFileSync('gh', args, { encoding: 'utf8', input, maxBuffer: 64 * 1024 * 1024 });
+/** env (optional) replaces the process environment for this one call, e.g. to use another token. */
+export function gh(args, input, env) {
+  return execFileSync('gh', args, { encoding: 'utf8', input, maxBuffer: 64 * 1024 * 1024, ...(env ? { env } : {}) });
 }
 
 export function api(path, { method = 'GET', fields = {}, paginate = false } = {}) {

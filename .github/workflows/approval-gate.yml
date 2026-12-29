@@ -1,0 +1,42 @@
+name: approval-gate
+# Safety net only. The agent also applies the start rule from AGENTS.md itself: a workflow cannot stop a Kiro
+# session that already started on the `kiro` label. When a kiro or factory issue is opened, edited or labelled and
+# its title or body matches one of the 5 approval conditions (see .github/scripts/approval-lib.mjs and
+# .kiro/steering/factory-autonomy.md) without the `approved` label, this adds `needs-approval` and posts one
+# bilingual comment. When `approved` is present it removes `needs-approval`.
+# Issue text is read through the API inside the script and never interpolated into a shell or an expression.
+on:
+  issues:
+    types: [opened, edited, labeled]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Issue number to check
+        type: string
+        required: true
+      dry_run:
+        description: Print the decision; change no label and post no comment
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: approval-gate-${{ github.event.issue.number || inputs.issue_number }}
+  cancel-in-progress: false
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+    steps:
+      # Always the default branch; PR code is never checked out.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: node .github/scripts/approval-gate.mjs

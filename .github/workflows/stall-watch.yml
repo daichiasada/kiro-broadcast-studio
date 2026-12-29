@@ -1,0 +1,47 @@
+name: stall-watch
+# Finds open Issues labelled `in progress` with no activity for STALL_WATCH_MINUTES (default 45, minimum 15).
+# It labels them `stalled`, posts a /kiro resume comment (at most STALL_WATCH_MAX_RETRIES, default 2), then
+# escalates once by mentioning the owner; the daily report lists escalated Issues. Real activity removes `stalled`.
+# This workflow's own comments and labels (github-actions[bot]) never count as activity.
+# Limitation (unconfirmed): a /kiro comment posted with the Actions token may be ignored by the Kiro app. The
+# optional repository secret STALL_WATCH_TOKEN (a personal access token of the owner) makes the comment come from
+# the owner (use a fine-grained token limited to Issues on this repo). Without it the owner escalation is the fallback.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the decision; change no label and post no comment
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+concurrency:
+  group: stall-watch
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OWNER: ${{ github.repository_owner }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      STALL_WATCH_MINUTES: ${{ vars.STALL_WATCH_MINUTES }}
+      STALL_WATCH_MAX_RETRIES: ${{ vars.STALL_WATCH_MAX_RETRIES }}
+    steps:
+      # Always the default branch; PR code is never checked out.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      # The personal token is exposed to this step only (not to checkout or setup-node). Use a fine-grained token
+      # limited to this repository with Issues: read and write. / このステップだけに渡す。このリポジトリ限定の
+      # fine-grained トークン(Issues の読み書きのみ)を使うこと。
+      - run: node .github/scripts/stall-watch.mjs
+        env:
+          RESUME_TOKEN: ${{ secrets.STALL_WATCH_TOKEN }}

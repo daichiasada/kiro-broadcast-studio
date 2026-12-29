@@ -1,0 +1,44 @@
+name: feature-report
+# Posts one bilingual report on the linked Issue when a PR is merged (what was added, PR link, screenshots from
+# the PR body). Idempotent: a hidden marker per PR.
+# - pull_request_target closed: reports at once for merges made by a person.
+# - schedule (every 15 min): merges made by automerge use github.token and fire no event, so scan recent merges.
+# Runs from the default branch only; PR code is never checked out. PR text is read through the API, never put in
+# a shell command or expression.
+on:
+  pull_request_target:
+    types: [closed]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print what would be posted; post nothing
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+concurrency:
+  group: feature-report
+  cancel-in-progress: false
+jobs:
+  report:
+    if: github.event_name != 'pull_request_target' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MODE: ${{ github.event_name == 'pull_request_target' && 'event' || 'scan' }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      REPORT_LOOKBACK_HOURS: ${{ vars.REPORT_LOOKBACK_HOURS }}
+    steps:
+      # Always the default branch; PR code is never checked out.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: node .github/scripts/feature-report.mjs

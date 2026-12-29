@@ -1,13 +1,15 @@
 name: branch-cleanup
 # Keeps branches below the Amplify Gen 3 quota (10 backend branches per app, preview + production).
-# Amplify does not delete its preview branch when the Git branch is deleted, so this workflow does both:
-# - git: when a PR is closed or merged, delete its head branch (same repo, factory/* and exp/* only).
-#        Sweep of old branches (no open PR, no commit for 7 days) is off until BRANCH_CLEANUP_SWEEP_ENABLED=true.
+# Amplify does not delete its preview branch when the Git branch is deleted, so this workflow does both.
+# This file handles schedule and workflow_dispatch only. Closing a PR is handled by branch-cleanup-pr.yml,
+# which then dispatches this workflow on main (target=amplify). / PRクローズ時の処理は branch-cleanup-pr.yml。
+# - git: sweep of old branches (no open PR, no commit for 7 days). Off until BRANCH_CLEANUP_SWEEP_ENABLED=true.
 # - amplify: delete Amplify preview branches whose Git branch no longer exists. Runs on main only (the IAM role
-#        trusts refs/heads/main), after every PR close (through a dispatch on main) and every 6 hours.
+#        trusts refs/heads/main), every 6 hours and on dispatch.
+# Why split: every pull_request_target run of the old single file ended in startup_failure with 0 jobs.
+# Event-specific expressions (github.event.pull_request, inputs.* under a non-dispatch event) are the suspected cause.
+# 旧ファイルのpull_request_target実行は全て startup_failure(ジョブ0)だった。イベント依存の式が原因と疑い、分割した。
 on:
-  pull_request_target:
-    types: [closed]
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
@@ -27,7 +29,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: branch-cleanup-${{ github.event_name == 'pull_request_target' && github.event.pull_request.number || 'main' }}
+  group: branch-cleanup
   cancel-in-progress: false
 env:
   AMPLIFY_APP: kiro-broadcast-studio
@@ -38,7 +40,6 @@ env:
 jobs:
   git:
     if: >-
-      github.event_name == 'pull_request_target' ||
       (github.event_name == 'schedule' && vars.BRANCH_CLEANUP_SWEEP_ENABLED == 'true') ||
       (github.event_name == 'workflow_dispatch' && inputs.target != 'amplify')
     runs-on: ubuntu-latest
@@ -47,8 +48,7 @@ jobs:
       pull-requests: read
     env:
       GH_TOKEN: ${{ github.token }}
-      MODE: ${{ github.event_name == 'pull_request_target' && 'close' || 'sweep' }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
+      MODE: sweep
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
       MIN_AGE_DAYS: ${{ inputs.min_age_days || '7' }}
     steps:
@@ -60,20 +60,6 @@ jobs:
         with:
           node-version: lts/*
       - run: node .github/scripts/branch-cleanup.mjs
-
-  # pull_request_target runs cannot assume the role (their OIDC subject is not refs/heads/main), so hand over to a run on main.
-  dispatch-amplify:
-    if: github.event_name == 'pull_request_target'
-    needs: git
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - run: >-
-          gh api "repos/${{ github.repository }}/actions/workflows/branch-cleanup.yml/dispatches"
-          -f ref=${{ github.event.repository.default_branch }} -f "inputs[target]=amplify" -f "inputs[dry_run]=false"
 
   amplify:
     if: >-
