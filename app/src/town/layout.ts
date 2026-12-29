@@ -25,6 +25,29 @@ export const FLOOR_BOX: Record<FloorId, Box> = {
   infra: { x: 350, y: 520, w: 420, h: 130 },
 }
 
+/** The drawn glass of a floor: the floor box inset by 8 on the sides and 6 above and below. */
+export function FLOOR_INSET(b: Box): Box {
+  return { x: b.x + 8, y: b.y + 6, w: b.w - 16, h: b.h - 12 }
+}
+
+/**
+ * Concrete slabs between the station floors (decoration only). Each one covers a floor boundary
+ * and starts 2 above it, so it stays clear of the shelf racks that end at boundary - 2.
+ */
+export const FLOOR_SLAB: Record<'programming_gateway' | 'gateway_infra', Box> = {
+  programming_gateway: { x: 350, y: FLOOR_BOX.gateway.y - 2, w: 420, h: 8 },
+  gateway_infra: { x: 350, y: FLOOR_BOX.infra.y - 2, w: 420, h: 8 },
+}
+
+const plateBox = (f: Box): Box => ({ x: f.x + 280, y: f.y + 12, w: 52, h: 28 })
+
+/** Floor number plates, top floor first (decoration only). The text is drawn at MAP_FONT. */
+export const FLOOR_PLATE: Record<FloorId, { box: Box; text: string }> = {
+  programming: { box: plateBox(FLOOR_BOX.programming), text: '3F' },
+  gateway: { box: plateBox(FLOOR_BOX.gateway), text: '2F' },
+  infra: { box: plateBox(FLOOR_BOX.infra), text: '1F' },
+}
+
 export const HOUSE_BOX: Record<HouseId, Box> = {
   home1: { x: 860, y: 500, w: 100, h: 150 },
   home2: { x: 970, y: 500, w: 100, h: 150 },
@@ -54,8 +77,15 @@ export const KIRO_SPOT: Record<string, Point> = {
 /** Master control room props on the infra floor (decoration only). They stay clear of every Kiro hit box, the visit points and the floor label card. */
 export const MASTER_ROOM: { desk: Box; monitors: Box; lamp: Box } = {
   desk: { x: 630, y: 612, w: 90, h: 30 },
-  monitors: { x: 728, y: 560, w: 38, h: 82 },
+  monitors: { x: 722, y: 560, w: 38, h: 82 },
   lamp: { x: 692, y: 526, w: 70, h: 28 },
+}
+
+/** Break corner props on the gateway floor (decoration only). They stay clear of the Kiro hit boxes, the visit points and the floor label card. */
+export const BREAK_CORNER: { sofa: Box; coffee: Box; plant: Box } = {
+  sofa: { x: 366, y: 478, w: 48, h: 30 },
+  coffee: { x: 712, y: 456, w: 34, h: 52 },
+  plant: { x: 748, y: 484, w: 12, h: 24 },
 }
 
 /**
