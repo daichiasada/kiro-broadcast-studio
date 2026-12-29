@@ -11,6 +11,7 @@ import { PALETTE } from '../town/palette'
 import { signalOf } from '../town/signal'
 import { ServiceTiles, SkyBackdrop } from './TownSky'
 import { RadioTower } from './RadioTower'
+import { TownScenery } from './TownScenery'
 import { OnAirSign, TownBuilding, TownGround, TownHouses, type TvState } from './TownBuildings'
 import type { Block } from '../useChannel'
 import { TownInteriors } from './TownInteriors'
@@ -157,6 +158,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <g data-camera data-view={openBuilding ?? 'town'} style={{ transform: camera, transformOrigin: '0 0', transition: `transform ${CAMERA_MS}ms ease-in-out` }}>
       <SkyBackdrop />
       <TownGround />
+      <TownScenery />
       <RadioTower signal={signalOf(block)} />
       <ServiceTiles tiles={tiles} selected={selected} onSelect={onSelect} />
       {/* Before the buildings in the tab order, so tabbing from the station still reaches its Kiros (R16.11) */}
