@@ -147,13 +147,20 @@ describe('map text size (R16.22)', () => {
       expect((MAP_FONT * cutawayMinPx(id)) / CUTAWAY_VIEW[id].w, id).toBeGreaterThanOrEqual(MIN_TEXT_PX)
     }
   })
-  it('fits the agency and production cutaways in a 366 px phone pane and crops only road edges of the station cutaway', () => {
-    expect(cutawayMinPx('agency')).toBeLessThanOrEqual(366)
-    expect(cutawayMinPx('production')).toBeLessThanOrEqual(366)
+  // Pane width = phone viewport minus the page padding (p-3 in App.tsx, 12 px each side).
+  const PAGE_PAD = 12
+  const paneAt = (viewport: number) => viewport - 2 * PAGE_PAD
+  it('fits the agency and production cutaways in a 390 px phone pane and crops only road edges of the station cutaway', () => {
+    const PANE = paneAt(390)
+    expect(cutawayMinPx('agency')).toBeLessThanOrEqual(PANE)
+    expect(cutawayMinPx('production')).toBeLessThanOrEqual(PANE)
+    // The narrowest supported phone (320 px) is only checked for the two buildings that fit whole; the station crops more there.
+    expect(cutawayMinPx('agency')).toBeLessThanOrEqual(paneAt(320))
+    expect(cutawayMinPx('production')).toBeLessThanOrEqual(paneAt(320))
     // Station: the svg is wider than the pane; centred on the building, the building plus 20 units each side stays visible.
     const view = CUTAWAY_VIEW.station
     const b = BUILDING_BOX.station
-    const shownUnits = (366 * view.w) / cutawayMinPx('station')
+    const shownUnits = (PANE * view.w) / cutawayMinPx('station')
     const mid = b.x + b.w / 2
     expect(mid - shownUnits / 2).toBeLessThanOrEqual(b.x - 20)
     expect(mid + shownUnits / 2).toBeGreaterThanOrEqual(b.x + b.w + 20)

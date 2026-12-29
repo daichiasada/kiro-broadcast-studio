@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { KIROS } from '../src/catalog'
 import { personaLine } from '../src/persona'
+import { CUTAWAY_VIEW, MAP_FONT } from '../src/town/layout'
 import { PALETTE } from '../src/town/palette'
 
 /** The town panorama (R16.1, R16.2, R16.7, R16.23, R16.9). */
@@ -581,7 +582,7 @@ test.describe('phone: 390 x 844', () => {
       expect(b.x, `${id} left`).toBeGreaterThanOrEqual(p.x - 1)
       expect(b.x + b.width, `${id} right`).toBeLessThanOrEqual(p.x + p.width + 1)
       const svg = (await town(page).boundingBox())!
-      expect((18 * svg.width) / (id === 'station' ? 700 : 400), `${id} text px`).toBeGreaterThanOrEqual(11)
+      expect((MAP_FONT * svg.width) / CUTAWAY_VIEW[id as keyof typeof CUTAWAY_VIEW].w, `${id} text px`).toBeGreaterThanOrEqual(11)
       await page.keyboard.press('Escape')
       await page.waitForTimeout(500)
     }
