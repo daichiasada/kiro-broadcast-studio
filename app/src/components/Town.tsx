@@ -8,6 +8,7 @@ import { bubbleFor, type AmbientBubble } from '../ambient'
 import type { HabitPlay } from '../useAlive'
 import { CM_SHELF, CUTAWAY_VIEW, DELIVERY, DOORS, KIRO_SPOT, MIN_TOWN_PX, PROGRAM_SHELF, VIEW, VISIT_SPOT, roomBox, shelfSlot, type FloorId, type Point, type Shelf, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
+import { TownRoofDetails, TownSkyDetails } from './TownRoofs'
 import { signalOf } from '../town/signal'
 import { ServiceTiles, SkyBackdrop } from './TownSky'
 import { RadioTower } from './RadioTower'
@@ -161,6 +162,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <TownScenery />
       <RadioTower signal={signalOf(block)} />
       <ServiceTiles tiles={tiles} selected={selected} onSelect={onSelect} />
+      <TownSkyDetails />
       {/* Before the buildings in the tab order, so tabbing from the station still reaches its Kiros (R16.11) */}
       <OnAirSign line={onAirLine} onWatch={onWatch} />
       <TownBuilding id="agency" open={openBuilding === 'agency'} selected={selected} onSelect={onSelect} />
@@ -182,6 +184,9 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
           return <g key={i} transform={`translate(${p.x} ${p.y})`}><Reel /></g>
         })}
       </g>
+
+      {/* Roof details are drawn after the houses so the chimneys sit on the roofs */}
+      <TownRoofDetails />
 
       {/* The CM tape and the program reel travel from their door along the street to the station */}
       <Traveller pts={agencyPath} at={tape === 'transit' ? 1 : 0} ms={DELIVER_MS} visible={tape !== 'hidden'}><Tape /></Traveller>
