@@ -29,6 +29,7 @@ import { TownPosters } from './TownPosters'
 import { TownPlants } from './TownPlants'
 import { TownLines } from './TownLines'
 import { TownSkyExtras } from './TownSkyExtras'
+import { TownRooftop } from './TownRooftop'
 import { TownFloors } from './TownFloors'
 import { TownLobby } from './TownLobby'
 
@@ -202,6 +203,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
 
       {/* Roof details are drawn after the houses so the chimneys sit on the roofs */}
       <TownRoofDetails />
+      <TownRooftop />
 
       {/* The CM tape and the program reel travel from their door along the street to the station */}
       <Traveller pts={agencyPath} at={tape === 'transit' ? 1 : 0} ms={DELIVER_MS} visible={tape !== 'hidden'}><Tape /></Traveller>
