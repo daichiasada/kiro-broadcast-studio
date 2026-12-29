@@ -53,6 +53,7 @@ export const PALETTE = {
   focusAlt: '#7c3aed',
   scenery: { crosswalk: '#f9fafb', bedSoil: '#92400e', flowers: ['#f472b6', '#fbbf24', '#c084fc'], leaf: '#4d9a5b', lampPost: '#4b5563', lampGlow: '#fde68a', signBoard: '#ffffff' },
   facade: { awning: '#f87171', awningAlt: '#ffffff', door: '#92400e', knob: '#fcd34d', frame: '#6b7280', shutter: '#15803d' },
+  groundDetails: { tuft: '#9cc47e', speck: '#b9cea0', slab: '#e5e7eb', slabEdge: '#9ca3af', gravel: '#d6cfc0', pebble: '#a8a091', kerb: '#cbd5e1' },
   streetProps: { metal: '#6b7280', glass: '#bfdbfe', roof: '#9ca3af', signPlate: '#2563eb', can: '#4b5563', fence: '#f3e9d2' },
 } as const
 
