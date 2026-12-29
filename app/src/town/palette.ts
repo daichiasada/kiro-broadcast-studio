@@ -61,6 +61,7 @@ export const PALETTE = {
   bench: '#a8723c',
   floors: { cooler: '#bae6fd', coolerBody: '#e5e7eb', bin: '#6b7280', lampShade: '#fde68a', mat: '#0f766e', matEdge: '#134e4a', board: '#d6b98c', note: '#fca5a5', noteAlt: '#fde68a', strip: '#fffbeb', cable: '#374151', artBg: '#bfdbfe', artHill: '#7cc48a' },
   interior: { desk: '#d6b98c', screen: '#1f2937', screenGlow: '#38bdf8', board: '#fde68a', note: '#fca5a5', noteAlt: '#93c5fd', pot: '#c47f4a', leaf: '#7cc48a', camera: '#9ca3af', clapper: '#e5e7eb', clapperTop: '#374151' },
+  roomDetail: { rug: ['#f472b6', '#60a5fa', '#fbbf24'], rugEdge: '#be185d', shelf: '#a8723c', books: ['#ef4444', '#3b82f6', '#facc15', '#22c55e'], frame: '#a8723c', picture: '#bfdbfe', hill: '#7cc48a', sill: '#e5e7eb', pot: '#c47f4a', leaf: '#4d9a5f', white: '#ffffff', inkBlue: '#3b82f6', inkRed: '#ef4444', cork: '#d6b98c', pin: ['#ef4444', '#2563eb', '#16a34a'], paper: ['#fef08a', '#fbcfe8', '#bae6fd'], caseBody: '#6b7280', caseTrim: '#facc15', cup: '#f9fafb', machine: '#9ca3af', coffee: '#7c4a2d', cable: '#1f2937' },
   text: '#111827',
   outline: '#4b5563',
   focus: '#1d4ed8',

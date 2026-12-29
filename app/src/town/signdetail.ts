@@ -21,18 +21,26 @@ const clip = (id: string, x: number, y: number, owner: TownBuildingId | null = n
 const sticker = (id: string, x: number, y: number, owner: TownBuildingId | null = null): SignDetail => ({ id, kind: 'sticker', box: bx(x, y, 7, 7), owner })
 
 /**
- * Company names: the name card (labelCard) is the text, so the details stay in the 12 units left of it and the 18 right of it, and
- * in the top edge above it: two bolts and a sticker at the left, a glow line along the top edge, a plate hanging at the right.
+ * Company names: the name is centred in the roof band (x + 120, baseline y + 26, 18 px bold), so it is wider than the label card
+ * (PRODUCTION COMPANY measures about 217 units). The details stay in the 8 units either side of the conservative text extent
+ * (see facadeTextBox), above it (top edge) and below it: a bolt and a sticker in the top corners, a glow line along the top
+ * edge, a plate hanging under the right end of the band.
  */
 const company = (k: 'agency' | 'production'): SignDetail[] => {
   const b = BUILDING_BOX[k]
   const card = labelCard(k)
   return [
-    bolt(`${k}-bolt`, b.x + 4, b.y + 5, k),
-    sticker(`${k}-sticker`, b.x + 4, b.y + 14, k),
-    { id: `${k}-glow`, kind: 'line', box: bx(card.x, b.y + 2, card.w, GLOW_W), owner: k },
-    plate(`${k}-plate`, card.x + card.w + 2, b.y + 4, k),
+    bolt(`${k}-bolt`, b.x + 4, b.y + 4, k),
+    sticker(`${k}-sticker`, b.x + b.w - 11, b.y + 2, k),
+    { id: `${k}-glow`, kind: 'line', box: bx(card.x, b.y + 2, card.w - 40, GLOW_W), owner: k },
+    plate(`${k}-plate`, b.x + b.w - 17, b.y + 32, k),
   ]
+}
+
+/** Conservative box of a centred 18 px bold name in the roof band: `em` is the glyph width per character in em (about 0.68 for capitals, 0.54 for mixed case). */
+export const facadeTextBox = (b: Box, text: string, em: number, baseline: number, size = 18): Box => {
+  const w = Math.ceil(text.length * em * size)
+  return { x: b.x + b.w / 2 - w / 2, y: b.y + baseline - 14, w, h: 19 }
 }
 
 /** Station name bar: bolts at the band corners, stickers and a cable clip beside the text, a glow line under it. */

@@ -14,6 +14,7 @@ import { lobbyBoxes } from './lobby'
 import { parkBoxes } from './park'
 import { plantBoxes } from './plants'
 import { posterBoxes } from './posters'
+import { roomDetailBoxes } from './roomdetail'
 import { roofBoxes, skyBoxes } from './roofs'
 import { rooftopBoxes } from './rooftop'
 import { sceneryBoxes } from './scenery'
@@ -46,6 +47,7 @@ export const DECORATION_SOURCES: Record<string, () => NamedBox[]> = {
   plants: plantBoxes,
   posters: posterBoxes,
   roofs: roofBoxes,
+  roomdetail: roomDetailBoxes,
   rooftop: rooftopBoxes,
   scenery: sceneryBoxes,
   shops: shopBoxes,
