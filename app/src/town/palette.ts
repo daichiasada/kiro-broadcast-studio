@@ -48,6 +48,11 @@ export const PALETTE = {
   focus: '#1d4ed8',
   // Focus colour of the service tiles and the Kiro glow. The same hex is in src/index.css (palette.test.ts checks they match).
   focusAlt: '#7c3aed',
+  // Interior props of the agency and the production company.
+  interior: {
+    desk: '#d6b98c', screen: '#1f2937', screenGlow: '#38bdf8', board: '#fde68a', note: '#fca5a5', noteAlt: '#93c5fd',
+    pot: '#b45309', leaf: '#4ade80', camera: '#9ca3af', clapper: '#e5e7eb', clapperTop: '#374151',
+  },
 } as const
 
 export type PairKind = 'text' | 'outline' | 'focus' | 'tv'
