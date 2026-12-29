@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DELIVERY, DOORS, KIRO_SPOT, VISIT_SPOT, hitBox, labelCards, type Box, type HouseId, type Point } from './layout'
 import { allDecorationBoxes } from './allBoxes.testkit'
 import { PALETTE } from './palette'
-import { ROOM_ITEMS, homeDetailBoxes, houseTv, houseWindow } from './homes'
+import { ROOM_ITEMS, HOME_TV, homeDetailBoxes, houseWindow } from './homes'
 
 const inside = (i: Box, o: Box) => i.x >= o.x && i.y >= o.y && i.x + i.w <= o.x + o.w && i.y + i.h <= o.y + o.h
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
@@ -24,7 +24,7 @@ describe('room details of the homes', () => {
     })
   })
   it('stays off the TV of every home', () => {
-    for (const k of ['home1', 'home2', 'home3'] as const) ROOM_ITEMS[k].forEach((p, i) => expect(overlap(p.box, houseTv(k)), `${k}${i}`).toBe(false))
+    for (const k of ['home1', 'home2', 'home3'] as const) ROOM_ITEMS[k].forEach((p, i) => expect(overlap(p.box, HOME_TV[k]), `${k}${i}`).toBe(false))
   })
   it('stays off every Kiro hit box, visit point, door and delivery point', () => {
     const pts = [...Object.values(VISIT_SPOT).flat(), ...Object.values(DOORS), ...DELIVERY.agency, ...DELIVERY.production]

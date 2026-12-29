@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { KIROS } from '../src/catalog'
 import { personaLine } from '../src/persona'
+import { CUTAWAY_VIEW, MAP_FONT } from '../src/town/layout'
 import { PALETTE } from '../src/town/palette'
 
 /** The town panorama (R16.1, R16.2, R16.7, R16.23, R16.9). */
@@ -563,6 +564,28 @@ test.describe('phone: 390 x 844', () => {
     const s = (await page.locator('[data-building="station"]').boundingBox())!
     const off = s.x + s.width / 2 - (p.x + p.width / 2)
     expect(Math.abs(off)).toBeLessThanOrEqual(24)
+  })
+
+  test('a cutaway fits the pane: no sideways pan, no page overflow, text 11 px or more', async ({ page }) => {
+    await page.goto('/')
+    await expect(town(page)).toBeVisible()
+    for (const id of ['agency', 'production', 'station']) {
+      await page.locator(`[data-building="${id}"]`).first().focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('[data-camera]')).toHaveAttribute('data-view', id)
+      await page.waitForTimeout(500)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${id} page`).toBe(390)
+      const pan = page.locator('[data-town-pan]')
+      expect(await pan.evaluate((el) => getComputedStyle(el).overflowX), `${id} overflow`).toBe('hidden')
+      const b = (await page.locator(`[data-building="${id}"]`).first().boundingBox())!
+      const p = (await pan.boundingBox())!
+      expect(b.x, `${id} left`).toBeGreaterThanOrEqual(p.x - 1)
+      expect(b.x + b.width, `${id} right`).toBeLessThanOrEqual(p.x + p.width + 1)
+      const svg = (await town(page).boundingBox())!
+      expect((MAP_FONT * svg.width) / CUTAWAY_VIEW[id as keyof typeof CUTAWAY_VIEW].w, `${id} text px`).toBeGreaterThanOrEqual(11)
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(500)
+    }
   })
 
   test('the strip stays visible after scrolling down 600 px, and the dock keeps its player mounted (R16.21)', async ({ page }) => {

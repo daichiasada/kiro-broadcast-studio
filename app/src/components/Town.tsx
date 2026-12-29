@@ -6,7 +6,7 @@ import type { Tile } from '../awsServices'
 import { KiroCharacter } from './KiroCharacter'
 import { bubbleFor, type AmbientBubble } from '../ambient'
 import type { HabitPlay } from '../useAlive'
-import { CM_SHELF, CUTAWAY_VIEW, DELIVERY, DOORS, FEET, KIRO_SPOT, SKY_BUBBLE, MIN_TOWN_PX, PROGRAM_SHELF, VIEW, VISIT_SPOT, roomBox, shelfSlot, type FloorId, type Point, type Shelf, type TownBuildingId } from '../town/layout'
+import { CM_SHELF, CUTAWAY_VIEW, DELIVERY, DOORS, FEET, KIRO_SPOT, SKY_BUBBLE, MIN_TOWN_PX, PROGRAM_SHELF, cutawayMinPx, VIEW, VISIT_SPOT, roomBox, shelfSlot, type FloorId, type Point, type Shelf, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
 import { C, P, R } from './townShapes'
 import { TownRoofDetails, TownSkyDetails } from './TownRoofs'
@@ -160,7 +160,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       data-town
       viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
       className="mx-auto w-full lg:max-h-[calc(100vh-170px)]"
-      style={{ minWidth: MIN_TOWN_PX }}
+      style={{ minWidth: openBuilding ? cutawayMinPx(openBuilding) : MIN_TOWN_PX }}
       role="img"
       aria-label="Kiro Town: an ad agency, a production company, the Kiro World Station with three floors and a radio tower, three viewer houses, and the Engineer Kiro in the cloud above"
     >

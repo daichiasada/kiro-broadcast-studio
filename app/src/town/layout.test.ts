@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { KIROS, ROOMS } from '../catalog'
 import {
   ANTENNAS, FLOOR_BAND_H, PLANNING_BOARD, floorBand, type FloorId, BREAK_CORNER, BUILDING_BOX, CM_SHELF, CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX,
-  KIRO_SPOT, MAP_FONT, MASTER_ROOM, MIN_TOWN_PX, PROGRAM_SHELF, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox, shelfSlot,
+  KIRO_SPOT, MAP_FONT, MASTER_ROOM, MIN_TEXT_PX, MIN_TOWN_PX, PROGRAM_SHELF, cutawayMinPx, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox, shelfSlot,
   type Box, type Point, labelCard, hitBox } from './layout'
 
 const inside = (inner: Box, outer: Box) =>
@@ -141,6 +141,29 @@ describe('tower and antennas', () => {
 describe('map text size (R16.22)', () => {
   it('is 11 CSS px or more at the smallest town width', () => {
     expect((MAP_FONT * MIN_TOWN_PX) / VIEW.w).toBeGreaterThanOrEqual(11)
+  })
+  it('is 11 CSS px or more in every cutaway at its minimum width', () => {
+    for (const id of Object.keys(CUTAWAY_VIEW) as (keyof typeof CUTAWAY_VIEW)[]) {
+      expect((MAP_FONT * cutawayMinPx(id)) / CUTAWAY_VIEW[id].w, id).toBeGreaterThanOrEqual(MIN_TEXT_PX)
+    }
+  })
+  // Pane width = phone viewport minus the page padding (p-3 in App.tsx, 12 px each side).
+  const PAGE_PAD = 12
+  const paneAt = (viewport: number) => viewport - 2 * PAGE_PAD
+  it('fits the agency and production cutaways in a 390 px phone pane and crops only road edges of the station cutaway', () => {
+    const PANE = paneAt(390)
+    expect(cutawayMinPx('agency')).toBeLessThanOrEqual(PANE)
+    expect(cutawayMinPx('production')).toBeLessThanOrEqual(PANE)
+    // The narrowest supported phone (320 px) is only checked for the two buildings that fit whole; the station crops more there.
+    expect(cutawayMinPx('agency')).toBeLessThanOrEqual(paneAt(320))
+    expect(cutawayMinPx('production')).toBeLessThanOrEqual(paneAt(320))
+    // Station: the svg is wider than the pane; centred on the building, the building plus 20 units each side stays visible.
+    const view = CUTAWAY_VIEW.station
+    const b = BUILDING_BOX.station
+    const shownUnits = (PANE * view.w) / cutawayMinPx('station')
+    const mid = b.x + b.w / 2
+    expect(mid - shownUnits / 2).toBeLessThanOrEqual(b.x - 20)
+    expect(mid + shownUnits / 2).toBeGreaterThanOrEqual(b.x + b.w + 20)
   })
 })
 

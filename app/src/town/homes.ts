@@ -1,7 +1,7 @@
 // Living rooms of the three homes (issue #74, art-direction.md section 7). Pure data in SVG units of the town view
 // box, no behaviour, no timers, no animation. Each home shows a back wall window (the glass), a sofa behind the Kiro
 // spot, a floor lamp and a TV on a stand under the glass. The TV body is wide enough for the state words (SHOW, CM,
-// STANDBY, NEWS) at 17 units. Each box is the full drawn extent, strokes included. homes.test.ts checks the geometry.
+// STANDBY, NEWS) at 17 units. Each box is the full drawn extent, strokes included. homes.test.tsx checks the geometry.
 import { HOUSE_BOX, bx, type Box, type HouseId } from './layout'
 import { lamp, sofa } from './style'
 
@@ -23,7 +23,6 @@ export const HOME_TV: Record<HouseId, Box> = {
   home2: bx(HOUSE_BOX.home2.x + 8, HOUSE_BOX.home2.y + 106, 84, TV_BODY_H + TV_STAND_H),
   home3: bx(HOUSE_BOX.home3.x + 8, HOUSE_BOX.home3.y + 106, 84, TV_BODY_H + TV_STAND_H),
 }
-export const houseTv = (id: HouseId): Box => HOME_TV[id]
 
 /** The TV body (bezel) and the screen inside it, plus the stand and its base. */
 export const tvParts = (id: HouseId): { body: Box; screen: Box; stand: Box; base: Box } => {

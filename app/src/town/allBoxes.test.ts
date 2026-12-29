@@ -19,7 +19,7 @@ describe('allDecorationBoxes', () => {
   })
   it('returns unique ids and finite boxes', () => {
     const all = allDecorationBoxes()
-    expect(all.length).toBeGreaterThan(60)
+    expect(all.length).toBeGreaterThan(80)
     expect(new Set(all.map((b) => b.id)).size).toBe(all.length)
     for (const { id, box } of all) for (const n of [box.x, box.y, box.w, box.h]) expect(Number.isFinite(n), id).toBe(true)
   })

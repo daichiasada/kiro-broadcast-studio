@@ -21,7 +21,7 @@ import { useEvents } from './useEvents'
 import { useStation } from './useStation'
 import { KIRO_TRADEMARK_NOTICE } from './brand'
 import { roomById } from './catalog'
-import { BUILDING_BOX, VIEW, type TownBuildingId } from './town/layout'
+import { BUILDING_BOX, CUTAWAY_VIEW, VIEW, type TownBuildingId } from './town/layout'
 
 const BUILDING_IDS: TownBuildingId[] = ['agency', 'production', 'station']
 
@@ -134,14 +134,24 @@ export default function App() {
     reducedMotion,
   })
 
-  // On a phone the town is MIN_TOWN_PX wide inside the pan area. Start with the station centered, once (R16.21).
+  // On a phone the town is MIN_TOWN_PX wide inside the pan area. Start with the station centered (R16.21).
+  // With a cutaway open the svg is only as wide as the text needs (cutawayMinPx) and the pane centres the building
+  // and does not pan, so the building is never cut at an edge.
+  // The town pan position is remembered while no cutaway is open and restored when it closes.
   const panRef = useRef<HTMLDivElement>(null)
+  const savedPan = useRef<number | null>(null)
   useLayoutEffect(() => {
     const pan = panRef.current
     if (!pan) return
-    const stationMid = (BUILDING_BOX.station.x + BUILDING_BOX.station.w / 2) / VIEW.w
-    pan.scrollLeft = Math.max(0, stationMid * pan.scrollWidth - pan.clientWidth / 2)
-  }, [])
+    if (!openBuilding && savedPan.current !== null) {
+      pan.scrollLeft = savedPan.current
+      return
+    }
+    const cam = openBuilding ? CUTAWAY_VIEW[openBuilding] : VIEW
+    const b = BUILDING_BOX[openBuilding ?? 'station']
+    const mid = (b.x + b.w / 2 - cam.x) / cam.w
+    pan.scrollLeft = Math.max(0, mid * pan.scrollWidth - pan.clientWidth / 2)
+  }, [openBuilding])
 
   const lines = statusLines({ block: channel.block, spot: cm.spot, upNext: cm.upNext, job: cm.job, prodJob: prod.job })
 
@@ -167,7 +177,7 @@ export default function App() {
         {openBuilding && (
           <button data-back-to-town className="justify-self-start rounded border border-violet-300 bg-white px-3 py-1 text-sm font-semibold text-violet-900" onClick={closeCutaway}>Back to town</button>
         )}
-        <div ref={panRef} data-town-pan tabIndex={0} aria-label="Town map. Scroll sideways to see the rest of the town." className="min-w-0 overflow-x-auto">
+        <div ref={panRef} onScroll={(e) => { if (!openBuilding) savedPan.current = e.currentTarget.scrollLeft }} data-town-pan tabIndex={0} aria-label="Town map. Scroll sideways to see the rest of the town." className={`min-w-0 scroll-mt-16 ${openBuilding ? 'overflow-x-hidden' : 'overflow-x-auto'}`}>
         <Town station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tiles={tiles} block={channel.block} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'delivering' ? 'transit' : 'desk') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={eventBubbles} blinking={alive.blinking} habit={alive.habit} ambient={alive.ambient} openBuilding={openBuilding} onAirLine={lines[0]} onWatch={focusOnAir} onSelect={select} />
         </div>
         </div>
