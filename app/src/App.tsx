@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAlive } from './useAlive'
 import { useReducedMotion } from './useReducedMotion'
 import { resetGuest } from './guest'
@@ -21,11 +21,30 @@ import { useEvents } from './useEvents'
 import { useStation } from './useStation'
 import { KIRO_TRADEMARK_NOTICE } from './brand'
 import { roomById } from './catalog'
+import { browserStorage, resolveVariant, setStoredVariant, type Variant } from './ab/assign'
+import { initTracking, startTimeBuckets, track } from './ab/track'
 import { BUILDING_BOX, CUTAWAY_VIEW, VIEW, type TownBuildingId } from './town/layout'
 
 const BUILDING_IDS: TownBuildingId[] = ['agency', 'production', 'station']
+const CityShell = lazy(() => import('./variantB/CityShell'))
 
 export default function App() {
+  const [ab, setAb] = useState(() => {
+    const r = resolveVariant({ search: location.search, storage: browserStorage() })
+    initTracking(r)
+    return r
+  })
+  useEffect(() => {
+    track('exposure')
+    return startTimeBuckets()
+  }, [])
+  const switchVariant = (v: Variant) => {
+    if (v === ab.variant) return
+    setStoredVariant(browserStorage(), v)
+    track('switch_variant', `${ab.variant}:${v}`)
+    initTracking({ anon: ab.anon, variant: v })
+    setAb({ ...ab, variant: v })
+  }
   const { station, status, error, retry, setKiro, setKiroIf } = useStation()
   const [lastSource, setLastSource] = useState<'bedrock' | 'fallback' | null>(null)
   const { bubbles, log, busy, run } = useEvents(setKiro, setKiroIf, setLastSource)
@@ -88,6 +107,9 @@ export default function App() {
   }
   const select = (id: string) => {
     setSelected(id)
+    if (id.startsWith('bld:')) track('building_open', id.slice(4))
+    else if (id.startsWith('svc:')) track('panel_open', id.slice(4))
+    else track('kiro_click', id)
     if (id.startsWith('bld:')) {
       const b = id.slice(4) as TownBuildingId
       if (BUILDING_IDS.includes(b)) setOpenBuilding(b)
@@ -155,14 +177,14 @@ export default function App() {
 
   const lines = statusLines({ block: channel.block, spot: cm.spot, upNext: cm.upNext, job: cm.job, prodJob: prod.job })
 
-  return (
+  const tree = (
     <main className="mx-auto flex min-h-screen max-w-[1500px] flex-col items-center gap-3 p-3">
       <header className="flex w-full flex-wrap items-baseline gap-x-3 text-left">
         <h1 className="text-xl font-bold text-violet-900">Kiro Broadcast Studio</h1>
         <p className="text-sm text-gray-600">Meet the Kiros who keep the broadcast on air.</p>
       </header>
       <StatusStrip lines={lines} onWatch={focusOnAir} />
-      <EventPanel busy={busy} agencyBusy={!!cm.job} newsOn={!!channel.newsEvent} onDrill={() => channel.interrupt(DRILL_EVENT)} disabled={status !== 'ready'} onRun={(t) => void run(t)} onRunAgent={cm.runNow} />
+      <EventPanel busy={busy} agencyBusy={!!cm.job} newsOn={!!channel.newsEvent} onDrill={() => { track('drill_run'); channel.interrupt(DRILL_EVENT) }} disabled={status !== 'ready'} onRun={(t) => void run(t)} onRunAgent={cm.runNow} />
 
       {status === 'loading' && <p role="status" className="text-gray-600">Waking up the studio...</p>}
       {status === 'error' && (
@@ -213,8 +235,24 @@ export default function App() {
         >
           Start with a fresh station
         </button>
+        <span className="ml-3" role="group" aria-label="Switch design">
+          View:{' '}
+          {(['a', 'b'] as const).map((v) => (
+            <button
+              key={v}
+              className={`mx-0.5 px-1 underline ${ab.variant === v ? 'font-bold text-gray-700' : ''}`}
+              aria-label={`Design ${v.toUpperCase()}`}
+              aria-pressed={ab.variant === v}
+              onClick={() => switchVariant(v)}
+            >
+              {v.toUpperCase()}
+            </button>
+          ))}
+        </span>
         <p className="mt-2" data-testid="trademark-notice">{KIRO_TRADEMARK_NOTICE}</p>
       </footer>
     </main>
   )
+  if (ab.variant === 'a') return tree
+  return <Suspense fallback={tree}><CityShell>{tree}</CityShell></Suspense>
 }

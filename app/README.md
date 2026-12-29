@@ -34,3 +34,24 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 ## S3 storage (server side)
 
 The Hono server can store generated CM scripts in S3 (`scripts/cm/<ids>.json`). It is off unless `S3_BUCKET_NAME` is set. Region comes from `S3_REGION`, then `AWS_REGION`, then `ap-northeast-1`. Writes are best effort and never fail an API response. No route lets a guest pick a key or upload bytes. `server/storage.mjs` also has `putScreenshot` and `presignScreenshotGet`, which are not wired to any route yet. The bucket template and owner steps are in `infra/`. The variable name that the Amplify s3 integration injects is unverified, so map it to `S3_BUCKET_NAME`.
+
+## A/B test
+
+The app has two designs. `?ui=a` or `?ui=b` (any case) forces one and remembers it in `localStorage` (`kbs.ab.variant`). Without the parameter a visitor gets a stable 50/50 assignment from a random anonymous id (`kbs.ab.id`, 16 hex characters, unrelated to the guest account). The footer has a "View: A | B" switch.
+
+Each page load sends a few events to `POST /api/ab` (needs the guest bearer token): `exposure`, `kiro_click`, `building_open`, `panel_open`, `drill_run`, `switch_variant` and `time_bucket` (10, 30, 60, 180 seconds, visible tab only). The server writes one log line per event and keeps no table:
+
+```
+{"kbs":"ab","v":1,"t":"2025-01-01T00:00:00.000Z","anon":"0123456789abcdef","variant":"b","event":"kiro_click","detail":"producer","vw":"l"}
+```
+
+`detail` (at most 40 characters of `a-z0-9_:-`), `tbucket` and `vw` (`s`, `m`, `l` by viewport width) are optional or enum values. No IP address, user agent or email is logged by this line.
+
+Export the server logs as text, then run the report on a file or stdin:
+
+```
+node scripts/ab-report.mjs logs.txt
+cat logs.txt | node scripts/ab-report.mjs
+```
+
+It dedupes visitors by anon id and prints, per variant, visitors, exposures, the share of visitors with each action and each time bucket, and a two-proportion z-test p-value. With fewer than 100 visitors in a variant it prints a warning: treat small samples as noise, and do not test many metrics and pick the one that looks good.

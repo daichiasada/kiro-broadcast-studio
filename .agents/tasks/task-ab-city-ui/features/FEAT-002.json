@@ -1,0 +1,27 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Variant assignment, exposure/event measurement, report script (child #179, branch factory/179-ab-measure). No migration.",
+  "status": "completed",
+  "steps": [
+    "src/ab/assign.ts: pure functions. Variant 'a'|'b'. Order: ?ui= param (a|b, case-insensitive) wins and is persisted; else localStorage 'kbs.ab.variant'; else assign from crypto random anon id (localStorage 'kbs.ab.id', random 16 hex, NOT the guest email) via stable hash parity, persisted. Handle localStorage failure (fall back to in-memory hash). Unit tests with injected storage/location.",
+    "src/ab/track.ts: track(event, props) queues and POSTs to /api/ab with Bearer token (as in useEvents.ts fetchLines), keepalive, silently drops on failure, never blocks UI. Events: exposure (once per page load), kiro_click, drill_run, panel_open, building_open, switch_variant, time_bucket (10s,30s,60s,180s once each, via timers, visible only). Payload: {anon, variant, event, detail?(short enum string), tbucket?, vw bucket}. No personal data.",
+    "server/app.mjs: POST /api/ab behind the same bearer verification as other endpoints; strict allowlist validation of event names, variant, detail length <= 40 charset [a-z0-9_:-]; body size cap; log one JSON line via console.log: {\"kbs\":\"ab\",\"v\":1,\"t\":ISO,\"anon\":..,\"variant\":..,\"event\":..,...}; respond 204. Tests in server/app.test.mjs (valid, invalid, unauthenticated).",
+    "Variant picker UI: small unobtrusive footer link in App.tsx 'View: A | B' (aria labels, keyboard) that sets the variant (persist + track switch_variant) and reloads or re-renders. For this slice variant B renders a placeholder-free fallback: B renders the same A UI plus nothing visible until slice 3 (keep `variant==='b'` branch as a lazy component stub that returns the A layout). Variant A behaviour must be unchanged.",
+    "Wire tracking calls in App.tsx for exposure, Kiro click and building open (via select), drill_run, panel_open.",
+    "app/scripts/ab-report.mjs: reads NDJSON from file arg or stdin (e.g. output of `amplifygen3 logs get` or CloudWatch export), tolerates non-JSON lines, extracts lines with kbs==='ab', dedupes by anon, prints per variant: unique visitors, exposures, rate of visitors with >=1 kiro_click, drill_run, panel_open, building_open, reached time buckets, and a two-proportion z-test p-value with a warning if n < 100 per variant. Export pure functions and add app/scripts/ab-report.test.mjs (vitest picks up? check vitest config include; else place test under server/ or src/ab/) .",
+    "Docs: add section 'A/B test' to app/README.md: how to switch (?ui=a|b, footer), how to log, how to run the report, significance caveat."
+  ],
+  "acceptance_criteria": [
+    "Assignment is stable across reloads and 50/50 over many random ids (unit test)",
+    "?ui=b forces B and persists",
+    "POST /api/ab rejects unauthenticated and malformed bodies",
+    "ab-report prints per-variant counts from a sample NDJSON fixture (unit test)",
+    "Variant A rendering unchanged"
+  ],
+  "verification": [
+    "cd app && npm run check exits 0"
+  ],
+  "blocked_reason": null,
+  "findings": "npm run check exit 0 (460 tests). vitest picks up app/scripts/ab-report.test.mjs by default include. B is a lazy CityShell stub that wraps the same A tree (Suspense fallback is the same tree, so the tree remounts once when the chunk loads). Footer now shows 'View: A | B' in both variants (only visible change to A). Event mapping: Kiro slug select=kiro_click, bld:*=building_open, svc:*=panel_open, drill button=drill_run. Report dedupes by anon under the first-seen variant. bundle.test.ts unchanged and passing (CityShell chunk is 0.12 kB)."
+}
