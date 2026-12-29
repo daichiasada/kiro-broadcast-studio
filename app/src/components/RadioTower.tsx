@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ANTENNAS, TOWER, TOWER_HALF_W, type Point } from '../town/layout'
 import { PALETTE } from '../town/palette'
+import { TowerDetails } from './TowerDetails'
 import { C, G, L } from './townShapes'
 import { FLICKER_MS, RING_BURST_MS, RING_CYCLE_MS, signalLabel, type Signal } from '../town/signal'
 
@@ -43,6 +44,7 @@ export function RadioTower({ signal }: { signal: Signal }) {
       {G(`${x - TOWER_HALF_W},${baseY} ${x + TOWER_HALF_W},${baseY} ${x},${topY}`, PALETTE.towerBody, PALETTE.outline, 2)}
       {L(x - 8, baseY - 70, x + 8, baseY - 70, PALETTE.outline, 2)}
       {L(x - 5, baseY - 140, x + 5, baseY - 140, PALETTE.outline, 2)}
+      <TowerDetails />
       {C(x, topY, 7, PALETTE.signal[signal], PALETTE.outline, 2)}
       {signal !== 'off' && (
         <g key={signal} data-rings className={flicker ? 'ring-flicker' : undefined} style={{ animationDuration: `${FLICKER_MS}ms` }} fill="none" stroke={PALETTE.signal[signal]} strokeWidth="3" strokeLinecap="round">
