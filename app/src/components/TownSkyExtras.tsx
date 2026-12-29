@@ -1,6 +1,7 @@
 import { SKY_CLOUDS } from '../town/roofs'
 import { BALLOON, BALLOON_BASKET, BALLOON_STRINGS, CONTRAIL, FLOCK, FLOCK_STROKE, cloudShade } from '../town/skyextras'
 import { PALETTE } from '../town/palette'
+import { Horizon } from './TowerDetails'
 import { E, L, P, RB } from './townShapes'
 
 /** Cloud shading, a faint contrail, a distant flock and a still balloon. Static: no state, no events, no animation. */
@@ -8,6 +9,7 @@ export function TownSkyExtras() {
   const c = PALETTE.skyExtras
   return (
     <g aria-hidden="true" pointerEvents="none">
+      <Horizon />
       <g fill={c.shade}>
         {SKY_CLOUDS.map((k, i) => { const s = cloudShade(k); return E(s.cx, s.cy, s.rx, s.ry, undefined, undefined, undefined, i) })}
       </g>
