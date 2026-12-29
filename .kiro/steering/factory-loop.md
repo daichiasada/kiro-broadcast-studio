@@ -58,6 +58,8 @@ No billing API is read. The daily cap counts issues started per JST day and stan
   ループのPRは常に保留される(コード `loop-held`)。`factory-loop` ラベルの issue を閉じるPR、`factory-loop` ラベルのPR、確認に失敗した場合(安全側)が対象(`Closes: #N` や `owner/repo#N` の形、`factory/<番号>-slug` ブランチも含む。issueを特定できない `factory/*` ブランチも保留)で、ゲート対象パスに触れなくても保留。
 - No merge to `main` and no production deploy by the loop or by its Kiro session.
   ループもそのKiroセッションも、`main` へのマージと本番デプロイはしない。
+- Loop issues start without `approved` under `factory-autonomy.md`; if one matches an approval condition, `approval-gate` or the agent sets `needs-approval` and the owner adds `approved`.
+  ループのissueは `factory-autonomy.md` に従い `approved` なしで着手する。承認条件に該当する場合は `approval-gate` かエージェントが `needs-approval` を付け、オーナーが `approved` を付ける。
 - Spec changes need owner approval ("Spec change: needs owner approval").
   仕様変更はオーナーの承認が必要。
 - The workflow creates the labels `kiro`, `factory`, `factory-loop`, `in progress` and `factory-loop-status` only when they are missing; it never rewrites an existing label. The workflow has no `git push`, `gh pr merge`, deploy or model call. It runs scripts from the default branch only and never checks out PR code.
