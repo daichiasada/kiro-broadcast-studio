@@ -2,11 +2,10 @@ import { BLOOM_R, PLANTS, bedDots, potHeight, shrubBlob, SHRUB_BLOBS, type Plant
 import { PALETTE } from '../town/palette'
 import { C, L, R } from './townShapes'
 
-/** Flower beds, low hedges, planters and shrubs. Static decoration: no state, no events, no animation. */
-export function TownPlants() {
-  const c = PALETTE.plants
-  const bloom = (i: number) => c.blooms[i % c.blooms.length]
-  const draw = (p: Plant, k: number) => {
+/** One bed, hedge, planter or shrub. TownGarden draws its beds, hedges and planters the same way. */
+export const drawPlant = (p: Plant, k: number) => {
+    const c = PALETTE.plants
+    const bloom = (i: number) => c.blooms[i % c.blooms.length]
     const { x, y, w, h } = p.box
     if (p.kind === 'bed') {
       return (
@@ -42,10 +41,13 @@ export function TownPlants() {
         })}
       </g>
     )
-  }
+}
+
+/** Flower beds, low hedges, planters and shrubs. Static decoration: no state, no events, no animation. */
+export function TownPlants() {
   return (
     <g aria-hidden="true" pointerEvents="none">
-      {PLANTS.map(draw)}
+      {PLANTS.map(drawPlant)}
     </g>
   )
 }
