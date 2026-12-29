@@ -81,6 +81,13 @@ export const MASTER_ROOM: { desk: Box; monitors: Box; lamp: Box } = {
   lamp: { x: 692, y: 526, w: 70, h: 28 },
 }
 
+/** Break corner props on the gateway floor (decoration only). They stay clear of the Kiro hit boxes, the visit points and the floor label card. */
+export const BREAK_CORNER: { sofa: Box; coffee: Box; plant: Box } = {
+  sofa: { x: 366, y: 478, w: 48, h: 30 },
+  coffee: { x: 712, y: 456, w: 34, h: 52 },
+  plant: { x: 748, y: 484, w: 12, h: 24 },
+}
+
 /**
  * Shelf racks on the programming floor (decoration only). Slot i of a shelf has its center at
  * (x0 + i * step, y); the tapes and reels are drawn at these slots. `count` is how many items show.

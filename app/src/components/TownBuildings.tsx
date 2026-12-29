@@ -1,5 +1,5 @@
 import { BUILDINGS, ROOMS, type RoomId } from '../catalog'
-import { ANTENNAS, type Box, BUILDING_BOX, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, MAP_FONT, MASTER_ROOM, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
+import { ANTENNAS, type Box, BREAK_CORNER, BUILDING_BOX, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, MAP_FONT, MASTER_ROOM, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
 import { signText } from '../town/status'
 
@@ -117,6 +117,7 @@ export function TownBuilding({ id, selected, open = false, onSelect }: BuildingP
             })}
           </g>
           <MasterRoom />
+          <BreakCorner />
         </>
       ) : (
         <>
@@ -221,6 +222,27 @@ function MasterRoom() {
       ))}
       <rect x={lamp.x} y={lamp.y} width={lamp.w} height={lamp.h} rx="6" fill={c.lampOn} stroke={c.deskEdge} strokeWidth="2" />
       <text x={lamp.x + lamp.w / 2} y={lamp.y + 20} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={c.lampText}>ON AIR</text>
+    </g>
+  )
+}
+
+/** Break corner on the gateway floor: sofa, coffee machine, plant. Static decoration. */
+function BreakCorner() {
+  const { sofa, coffee, plant } = BREAK_CORNER
+  const c = PALETTE.breakCorner
+  return (
+    <g data-break-corner aria-hidden="true">
+      <rect x={sofa.x} y={sofa.y} width={sofa.w} height="12" rx="4" fill={c.sofaDark} />
+      <rect x={sofa.x} y={sofa.y + 10} width={sofa.w} height={sofa.h - 10} rx="4" fill={c.sofa} stroke={c.sofaDark} strokeWidth="1" />
+      <rect x={sofa.x - 2} y={sofa.y + 6} width="8" height={sofa.h - 6} rx="3" fill={c.sofaDark} />
+      <rect x={coffee.x} y={coffee.y} width={coffee.w} height={coffee.h} rx="4" fill={c.machine} stroke={c.machineDark} strokeWidth="2" />
+      <rect x={coffee.x + 6} y={coffee.y + 8} width="22" height="14" rx="2" fill={c.machineDark} />
+      <circle cx={coffee.x + 24} cy={coffee.y + 30} r="3" fill={c.lamp} />
+      <rect x={coffee.x + 8} y={coffee.y + coffee.h - 14} width="10" height="9" rx="2" fill={c.cup} stroke={c.machineDark} strokeWidth="1" />
+      <rect x={plant.x + 1} y={plant.y + plant.h - 10} width={plant.w - 2} height="10" rx="2" fill={c.pot} />
+      <circle cx={plant.x + plant.w / 2} cy={plant.y + 6} r="6" fill={c.leaf} />
+      <circle cx={plant.x + 2} cy={plant.y + 12} r="4" fill={c.leaf} />
+      <circle cx={plant.x + plant.w - 2} cy={plant.y + 12} r="4" fill={c.leaf} />
     </g>
   )
 }
