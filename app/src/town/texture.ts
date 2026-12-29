@@ -52,9 +52,9 @@ export function textureItems(): TextureItem[] {
     ...HOUSES.flatMap((id) => {
       const h = HOUSE_BOX[id]
       return [
-        item(`${id}-glass0`, h, 'streak', bx(h.x + 10, h.y + 44, 16, 70)),
-        item(`${id}-glass1`, h, 'streak', bx(h.x + 74, h.y + 44, 14, 40)),
-        item(`${id}-sill`, h, 'sill', bx(h.x + 8, h.y + 120, h.w - 16, 2)),
+        item(`${id}-glass0`, h, 'streak', bx(h.x + 10, h.y + 44, 16, 52)),
+        item(`${id}-glass1`, h, 'streak', bx(h.x + 74, h.y + 44, 14, 16)),
+        item(`${id}-sill`, h, 'sill', bx(h.x + 8, h.y + 102, h.w - 16, 2)),
         item(`${id}-roof`, h, 'roof', bx(h.x, h.y + 6, h.w / 2, 28)),
         item(`${id}-brick0`, h, 'brick', bx(h.x + 2, h.y + 42, 5, 102)),
         item(`${id}-brick1`, h, 'brick', bx(h.x + h.w - 7, h.y + 42, 5, 102)),

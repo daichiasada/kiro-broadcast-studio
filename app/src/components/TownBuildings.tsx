@@ -3,6 +3,7 @@ import { ANTENNAS, GROUND_BENCH, GROUND_PARK, LAMP, LAMPS, SIGN_BOX, TREE, TREES
 import { PALETTE } from '../town/palette'
 import { C, G, L, R, RB } from './townShapes'
 import { signText } from '../town/status'
+import { HOME_FLOOR_DY, homeLamp, homeSofa, houseWindow, tvParts } from '../town/homes'
 
 /** The words on the signboard of the Broadcast Station (R16.1, Q1). Plain text only. */
 export const STATION_SIGN = 'Kiro World Station'
@@ -150,7 +151,7 @@ function CutawayLabels({ id }: { id: TownBuildingId }) {
   )
 }
 
-/** The three viewer houses: window, TV with its state in words, roof antenna. Kiros are drawn on top. */
+/** The three viewer houses: window, sofa, lamp, TV on a stand with its state in words, roof antenna. Kiros are drawn on top. */
 export function TownHouses({ tv }: { tv: TvState }) {
   return (
     <>
@@ -158,15 +159,33 @@ export function TownHouses({ tv }: { tv: TvState }) {
       {HOUSES.map((id) => {
         const h = HOUSE_BOX[id]
         const tip = ANTENNAS[id]
+        const w = houseWindow(id)
+        const t = tvParts(id)
+        const s = homeSofa(id)
+        const l = homeLamp(id)
+        const c = PALETTE.homeRoom
         return (
           <g key={id} data-house={id} aria-hidden="true">
             <line data-antenna={id} x1={h.x + h.w / 2} y1={h.y + 20} x2={tip.x} y2={tip.y} stroke={PALETTE.outline} strokeWidth="3" />
             {L(tip.x - 10, tip.y + 4, tip.x + 10, tip.y + 4, PALETTE.outline, 3)}
             {G(`${h.x},${h.y + 34} ${h.x + h.w / 2},${h.y + 6} ${h.x + h.w},${h.y + 34}`, PALETTE.roof, PALETTE.outline, 2)}
             {R(h.x, h.y + 34, h.w, h.h - 34, PALETTE.house, undefined, PALETTE.outline, 2)}
-            {R(h.x + 8, h.y + 40, h.w - 16, 80, PALETTE.window, 4, PALETTE.outline, 1)}
-            {R(h.x + 12, h.y + 122, h.w - 24, 24, PALETTE.tvGlow[tv], 4, PALETTE.outline, 1)}
-            <text x={h.x + h.w / 2} y={h.y + 139} textAnchor="middle" fontSize="17" fontWeight="700" fill={PALETTE.text}>{TV_TEXT[tv]}</text>
+            {R(w.x, w.y, w.w, w.h, PALETTE.window, 4, PALETTE.outline, 1)}
+            {R(w.x + 1, h.y + HOME_FLOOR_DY, w.w - 2, 1, c.floor)}
+            {R(l.pole.x, l.pole.y, l.pole.w, l.pole.h, c.lampPole)}
+            {R(l.shade.x, l.shade.y, l.shade.w, l.shade.h, c.lampShade, 2, PALETTE.outline, 1)}
+            {R(s.back.x, s.back.y, s.back.w, s.back.h, c.sofa, 3, PALETTE.outline, 1)}
+            {R(s.seat.x, s.seat.y, s.seat.w, s.seat.h, c.sofaDark, 2, PALETTE.outline, 1)}
+            {R(s.armL.x, s.armL.y, s.armL.w, s.armL.h, c.sofa, 3, PALETTE.outline, 1)}
+            {R(s.armR.x, s.armR.y, s.armR.w, s.armR.h, c.sofa, 3, PALETTE.outline, 1)}
+            {R(s.back.x + 4, s.back.y + 3, 8, 8, c.cushion, 2)}
+            <g data-tv={id}>
+              {R(t.base.x, t.base.y, t.base.w, t.base.h, c.stand, 1, PALETTE.outline, 1)}
+              {R(t.stand.x, t.stand.y, t.stand.w, t.stand.h, c.stand, undefined, PALETTE.outline, 1)}
+              {R(t.body.x, t.body.y, t.body.w, t.body.h, c.bezel, 4, PALETTE.outline, 1)}
+              {R(t.screen.x, t.screen.y, t.screen.w, t.screen.h, PALETTE.tvGlow[tv], 2)}
+              <text x={t.screen.x + t.screen.w / 2} y={t.screen.y + t.screen.h / 2 + 6} textAnchor="middle" fontSize="17" fontWeight="700" fill={PALETTE.text}>{TV_TEXT[tv]}</text>
+            </g>
           </g>
         )
       })}

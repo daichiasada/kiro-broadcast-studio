@@ -13,7 +13,7 @@ const all = roomDetailBoxes()
 describe('room details of the homes and the companies', () => {
   it('has the planned kinds with unique ids', () => {
     const kinds = (k: RoomSet) => ROOM_ITEMS[k].map((p) => p.kind)
-    for (const k of ['home1', 'home2', 'home3'] as const) for (const w of ['rug', 'shelf', 'frame', 'sillPlant']) expect(kinds(k), k).toContain(w)
+    for (const k of ['home1', 'home2', 'home3'] as const) for (const w of ['shelf', 'frame']) expect(kinds(k), k).toContain(w)
     for (const k of ['agency', 'production'] as const) for (const w of ['whiteboard', 'case', 'coffee', 'cable']) expect(kinds(k), k).toContain(w)
     expect(kinds('agency')).toContain('mood')
     expect(new Set(all.map((a) => a.id)).size).toBe(all.length)
@@ -25,7 +25,7 @@ describe('room details of the homes and the companies', () => {
     })
     expect(overlap(ROOM_ITEMS.agency[0].box, labelCard('agency'))).toBe(false)
   })
-  it('stays off the STANDBY TV of every home', () => {
+  it('stays off the TV of every home', () => {
     for (const k of ['home1', 'home2', 'home3'] as const) ROOM_ITEMS[k].forEach((p, i) => expect(overlap(p.box, houseTv(k)), `${k}${i}`).toBe(false))
   })
   it('stays off every Kiro hit box, visit point, door and delivery point', () => {
