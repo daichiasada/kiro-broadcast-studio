@@ -13,6 +13,7 @@ import { plantBoxes } from './plants'
 import { posterBoxes } from './posters'
 import { roofBoxes, skyBoxes } from './roofs'
 import { sceneryBoxes } from './scenery'
+import { shopBoxes } from './shops'
 import { signageBoxes } from './signage'
 import { streetBoxes } from './street'
 import { tilePropBoxes } from './tileprops'
@@ -35,6 +36,7 @@ export const DECORATION_SOURCES: Record<string, () => NamedBox[]> = {
   posters: posterBoxes,
   roofs: roofBoxes,
   scenery: sceneryBoxes,
+  shops: shopBoxes,
   signage: signageBoxes,
   sky: skyBoxes,
   street: streetBoxes,
