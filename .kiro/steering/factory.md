@@ -49,6 +49,7 @@ Owner actions (the whole list) / オーナーの操作(これで全部):
 | `kiro` | owner | Starts the Kiro agent (always needs `approved`; no exception) / Kiroエージェントを起動 |
 | `in progress` | agent | Agent is working; removed when the PR is merged or closed (the agent clears stale ones at the next session; filter boards with `is:open`) / 作業中 |
 | `in review` | agent | Waiting for an owner decision or PR review / オーナーの判断・レビュー待ち |
+| `needs-comment` | workflow `kiro-status` | Kiro stopped and waits for a `/kiro` comment: it asked a question (marker `<!-- kiro:needs-comment -->`), or showed no activity for 60 min (variable `KIRO_STALL_MINUTES`) with no open PR. Removed by the next `/kiro` comment. / Kiroが停止し `/kiro` コメント待ち(質問した、または60分動きがない)。次の `/kiro` コメントで外れる |
 | `post-report` | automation | Auto-merged, owner reads the report / 自動マージ済み、事後報告 |
 | `confirmed` | owner | Owner confirmed a post-report / 報告を確認済み |
 | `pause-automerge` | owner | Stops auto-merge on a PR / 自動マージを止める |
