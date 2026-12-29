@@ -30,6 +30,8 @@ node scripts/rls-check.mjs         # needs the two env vars above
 ```
 
 ## Software factory
+Work is managed through GitHub Issues: the owner only approves Issues and reviews/merges PRs (see "Issue-driven flow" in `.kiro/steering/factory.md`). 作業はIssueで管理し、オーナーはIssueの承認とPRのレビュー・マージだけを行います(`.kiro/steering/factory.md` の「Issueで進める流れ」)。
+
 Run `./factory.sh` from the repo root to work with the factory lead agent, or `./factory.sh "<intent>"` for a headless run. Roles, the loop, the definition of done and the human gates are in `.kiro/steering/factory.md`.
 
 ## Post-report mode / 事後報告モード
@@ -40,6 +42,14 @@ JA: CI (`check`)、プレビューe2e (`e2e-preview`)、オーナーゲートを
 - [Daily reports / 日次報告](https://github.com/daichiasada/kiro-broadcast-studio/issues?q=is%3Aissue+label%3Adaily-report): one issue per day (JST).
 - Pause: label a PR `pause-automerge`, or disable the `automerge` workflow. 止めるには PR に `pause-automerge` を付けるか、`automerge` ワークフローを無効化。
 - Brake / ブレーキ: stops by itself after two failed `ci` runs on `main`, or at 100 merges per day (variable `AUTOMERGE_DAILY_LIMIT`). `main` のciが2回連続で失敗、または1日100件で自動停止。
+
+## Factory loop / ファクトリーの自走ループ
+EN: `.github/workflows/factory-loop.yml` runs every 2 hours and, while no stop condition holds, opens one issue with the label `kiro` for the next idea in `.kiro/specs/backlog/alive-world.md`. Kiro specs, builds and verifies it and opens a PR. The owner always merges loop PRs (code `loop-held`). Rules, stop codes and defaults: `.kiro/steering/factory-loop.md`.
+JA: `.github/workflows/factory-loop.yml` が2時間ごとに動き、停止条件に当てはまらない間、`.kiro/specs/backlog/alive-world.md` の次のアイデアについて `kiro` ラベル付きの issue を1件作ります。Kiroが仕様化、実装、検証してPRを出します。ループのPRは常にオーナーがマージします(`loop-held`)。
+
+- Enable / 有効化: set the repository variable `FACTORY_LOOP_ENABLED` to `true`. Try first with the workflow's `dry_run` input. 変数 `FACTORY_LOOP_ENABLED` を `true` にする。先に `dry_run` で試せます。
+- Stop / 停止: unset the variable, disable the `factory-loop` workflow, or label a PR `pause-automerge`. 変数を外す、ワークフローを無効化、またはPRに `pause-automerge` を付ける。
+- Limits / 上限: `FACTORY_LOOP_DAILY_LIMIT` (default 3 issues per JST day), `FACTORY_LOOP_MAX_OPEN_PRS` (default 2 open `factory/*` PRs). It also stops after two failed `ci` runs, or when ideas run out. 既定は1日3件、オープンPR 2件。ciが2回連続で失敗、またはネタ切れでも止まります。
 
 ## Videos
 `media/` is a Remotion workspace for CMs, demo videos and thumbnails (`cd media && npm install && npm run studio`). Rules in `.kiro/skills/video-production/SKILL.md`.

@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { OFFICIAL_HOSTS } from './programs'
 import { SERVICES, serviceById, serviceTiles } from './awsServices'
 
-const base = { beacon: { state: 'clear' as const, text: 'All clear in Tokyo' }, lastSource: null }
+const base = { beacon: { state: 'clear' as const, text: 'All clear in Tokyo' }, lastSource: null, factory: { state: 'off' as const, sub: 'Checking...' } }
 const tile = (t: ReturnType<typeof serviceTiles>, id: string) => t.find((x) => x.id === id)!
 
 describe('SERVICES', () => {
-  it('lists the 6 services the app uses, once each', () => {
-    expect(SERVICES.map((s) => s.id)).toEqual(['amplify', 'postgres', 'auth', 'bedrock', 'health', 'kiro'])
+  it('lists the 7 services the app uses, once each', () => {
+    expect(SERVICES.map((s) => s.id)).toEqual(['amplify', 'postgres', 'auth', 'bedrock', 'health', 'kiro', 'factory'])
     expect(new Set(SERVICES.map((s) => s.id)).size).toBe(SERVICES.length)
   })
   it('links to official documentation only', () => {
@@ -43,5 +43,10 @@ describe('serviceTiles', () => {
     const h = (state: 'clear' | 'elsewhere' | 'alert' | 'offline' | 'checking') =>
       tile(serviceTiles({ ...base, beacon: { state, text: 't' } }), 'health').state
     expect([h('clear'), h('elsewhere'), h('alert'), h('offline'), h('checking')]).toEqual(['on', 'warn', 'alert', 'off', 'off'])
+  })
+  it('puts the factory state in words on its tile', () => {
+    const f = (state: 'on' | 'warn' | 'off', sub: string) => tile(serviceTiles({ ...base, factory: { state, sub } }), 'factory')
+    expect(f('on', 'Working')).toMatchObject({ name: 'Factory', sub: 'Working', state: 'on' })
+    expect(tile(serviceTiles(base), 'factory').sub).toBe('Checking...')
   })
 })

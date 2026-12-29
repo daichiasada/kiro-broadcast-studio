@@ -1,7 +1,7 @@
 // Post-report mode runner (issue #34). Runs from the default branch only: it reads PR data through the
 // API and never checks out or executes PR head code.
 import { api, gh, repo, searchIssues } from './gh.mjs';
-import { decide, dailyLimit, jstDate, jstDayStartMs, searchTime } from './automerge-lib.mjs';
+import { decide, dailyLimit, isLoopHeldPr, jstDate, jstDayStartMs, searchTime } from './automerge-lib.mjs';
 
 const MARKER = '<!-- automerge-status -->';
 const LABELS = [
@@ -39,6 +39,12 @@ function e2eOk(sha) {
   const statuses = api(`repos/${R}/commits/${sha}/statuses?per_page=100`);
   const latest = statuses.find((s) => s.context === 'e2e-preview'); // newest first
   return latest?.state === 'success';
+}
+
+// A PR linked to an issue labelled factory-loop is held for the owner. Fails closed (see isLoopHeldPr).
+function isLoopHeld(pr) {
+  const issueLabels = (n) => (api(`repos/${R}/issues/${n}`).labels ?? []).map((l) => (typeof l === 'string' ? l : l.name));
+  return isLoopHeldPr({ labels: pr.labels.map((l) => l.name), body: pr.body, headRef: pr.head?.ref }, issueLabels);
 }
 
 function dispatchCi() {
@@ -93,6 +99,7 @@ function main() {
       mergedToday,
       recentCiRuns,
       limit,
+      loopHeld: isLoopHeld(pr),
     });
     console.log(`#${pr.number} ${verdict.merge ? 'MERGE' : 'skip'}: ${verdict.reason}`);
 

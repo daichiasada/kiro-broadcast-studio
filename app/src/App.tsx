@@ -13,6 +13,8 @@ import { serviceTiles } from './awsServices'
 import { beaconOf, DRILL_EVENT, type HealthEvent } from './health'
 import { useChannel } from './useChannel'
 import { useHealth } from './useHealth'
+import { useFactory } from './useFactory'
+import { factoryTileOf } from './factory'
 import { useCmPipeline } from './useCmPipeline'
 import { useProduction } from './useProduction'
 import { useEvents } from './useEvents'
@@ -74,7 +76,9 @@ export default function App() {
   const health = useHealth(status === 'ready', (e) => channel.interrupt(e))
   const drillOn = !!channel.newsEvent?.drill
   const beacon = beaconOf(health.status, health.events, drillOn)
-  const tiles = serviceTiles({ beacon, lastSource })
+  const factoryPoll = useFactory(status === 'ready')
+  const factory = factoryTileOf(factoryPoll.status, factoryPoll.data)
+  const tiles = serviceTiles({ beacon, lastSource, factory })
   const [selected, setSelected] = useState<string | null>(null)
   // The building whose cutaway is open (R16.10). It is set by selecting a building and never moves a Kiro.
   const [openBuilding, setOpenBuilding] = useState<TownBuildingId | null>(null)
@@ -186,6 +190,7 @@ export default function App() {
         production={{ prodJob: prod.job, programLibrary: prod.library, programReports: prod.reports }}
         station={{ block: channel.block, upNext: cm.upNext, guide: prod.guide, programLibrary: prod.library, library: cm.library, log }}
         health={{ ...beacon, events: health.events }}
+        factory={factory}
       />
       <footer className="pb-4 text-xs text-gray-500">
         You are playing as an automatic guest. No sign-up needed.{' '}

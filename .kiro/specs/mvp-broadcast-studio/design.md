@@ -231,6 +231,11 @@ The factory agents run in kiro-cli and Kiro cloud sessions. Their output holds r
 - Server change: `app/server` is an owner-gated paid path. The trace is additive, adds no Bedrock call, and `app.test.mjs` asserts the call count.
 - Owner-gated paths: the migration (with `app/scripts/rls-check.mjs`, a CI-defining path) and the server change ship as separate pull requests (tasks 8.2 and 8.3). The client tasks can merge first because the helper drops rows silently when the table is missing (R17.13).
 - Trace size: the response grows by up to about 3 KB per call; acceptable for two low-frequency endpoints.
+## Factory status (R17)
+Spec change: needs owner approval (issue #11).
+- `server/factory.mjs` follows `health.mjs`: `createFactoryReader({ fetchImpl, now, ttlMs = 300000, timeoutMs })` reads the project repository (a constant) through `https://api.github.com` without a token: `/pulls?state=open`, `/issues?labels=kiro&state=open` (entries with `pull_request` are dropped) and `/actions/runs?per_page=10`. Three calls per refresh and a 5 minute cache keep it under 60 requests per hour. An optional `GITHUB_TOKEN` environment variable only raises the limit and is never logged.
+- `deriveFactoryState({ prs, issues, runs, now })` is pure and returns `{ state, text, counts, lastActivityAt }` with a fixed text per state. Only counts and timestamps leave the server, never titles. The data source is public GitHub data, so the tile shows what is verifiable. Kiro cloud session status is not shown because there is no verified public API.
+- On a 403 or 429 the reader serves the last good value with `stale: true`; with none it throws and the route answers 502. `GET /api/factory` uses the same Bearer guard as `/api/health` and an injectable `readFactory` for tests.
 
 ## Events
 - `Add CM Slot`: Programming works, Gateway works, Ops idles. 
