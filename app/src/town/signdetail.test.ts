@@ -4,7 +4,7 @@ import { ANTENNAS, BUILDING_BOX, DELIVERY, DOORS, FLOOR_PLATE, KIRO_HIT, KIRO_SP
 import { PALETTE } from './palette'
 import { allDecorationBoxes } from './allBoxes.testkit'
 import { FACADES } from './facades'
-import { signDetailBoxes, signDetails } from './signdetail'
+import { facadeTextBox, signDetailBoxes, signDetails } from './signdetail'
 import { tileBox } from './tileprops'
 
 const inside = (i: Box, o: Box) => i.x >= o.x && i.y >= o.y && i.x + i.w <= o.x + o.w && i.y + i.h <= o.y + o.h
@@ -48,6 +48,16 @@ describe('signdetail', () => {
       if (id.startsWith('tile')) continue
       expect(overlap(box, b), `${id}/${n}`).toBe(false)
     }
+  })
+  it('stays off the measured text extents of the company names and the station name', () => {
+    // Measured in the browser at 18 px bold: PRODUCTION COMPANY 217 units (0.67 em per capital), Kiro World Station 163 units (0.50 em per letter).
+    const texts: [string, Box][] = [
+      ['AD AGENCY', facadeTextBox(BUILDING_BOX.agency, 'AD AGENCY', 0.68, 26)],
+      ['PRODUCTION COMPANY', facadeTextBox(BUILDING_BOX.production, 'PRODUCTION COMPANY', 0.68, 26)],
+      ['Kiro World Station', facadeTextBox(BUILDING_BOX.station, 'Kiro World Station', 0.54, 22)],
+    ]
+    expect(texts[1][1].w).toBeGreaterThan(217)
+    for (const { id, box } of all) for (const [n, b] of texts) expect(overlap(box, b), `${id}/${n}`).toBe(false)
   })
   it('keeps the tile items off the dot and the two text lines of each tile', () => {
     for (let i = 0; i < SERVICES.length; i++) {
