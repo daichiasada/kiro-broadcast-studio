@@ -1,44 +1,44 @@
 import { INTERIOR_PROPS, type Prop } from '../town/interiors'
 import { PALETTE } from '../town/palette'
+import { C, G, L, R } from './townShapes'
 
 function PropShape({ p }: { p: Prop }) {
   const c = PALETTE.interior
   const { x, y, w, h } = p.box
-  const line = { stroke: PALETTE.outline, strokeWidth: 1 }
   switch (p.kind) {
     case 'desk':
-      return <rect x={x} y={y} width={w} height={h} rx="3" fill={c.desk} {...line} />
+      return R(x, y, w, h, c.desk, 3, PALETTE.outline, 1)
     case 'monitor':
-      return <rect x={x} y={y} width={w} height={h} rx="2" fill={c.screen} stroke={c.screenGlow} strokeWidth="1" />
+      return R(x, y, w, h, c.screen, 2, c.screenGlow, 1)
     case 'board':
       return (
         <g>
-          <rect x={x} y={y} width={w} height={h} rx="3" fill={c.board} {...line} />
-          <rect x={x + 6} y={y + 6} width="16" height="12" fill={c.note} />
-          <rect x={x + 26} y={y + 10} width="16" height="12" fill={c.noteAlt} />
+          {R(x, y, w, h, c.board, 3, PALETTE.outline, 1)}
+          {R(x + 6, y + 6, 16, 12, c.note)}
+          {R(x + 26, y + 10, 16, 12, c.noteAlt)}
         </g>
       )
     case 'plant':
       return (
         <g>
-          <rect x={x + 8} y={y + 18} width={w - 16} height={h - 18} rx="2" fill={c.pot} {...line} />
-          <circle cx={x + w / 2} cy={y + 10} r="10" fill={c.leaf} {...line} />
+          {R(x + 8, y + 18, w - 16, h - 18, c.pot, 2, PALETTE.outline, 1)}
+          {C(x + w / 2, y + 10, 10, c.leaf, PALETTE.outline, 1)}
         </g>
       )
     case 'camera':
       return (
         <g>
-          <rect x={x} y={y} width={w - 10} height={h - 8} rx="3" fill={c.camera} {...line} />
-          <polygon points={`${x + w - 10},${y + 6} ${x + w},${y} ${x + w},${y + h - 10} ${x + w - 10},${y + h - 14}`} fill={c.camera} {...line} />
-          <line x1={x + 18} y1={y + h - 8} x2={x + 12} y2={y + h} {...line} />
-          <line x1={x + 18} y1={y + h - 8} x2={x + 24} y2={y + h} {...line} />
+          {R(x, y, w - 10, h - 8, c.camera, 3, PALETTE.outline, 1)}
+          {G(`${x + w - 10},${y + 6} ${x + w},${y} ${x + w},${y + h - 10} ${x + w - 10},${y + h - 14}`, c.camera, PALETTE.outline, 1)}
+          {L(x + 18, y + h - 8, x + 12, y + h, PALETTE.outline, 1)}
+          {L(x + 18, y + h - 8, x + 24, y + h, PALETTE.outline, 1)}
         </g>
       )
     case 'clapper':
       return (
         <g>
-          <rect x={x} y={y + 8} width={w} height={h - 8} rx="2" fill={c.clapper} {...line} />
-          <rect x={x} y={y} width={w} height="8" fill={c.clapperTop} {...line} />
+          {R(x, y + 8, w, h - 8, c.clapper, 2, PALETTE.outline, 1)}
+          {R(x, y, w, 8, c.clapperTop, undefined, PALETTE.outline, 1)}
         </g>
       )
   }
@@ -47,9 +47,9 @@ function PropShape({ p }: { p: Prop }) {
 /** Interior props of the agency and the production company. Decoration only: no state, no events. */
 export function TownInteriors() {
   return (
-    <g data-interiors aria-hidden="true" pointerEvents="none">
+    <g aria-hidden="true" pointerEvents="none">
       {(Object.keys(INTERIOR_PROPS) as (keyof typeof INTERIOR_PROPS)[]).map((id) => (
-        <g key={id} data-interior={id}>
+        <g key={id}>
           {INTERIOR_PROPS[id].map((p, i) => <PropShape key={i} p={p} />)}
         </g>
       ))}

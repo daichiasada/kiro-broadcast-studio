@@ -8,6 +8,7 @@ import { bubbleFor, type AmbientBubble } from '../ambient'
 import type { HabitPlay } from '../useAlive'
 import { CM_SHELF, CUTAWAY_VIEW, DELIVERY, DOORS, KIRO_SPOT, MIN_TOWN_PX, PROGRAM_SHELF, VIEW, VISIT_SPOT, roomBox, shelfSlot, type FloorId, type Point, type Shelf, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
+import { C, P, R } from './townShapes'
 import { TownRoofDetails, TownSkyDetails } from './TownRoofs'
 import { signalOf } from '../town/signal'
 import { ServiceTiles, SkyBackdrop } from './TownSky'
@@ -40,8 +41,8 @@ function Rack({ shelf }: { shelf: Shelf }) {
   const { x, y, w, h } = shelf.rack
   return (
     <g aria-hidden="true">
-      <rect x={x} y={y} width={w} height={h} rx="3" fill={PALETTE.rackFill} stroke={PALETTE.rackEdge} strokeWidth="2" />
-      <rect x={x} y={y + h - 5} width={w} height="5" fill={PALETTE.rackEdge} />
+      {R(x, y, w, h, PALETTE.rackFill, 3, PALETTE.rackEdge, 2)}
+      {R(x, y + h - 5, w, 5, PALETTE.rackEdge)}
     </g>
   )
 }
@@ -50,8 +51,8 @@ function Tape() {
   return (
     <g transform="translate(-14 -9)">
       <rect width="28" height="18" rx="3" fill={PALETTE.tape} stroke={PALETTE.tapeEdge} />
-      <circle cx="9" cy="9" r="3.5" fill={PALETTE.cardFill} />
-      <circle cx="19" cy="9" r="3.5" fill={PALETTE.cardFill} />
+      {C(9, 9, 3.5, PALETTE.cardFill)}
+      {C(19, 9, 3.5, PALETTE.cardFill)}
     </g>
   )
 }
@@ -60,11 +61,9 @@ function Tape() {
 function Reel() {
   return (
     <g transform="translate(-12 -12)">
-      <circle cx="12" cy="12" r="12" fill={PALETTE.reel} stroke={PALETTE.reelEdge} strokeWidth="2" />
-      <circle cx="12" cy="12" r="3" fill={PALETTE.cardFill} />
-      {[0, 72, 144, 216, 288].map((a) => (
-        <circle key={a} cx={12 + 7 * Math.cos((a * Math.PI) / 180)} cy={12 + 7 * Math.sin((a * Math.PI) / 180)} r="1.8" fill={PALETTE.cardFill} />
-      ))}
+      {C(12, 12, 12, PALETTE.reel, PALETTE.reelEdge, 2)}
+      {C(12, 12, 3, PALETTE.cardFill)}
+      {[0, 72, 144, 216, 288].map((a) => C(12 + 7 * Math.cos((a * Math.PI) / 180), 12 + 7 * Math.sin((a * Math.PI) / 180), 1.8, PALETTE.cardFill, undefined, undefined, a))}
     </g>
   )
 }
@@ -73,7 +72,7 @@ function Envelope({ color }: { color: string }) {
   return (
     <g transform="translate(-13 -9)">
       <rect width="26" height="18" rx="2" fill={PALETTE.cardFill} stroke={color} strokeWidth="2" />
-      <path d="M0 0 L13 10 L26 0" fill="none" stroke={color} strokeWidth="2" />
+      {P('M0 0 L13 10 L26 0', 'none', color, 2)}
     </g>
   )
 }
