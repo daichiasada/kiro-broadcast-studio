@@ -26,7 +26,8 @@ export function reconcile(prs) {
 
 const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 
-export function formatReport(day, prs, repoName) {
+/** stalled: optional [{ number, title, idleMinutes }], issues that stall-watch escalated to the owner. */
+export function formatReport(day, prs, repoName, stalled = []) {
   const r = reconcile(prs);
   const link = (n) => (repoName ? `[#${n}](https://github.com/${repoName}/pull/${n})` : `#${n}`);
   const rows = prs
@@ -55,6 +56,13 @@ export function formatReport(day, prs, repoName) {
     lines.push('- 結果 / Result: **不一致 / MISMATCH**');
     for (const p of r.botWithoutLabel) lines.push(`  - ${link(p.number)}: 自動マージだがラベルなし / merged by automerge but no post-report label`);
     for (const p of r.labelledByHuman) lines.push(`  - ${link(p.number)}: ラベルありだが自動マージではない / labelled post-report but not merged by automerge`);
+  }
+  if (stalled.length > 0) {
+    const issueLink = (n) => (repoName ? `[#${n}](https://github.com/${repoName}/issues/${n})` : `#${n}`);
+    lines.push('', '## 止まっているIssue / Stalled issues');
+    for (const s of [...stalled].sort((a, b) => a.number - b.number)) {
+      lines.push(`- ${issueLink(s.number)} ${cell(s.title)}: ${s.idleMinutes} 分動きなし、オーナーの対応待ち / idle ${s.idleMinutes} min, waiting for the owner`);
+    }
   }
   lines.push('', '未確認のPRを見るには、`post-report` 付きで `confirmed` なしのマージ済みPRを検索してください。', 'To review, search merged PRs with `post-report` and without `confirmed`.');
   return lines.join('\n');

@@ -37,6 +37,10 @@ test('detectStall: recent activity, open PR, label present, or no session -> nul
   assert.equal(detectStall({ ...base, comments: [owner(99, 'hi')] }, now), null);
 });
 
+test('detectStall: issues labelled stalled belong to stall-watch', () => {
+  assert.equal(detectStall({ ...base, labels: ['kiro', 'stalled'], comments: [start(99)] }, now), null);
+});
+
 test('detectStall: an open PR older than the session does not hide a stall', () => {
   assert.ok(detectStall({ ...base, comments: [start(99)], openPrUpdatedMs: at(500) }, now));
 });

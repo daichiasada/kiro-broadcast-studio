@@ -34,7 +34,7 @@ export function sessionUrl(body) {
  * Returns null, or { sessionUrl, idleMinutes } when the label should be added.
  */
 export function detectStall({ labels, comments, eventsMs, openPrUpdatedMs }, nowMs, stallMinutes = 60) {
-  if (labels.includes(LABEL)) return null;
+  if (labels.includes(LABEL) || labels.includes('stalled')) return null; // stall-watch owns `stalled` issues
   let start = -1;
   comments.forEach((c, i) => { if (c.author === KIRO_BOT) start = i; });
   if (start < 0) return null; // Kiro never ran here

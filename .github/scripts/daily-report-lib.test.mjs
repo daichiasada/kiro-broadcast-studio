@@ -36,3 +36,12 @@ test('formatReport shows mismatch and empty day', () => {
   assert.match(empty, /none/);
   assert.match(empty, /consistent/);
 });
+
+test('formatReport: stalled section only when there are stalled issues', () => {
+  const without = formatReport('2026-01-02', [pr(1)], 'o/r');
+  assert.equal(formatReport('2026-01-02', [pr(1)], 'o/r', []), without);
+  assert.ok(!without.includes('Stalled issues'));
+  const text = formatReport('2026-01-02', [pr(1)], 'o/r', [{ number: 9, title: 'Fix | it', idleMinutes: 130 }]);
+  assert.match(text, /## 止まっているIssue \/ Stalled issues/);
+  assert.match(text, /\[#9\]\(https:\/\/github.com\/o\/r\/issues\/9\) Fix \\\| it: 130 分動きなし/);
+});

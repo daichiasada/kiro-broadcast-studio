@@ -3,6 +3,7 @@
 import { api, gh, repo, searchIssues } from './gh.mjs';
 import { jstDate, jstDayStartMs, searchTime } from './automerge-lib.mjs';
 import { formatReport, reportTitle, REPORT_LABEL } from './daily-report-lib.mjs';
+import { STALLED_LABEL, ESCALATE_MARKER, escalatedIdleMinutes } from './stall-watch-lib.mjs';
 
 const R = repo();
 const input = (process.env.REPORT_DATE ?? '').trim();
@@ -34,7 +35,18 @@ const prs = items.map((i) => {
 });
 
 const title = reportTitle(day);
-const body = formatReport(day, prs, R);
+// Open issues that stall-watch escalated to the owner and that have not recovered.
+const stalled = api(`repos/${R}/issues?labels=${encodeURIComponent(STALLED_LABEL)}&state=open&per_page=100`, { paginate: true })
+  .filter((i) => !i.pull_request)
+  .flatMap((i) => {
+    const c = api(`repos/${R}/issues/${i.number}/comments?per_page=100`, { paginate: true })
+      .filter((c) => (c.body ?? '').includes(ESCALATE_MARKER)).pop();
+    if (!c) return [];
+    const sinceMin = Math.floor((Date.now() - Date.parse(c.created_at)) / 60000);
+    return [{ number: i.number, title: i.title, idleMinutes: (escalatedIdleMinutes(c.body) ?? 0) + sinceMin }];
+  });
+
+const body = formatReport(day, prs, R, stalled);
 const existing = api(`repos/${R}/issues?labels=${REPORT_LABEL}&state=all&per_page=100`, { paginate: true })
   .find((i) => !i.pull_request && i.title === title);
 if (existing) {
