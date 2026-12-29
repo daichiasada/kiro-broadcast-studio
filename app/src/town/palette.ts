@@ -73,6 +73,7 @@ export const TEXT_PAIRS: TextPair[] = [
   text('agency', PALETTE.building.agency),
   text('production', PALETTE.building.production),
   text('station', PALETTE.building.station),
+  text('floor plate', PALETTE.cardFill),
   text('house', PALETTE.house),
   text('window', PALETTE.window),
   { name: 'sign text on street', kind: 'text', fg: PALETTE.streetMark, bg: PALETTE.street, min: 4.5 },

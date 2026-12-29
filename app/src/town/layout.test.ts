@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { KIROS, ROOMS } from '../catalog'
 import {
-  ANTENNAS, BUILDING_BOX, CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, MAP_FONT,
+  ANTENNAS, BUILDING_BOX, CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, MAP_FONT,
   MASTER_ROOM, MIN_TOWN_PX, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox,
   type Box, type Point,
 } from './layout'
@@ -167,5 +167,48 @@ describe('master control room', () => {
     expect(overlap(MASTER_ROOM.desk, MASTER_ROOM.monitors)).toBe(false)
     expect(overlap(MASTER_ROOM.lamp, MASTER_ROOM.monitors)).toBe(false)
     expect(MASTER_ROOM.lamp.h).toBeGreaterThanOrEqual(MAP_FONT)
+  })
+})
+
+describe('master room inside the drawn infra floor', () => {
+  it('keeps every prop inside the inset rect', () => {
+    for (const [name, b] of Object.entries(MASTER_ROOM)) expect(inside(b, FLOOR_INSET(FLOOR_BOX.infra)), name).toBe(true)
+  })
+})
+
+describe('floor slabs and plates', () => {
+  const floors = Object.keys(FLOOR_PLATE) as (keyof typeof FLOOR_PLATE)[]
+  it('numbers the floors 3F, 2F, 1F from the top', () => {
+    expect(floors.map((f) => FLOOR_PLATE[f].text)).toEqual(['3F', '2F', '1F'])
+  })
+  it('puts a slab on each floor boundary, inside the station and clear of Kiro hit boxes', () => {
+    const slabs = Object.values(FLOOR_SLAB)
+    expect(slabs).toHaveLength(2)
+    const bounds = [FLOOR_BOX.gateway.y, FLOOR_BOX.infra.y]
+    slabs.forEach((s, i) => {
+      expect(inside(s, BUILDING_BOX.station)).toBe(true)
+      expect(s.y).toBeLessThanOrEqual(bounds[i])
+      expect(s.y + s.h).toBeGreaterThanOrEqual(bounds[i])
+      for (const [slug, p] of Object.entries(KIRO_SPOT)) expect(overlap(s, hitBox(p)), `slab ${i} vs ${slug}`).toBe(false)
+    })
+  })
+  it('keeps each plate inside its floor, clear of Kiros, visit points, the label card, shelves and master room', () => {
+    for (const f of floors) {
+      const box = FLOOR_PLATE[f].box
+      const fb = FLOOR_BOX[f]
+      expect(inside(box, FLOOR_INSET(fb)), f).toBe(true)
+      for (const [slug, p] of Object.entries(KIRO_SPOT)) expect(overlap(box, hitBox(p)), `${f} vs ${slug}`).toBe(false)
+      for (const p of VISIT_SPOT[f]) expect(pointIn(p, box), `${f} covers a visit point`).toBe(false)
+      expect(overlap(box, { x: fb.x + 12, y: fb.y + 10, w: 260, h: 46 }), `${f} vs label`).toBe(false)
+      if (f === 'programming') expect(overlap(box, { x: 366, y: fb.y + 104, w: 420, h: 26 }), 'shelves').toBe(false)
+      if (f === 'infra') for (const [name, b] of Object.entries(MASTER_ROOM)) expect(overlap(box, b), name).toBe(false)
+    }
+  })
+  it('fits the MAP_FONT text', () => {
+    for (const f of floors) {
+      const { box, text } = FLOOR_PLATE[f]
+      expect(box.h).toBeGreaterThanOrEqual(MAP_FONT)
+      expect(box.w).toBeGreaterThanOrEqual(text.length * MAP_FONT)
+    }
   })
 })
