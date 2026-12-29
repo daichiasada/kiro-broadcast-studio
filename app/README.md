@@ -37,7 +37,7 @@ The Hono server can store generated CM scripts in S3 (`scripts/cm/<ids>.json`). 
 
 ## A/B test
 
-The app has two designs. `?ui=a` or `?ui=b` (any case) forces one and remembers it in `localStorage` (`kbs.ab.variant`). Without the parameter a visitor gets a stable 50/50 assignment from a random anonymous id (`kbs.ab.id`, 16 hex characters, unrelated to the guest account). The footer has a "View: A | B" switch.
+The app has two designs. `?ui=a` or `?ui=b` (any case) forces one and remembers it in `localStorage` (`kbs.ab.variant`). Without the parameter a visitor gets a stable 50/50 assignment from a random anonymous id (`kbs.ab.id`, 16 hex characters, unrelated to the guest account). The footer has a "View: A | B" switch (`Design A`, `Design B` buttons). The choice is stored in `kbs.ab.variant`, so a reload keeps it. A is the classic page. B is a city-simulation look (top indicator bar, build menu, zoom and minimap, hover cards, news ticker) loaded as a separate lazy chunk, so A visitors never download it. Both show the same data and run the same actions.
 
 Each page load sends a few events to `POST /api/ab` (needs the guest bearer token): `exposure`, `kiro_click`, `building_open`, `panel_open`, `drill_run`, `switch_variant` and `time_bucket` (10, 30, 60, 180 seconds, visible tab only). The server writes one log line per event and keeps no table:
 
@@ -55,3 +55,26 @@ cat logs.txt | node scripts/ab-report.mjs
 ```
 
 It dedupes visitors by anon id and prints, per variant, visitors, exposures, the share of visitors with each action and each time bucket, and a two-proportion z-test p-value. With fewer than 100 visitors in a variant it prints a warning: treat small samples as noise, and do not test many metrics and pick the one that looks good.
+
+Sample output (synthetic data, 3 visitors per variant, so the warning appears):
+
+```
+$ node scripts/ab-report.mjs sample.ndjson
+A/B report (visitors deduped by anon id)
+unique visitors: A=3 B=3
+exposures:       A=3 B=3
+
+metric          A               B               p (z-test)
+kiro_click      1 (33.3%)       1 (33.3%)       1.0000
+drill_run       0 (0.0%)        1 (33.3%)       0.2733
+panel_open      0 (0.0%)        0 (0.0%)        n/a
+building_open   0 (0.0%)        1 (33.3%)       0.2733
+reached 10s     1 (33.3%)       1 (33.3%)       1.0000
+reached 30s     0 (0.0%)        0 (0.0%)        n/a
+reached 60s     0 (0.0%)        0 (0.0%)        n/a
+reached 180s    0 (0.0%)        0 (0.0%)        n/a
+
+WARNING: fewer than 100 visitors in a variant (A=3, B=3). Differences are not reliable.
+```
+
+Significance caveat: the p-value is a two-proportion z-test per metric with no correction for testing several metrics. Visitors are anonymous ids, so one person on two devices counts twice. Do not stop the test the first time a p-value dips under 0.05; fix the sample size beforehand (for example 100 or more visitors per variant) and look once.

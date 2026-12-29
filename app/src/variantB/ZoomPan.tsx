@@ -192,6 +192,18 @@ export function ZoomPan({ panRef, onPanScroll, openBuilding, station, children }
   const pct = `${Math.round(shownZoom * 100)}%`
   return (
     <div ref={stageRef} className="city-stage" onKeyDown={onKeyDown}>
+      {/* Controls come first in the DOM so the tab order matches the phone layout, where they sit above the map. */}
+      {!openBuilding && (
+        <>
+          <div className="city-zoombar" role="group" aria-label="Map zoom">
+            <button type="button" aria-label="Zoom in" title="Zoom in (+)" disabled={shownZoom >= ZOOM_MAX} onClick={() => setZoom(stepZoom(zoomRef.current, 1))}>+</button>
+            <output aria-label="Zoom level" className="city-zoom-level">{pct}</output>
+            <button type="button" aria-label="Zoom out" title="Zoom out (-)" disabled={shownZoom <= ZOOM_MIN} onClick={() => setZoom(stepZoom(zoomRef.current, -1))}>{'\u2212'}</button>
+            <button type="button" aria-label="Reset view" title="Reset view (0)" disabled={shownZoom === 1} onClick={reset}>Reset</button>
+          </div>
+          {(view.w < VIEW.w - 1 || view.h < VIEW.h - 1) && <Minimap view={view} onGo={onGo} onNudge={onNudge} />}
+        </>
+      )}
       <div
         ref={panRef}
         onScroll={(e) => { onPanScroll(e); updateView() }}
@@ -211,17 +223,6 @@ export function ZoomPan({ panRef, onPanScroll, openBuilding, station, children }
           {children}
         </div>
       </div>
-      {!openBuilding && (
-        <>
-          <div className="city-zoombar" role="group" aria-label="Map zoom">
-            <button type="button" aria-label="Zoom in" title="Zoom in (+)" disabled={shownZoom >= ZOOM_MAX} onClick={() => setZoom(stepZoom(zoomRef.current, 1))}>+</button>
-            <output aria-label="Zoom level" className="city-zoom-level">{pct}</output>
-            <button type="button" aria-label="Zoom out" title="Zoom out (-)" disabled={shownZoom <= ZOOM_MIN} onClick={() => setZoom(stepZoom(zoomRef.current, -1))}>{'\u2212'}</button>
-            <button type="button" aria-label="Reset view" title="Reset view (0)" disabled={shownZoom === 1} onClick={reset}>Reset</button>
-          </div>
-          {(view.w < VIEW.w - 1 || view.h < VIEW.h - 1) && <Minimap view={view} onGo={onGo} onNudge={onNudge} />}
-        </>
-      )}
       <TownTooltip paneRef={panRef} stageRef={stageRef} station={station} openBuilding={openBuilding} />
     </div>
   )

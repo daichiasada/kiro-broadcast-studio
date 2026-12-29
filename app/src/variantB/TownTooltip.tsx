@@ -26,7 +26,9 @@ export function TownTooltip({ paneRef, stageRef, station, openBuilding }: { pane
     let timer = 0
     let touch = false
     let dismissed: Element | null = null
+    let tapShown = false
     const clear = () => {
+      tapShown = false
       window.clearTimeout(timer)
       current?.removeAttribute('aria-describedby')
       current = null
@@ -60,7 +62,8 @@ export function TownTooltip({ paneRef, stageRef, station, openBuilding }: { pane
       if (!to || to.el !== current) { if (!(current && current === document.activeElement && current.matches(':focus-visible'))) clear() }
     }
     const onFocus = (e: FocusEvent) => { const t = targetOf(e.target); if (t && (e.target as Element).matches(':focus-visible')) show(t) }
-    const onBlur = () => { if (touch) return; dismissed = null; clear() }
+    // A card opened by a tap closes on its own timer; a card opened by keyboard focus closes when focus leaves, also on touch devices.
+    const onBlur = () => { if (tapShown) return; dismissed = null; clear() }
     const onDown = (e: PointerEvent) => {
       touch = e.pointerType === 'touch'
       if (current && !current.contains(e.target as Node)) clear()
@@ -69,6 +72,7 @@ export function TownTooltip({ paneRef, stageRef, station, openBuilding }: { pane
       if (!touch) return
       const t = targetOf(e.target)
       show(t)
+      tapShown = true
       window.clearTimeout(timer)
       timer = window.setTimeout(clear, TOUCH_MS)
     }

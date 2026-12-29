@@ -2,7 +2,7 @@
 
 Slices map to GitHub child issues of #177. Each slice is one PR.
 
-- [ ] 1. Spec (#178, branch `factory/178-ab-spec`)
+- [x] 1. Spec (#178, branch `factory/178-ab-spec`)
   - [x] 1.1 requirements.md, design.md, tasks.md (R1 to R7)
 - [x] 2. Assignment, measurement, report (#179, `factory/179-ab-measure`) (R1, R2, R4, R5)
   - [x] 2.1 `src/ab/assign.ts` with unit tests: stable, `?ui=` override, storage failure, 50/50 (R1.1 to R1.4, R1.6)
@@ -24,8 +24,8 @@ Slices map to GitHub child issues of #177. Each slice is one PR.
   - [x] 4.4 Tooltip cards (R3.6)
   - [x] 4.5 `NewsTicker.tsx` with item derivation tests (R3.7)
   - [x] 4.6 Track `panel_open` and `building_open` in B (R4.1)
-- [ ] 5. Polish, accessibility, bundle test, docs (#182, `factory/182-ab-polish`) (R6, R7)
-  - [ ] 5.1 Update `bundle.test.ts`: entry limit kept, separate B chunk cap (R7.2, R7.3)
-  - [ ] 5.2 Playwright audit: text size, contrast, tab order, focus, aria, reduced motion; fix defects (R6.1 to R6.4)
-  - [ ] 5.3 `e2e/ab.spec.ts` for `?ui=a`, `?ui=b` persistence and the switch link (R1.3, R1.5)
-  - [ ] 5.4 Tick this file, finish README, final screenshots under `/projects/sandbox/.work/ab-final/`
+- [x] 5. Polish, accessibility, bundle test, docs (#182, `factory/182-ab-polish`) (R6, R7)
+  - [x] 5.1 Update `bundle.test.ts`: entry limit kept, separate B chunk cap (R7.2, R7.3)
+  - [x] 5.2 Playwright audit: text size, contrast, tab order, focus, aria, reduced motion; fix defects (R6.1 to R6.4)
+  - [x] 5.3 `e2e/ab.spec.ts` for `?ui=a`, `?ui=b` persistence and the switch link (R1.3, R1.5)
+  - [x] 5.4 Tick this file, finish README, final screenshots under `/projects/sandbox/.work/ab-final/`
