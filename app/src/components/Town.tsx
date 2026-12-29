@@ -17,6 +17,7 @@ import { OnAirSign, TownBuilding, TownGround, TownHouses, type TvState } from '.
 import type { Block } from '../useChannel'
 import { TownInteriors } from './TownInteriors'
 import { TownFacades } from './TownFacades'
+import { TownStreet } from './TownStreet'
 
 export { STATION_SIGN } from './TownBuildings'
 
@@ -199,6 +200,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
 
       {/* Awnings, doors and windows on the facades, under the Kiros */}
       <TownFacades openBuilding={openBuilding} />
+      <TownStreet />
 
       {KIROS.map((k) => {
         const rt = station[k.slug]
