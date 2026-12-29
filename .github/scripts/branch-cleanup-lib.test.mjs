@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isCleanable, staleBranches, shouldDeleteOnClose } from './branch-cleanup-lib.mjs';
+import { isCleanable, staleBranches, shouldDeleteOnClose, orphanAmplifyBranches } from './branch-cleanup-lib.mjs';
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = Date.parse('2026-01-20T00:00:00Z');
@@ -30,4 +30,16 @@ test('shouldDeleteOnClose: same-repo factory branch yes, fork or other name no',
   assert.equal(shouldDeleteOnClose(pr('factory/1', 'fork/r'), 'o/r'), false);
   assert.equal(shouldDeleteOnClose(pr('factory/1', null), 'o/r'), false);
   assert.equal(shouldDeleteOnClose(pr('main', 'o/r'), 'o/r'), false);
+});
+
+test('orphanAmplifyBranches: only branches whose Git branch is gone; keeps uploads and production', () => {
+  const list = [
+    { BranchName: 'factory-1-x', GitBranchName: 'factory/1-x' },
+    { BranchName: 'factory-2-y', GitBranchName: 'factory/2-y' },
+    { BranchName: 'source-upload' },
+    { BranchName: 'production', GitBranchName: 'gone/branch' },
+    { BranchName: 'manual' },
+  ];
+  assert.deepEqual(orphanAmplifyBranches(list, new Set(['main', 'factory/2-y'])), ['factory-1-x']);
+  assert.deepEqual(orphanAmplifyBranches([], new Set()), []);
 });

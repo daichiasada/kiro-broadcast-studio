@@ -23,3 +23,17 @@ export function staleBranches(branches, openPrBranches, nowMs, minAgeDays = 7) {
 export function shouldDeleteOnClose(pr, repoFullName) {
   return pr.head.repo?.full_name === repoFullName && isCleanable(pr.head.ref);
 }
+
+/** Amplify Gen 3 preview branches that must never be deleted by the cleanup. */
+export const AMPLIFY_KEEP = new Set(['production', 'source-upload']);
+
+/**
+ * Picks Amplify preview branches whose Git branch no longer exists on GitHub.
+ * amplifyBranches: [{ BranchName, GitBranchName? }] from `aws amplifygen3 branch list --output json`.
+ * gitBranches: Set of branch names that exist on GitHub. Branches without a Git branch (manual uploads) are kept.
+ */
+export function orphanAmplifyBranches(amplifyBranches, gitBranches) {
+  return amplifyBranches
+    .filter((b) => b.GitBranchName && !AMPLIFY_KEEP.has(b.BranchName) && !gitBranches.has(b.GitBranchName))
+    .map((b) => b.BranchName);
+}
