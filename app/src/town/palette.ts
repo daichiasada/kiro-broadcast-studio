@@ -23,6 +23,7 @@ export const PALETTE = {
   park: { rim: '#d9efe0', water: '#7cc4e8', waterDark: '#4f9fcc', pad: '#4d9a5f', wood: '#a16207', woodDark: '#78450b', stone: '#d1d5db', stoneDark: '#9ca3af', jet: '#e0f2fe', reed: '#65a30d', reedHead: '#78350f' },
   flags: { pole: '#6b7280', string: '#4b5563', pennants: ['#ef4444', '#fcd34d', '#3b82f6', '#22c55e'], flags: ['#ef4444', '#3b82f6', '#fcd34d'], banner: '#8b5cf6', bannerTrim: '#fcd34d' },
   posters: { papers: ['#f87171', '#60a5fa', '#fcd34d', '#a78bfa'], bar: '#ffffff', star: '#fef3c7', frame: '#6b7280', cork: '#c08a4f', corkEdge: '#8a5a2b', notes: ['#fef9c3', '#fecaca', '#bfdbfe'], pin: '#ef4444', clockFace: '#ffffff', clockRim: '#4b5563', hand: '#1f2937' },
+  plants: { soil: '#7a5230', soilEdge: '#5b3a1e', hedge: '#4d9a5f', hedgeLight: '#7cc48a', hedgeEdge: '#2f6b3d', shrub: '#5fae6e', shrubLight: '#8fd19b', pot: '#c2703d', potEdge: '#8a4a22', stem: '#2f6b3d', blooms: ['#ef4444', '#fcd34d', '#f472b6', '#a78bfa', '#ffffff'] },
   house: '#fff4d6',
   window: '#bfdbfe',
   tvGlow: {
