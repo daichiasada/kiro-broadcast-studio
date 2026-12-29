@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reportMarker, extractChange, extractScreenshots, neutralizeMentions, linkedIssues, buildReport } from './feature-report-lib.mjs';
+import { reportSinceMs, DEFAULT_REPORT_SINCE, reportMarker, extractChange, extractScreenshots, neutralizeMentions, linkedIssues, buildReport } from './feature-report-lib.mjs';
 
 const body = (shot) => `## 変更内容 / Change
 <!-- hidden -->
@@ -62,4 +62,23 @@ test('buildReport: spec kind and empty body', () => {
   assert.match(text, /## 仕様PRがマージされました \/ Spec PR merged/);
   assert.match(text, /スクリーンショットなし \/ no screenshot/);
   assert.match(text, /記載なし \/ not written/);
+});
+
+test('reportSinceMs: never earlier than the fixed cutoff', () => {
+  const cut = Date.parse(DEFAULT_REPORT_SINCE);
+  const now = cut + 3600_000; // one hour after go-live; 48h window would reach back before it
+  assert.equal(reportSinceMs({ now }), cut);
+  assert.equal(reportSinceMs({ now, lookbackHours: '9999' }), cut);
+});
+
+test('reportSinceMs: lookback wins once it is newer than the cutoff', () => {
+  const now = Date.parse('2027-01-10T00:00:00Z');
+  assert.equal(reportSinceMs({ now, lookbackHours: '24' }), now - 24 * 3600_000);
+  assert.equal(reportSinceMs({ now, lookbackHours: 'x' }), now - 48 * 3600_000);
+});
+
+test('reportSinceMs: REPORT_SINCE overrides; invalid falls back to default', () => {
+  const now = Date.parse('2026-12-29T12:00:00Z');
+  assert.equal(reportSinceMs({ now, reportSince: '2026-12-29T11:30:00Z' }), Date.parse('2026-12-29T11:30:00Z'));
+  assert.equal(reportSinceMs({ now, reportSince: 'garbage' }), Date.parse(DEFAULT_REPORT_SINCE));
 });

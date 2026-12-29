@@ -6,7 +6,7 @@ on:
   workflow_run:
     workflows: [ci, e2e-preview]
     types: [completed]
-  pull_request_target:
+  pull_request: # not pull_request_target: GitHub blocks that on public repos by default
     types: [labeled, unlabeled, ready_for_review]
   schedule:
     - cron: '*/15 * * * *'
@@ -28,6 +28,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   automerge:
+    # Fork PRs get a read-only token, so skip them (schedule and workflow_run cover them anyway).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
