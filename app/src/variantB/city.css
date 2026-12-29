@@ -55,7 +55,7 @@
 .city-footer { padding: 8px 12px; background: #e2e8f0; border-color: #94a3b8; box-shadow: none; }
 .city-footer footer { padding-bottom: 0; color: #334155; }
 .city-footer .text-gray-500, .city-footer .text-gray-700 { color: #334155; }
-.city-footer button { min-height: 24px; }
+.city-footer button { min-height: 24px; min-width: 24px; }
 
 /* The side sheet starts under the HUD so the chips stay visible. */
 .city [data-sheet][data-place='right'], .city [data-sheet][data-place='left'] { top: 84px; border-top: 1px solid #c4b5fd; border-radius: 10px 0 0 0; }
@@ -121,8 +121,11 @@
 .city-ticker-btn { flex: none; min-height: 28px; padding: 2px 10px; font-size: 12px; font-weight: 600; color: var(--c-text); background: #1c2d4f; border: 1px solid var(--c-edge); border-radius: 6px; }
 @keyframes city-ticker { to { transform: translateX(-50%); } }
 @media (max-width: 639px) {
-  .city-mini { width: 112px; left: 8px; right: auto; top: 8px; bottom: auto; }
-  .city-zoombar { top: 6px; right: 6px; }
+  /* On a phone the controls sit in a slim bar above the map, so they never cover the sky title. */
+  .city-stage { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'mini zoom' 'pan pan'; gap: 6px; align-items: center; }
+  .city-stage > .city-pan { grid-area: pan; }
+  .city-mini { position: static; grid-area: mini; width: 112px; }
+  .city-zoombar { position: static; grid-area: zoom; justify-self: end; }
   .city-zoombar button { min-width: 36px; min-height: 36px; }
   .city-ticker-btn { min-height: 44px; }
   .city-ticker-view { min-height: 28px; }
