@@ -12,6 +12,7 @@ import { libraryBoxes } from './library'
 import { lineBoxes } from './lines'
 import { lobbyBoxes } from './lobby'
 import { parkBoxes } from './park'
+import { parkExtraBoxes } from './parkextra'
 import { plantBoxes } from './plants'
 import { posterBoxes } from './posters'
 import { roomDetailBoxes } from './roomdetail'
@@ -44,6 +45,7 @@ export const DECORATION_SOURCES: Record<string, () => NamedBox[]> = {
   lines: lineBoxes,
   lobby: lobbyBoxes,
   park: parkBoxes,
+  parkextra: parkExtraBoxes,
   plants: plantBoxes,
   posters: posterBoxes,
   roofs: roofBoxes,
