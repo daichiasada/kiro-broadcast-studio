@@ -6,7 +6,7 @@ import type { Tile } from '../awsServices'
 import { KiroCharacter } from './KiroCharacter'
 import { bubbleFor, type AmbientBubble } from '../ambient'
 import type { HabitPlay } from '../useAlive'
-import { CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, KIRO_SPOT, MIN_TOWN_PX, VIEW, VISIT_SPOT, roomBox, type FloorId, type Point, type TownBuildingId } from '../town/layout'
+import { CM_SHELF, CUTAWAY_VIEW, DELIVERY, DOORS, KIRO_SPOT, MIN_TOWN_PX, PROGRAM_SHELF, VIEW, VISIT_SPOT, roomBox, shelfSlot, type FloorId, type Point, type Shelf, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
 import { signalOf } from '../town/signal'
 import { ServiceTiles, SkyBackdrop } from './TownSky'
@@ -22,10 +22,16 @@ const CAMERA_MS = 350
 const KIRO_SCALE = 0.6
 /** Distance from a spot (the center of the hit box) down to the feet. */
 const FEET = 27
-/** Shelves sit at the bottom of the programming floor. */
-const SHELF_Y = FLOOR_BOX.programming.y + 104
-const CM_SHELF_X = 366
-const PROGRAM_SHELF_X = 590
+/** A shelf rack drawn behind the items of one shelf. Decoration only. */
+function Rack({ shelf }: { shelf: Shelf }) {
+  const { x, y, w, h } = shelf.rack
+  return (
+    <g aria-hidden="true">
+      <rect x={x} y={y} width={w} height={h} rx="3" fill={PALETTE.rackFill} stroke={PALETTE.rackEdge} strokeWidth="2" />
+      <rect x={x} y={y + h - 5} width={w} height="5" fill={PALETTE.rackEdge} />
+    </g>
+  )
+}
 
 function Tape() {
   return (
@@ -129,8 +135,8 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
     return { x: b.x + b.w / 2, y: b.y + b.h / 2 }
   }
 
-  const agencyPath = [...DELIVERY.agency, { x: DOORS.station.x, y: SHELF_Y + 9 }, { x: CM_SHELF_X + 14 + Math.min(shelf, 5) * 34, y: SHELF_Y + 9 }]
-  const programPath = [...DELIVERY.production, { x: DOORS.station.x, y: SHELF_Y + 9 }, { x: PROGRAM_SHELF_X + 12 + Math.min(programShelf, 6) * 30, y: SHELF_Y + 9 }]
+  const agencyPath = [...DELIVERY.agency, { x: DOORS.station.x, y: CM_SHELF.y }, shelfSlot(CM_SHELF, Math.min(shelf, CM_SHELF.count))]
+  const programPath = [...DELIVERY.production, { x: DOORS.station.x, y: PROGRAM_SHELF.y }, shelfSlot(PROGRAM_SHELF, Math.min(programShelf, PROGRAM_SHELF.count))]
   const reversed = (pts: Point[]) => [...pts].reverse()
 
   // One camera for the whole map: a cutaway only changes this transform, so no element is created or copied (R16.12).
@@ -161,12 +167,16 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
 
       {/* CM tapes and program reels waiting on the station's shelves */}
       <g aria-hidden="true">
-        {Array.from({ length: Math.min(shelf, 5) }, (_, i) => (
-          <g key={i} transform={`translate(${CM_SHELF_X + 14 + i * 34} ${SHELF_Y + 9})`}><Tape /></g>
-        ))}
-        {Array.from({ length: Math.min(programShelf, 6) }, (_, i) => (
-          <g key={i} transform={`translate(${PROGRAM_SHELF_X + 12 + i * 30} ${SHELF_Y + 9})`}><Reel /></g>
-        ))}
+        <Rack shelf={CM_SHELF} />
+        <Rack shelf={PROGRAM_SHELF} />
+        {Array.from({ length: Math.min(shelf, CM_SHELF.count) }, (_, i) => {
+          const p = shelfSlot(CM_SHELF, i)
+          return <g key={i} transform={`translate(${p.x} ${p.y})`}><Tape /></g>
+        })}
+        {Array.from({ length: Math.min(programShelf, PROGRAM_SHELF.count) }, (_, i) => {
+          const p = shelfSlot(PROGRAM_SHELF, i)
+          return <g key={i} transform={`translate(${p.x} ${p.y})`}><Reel /></g>
+        })}
       </g>
 
       {/* The CM tape and the program reel travel from their door along the street to the station */}

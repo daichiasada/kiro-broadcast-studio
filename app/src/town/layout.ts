@@ -30,10 +30,13 @@ export function FLOOR_INSET(b: Box): Box {
   return { x: b.x + 8, y: b.y + 6, w: b.w - 16, h: b.h - 12 }
 }
 
-/** Concrete slabs between the station floors (decoration only). Each one covers a floor boundary. */
+/**
+ * Concrete slabs between the station floors (decoration only). Each one covers a floor boundary
+ * and starts 2 above it, so it stays clear of the shelf racks that end at boundary - 2.
+ */
 export const FLOOR_SLAB: Record<'programming_gateway' | 'gateway_infra', Box> = {
-  programming_gateway: { x: 350, y: 384, w: 420, h: 12 },
-  gateway_infra: { x: 350, y: 514, w: 420, h: 12 },
+  programming_gateway: { x: 350, y: FLOOR_BOX.gateway.y - 2, w: 420, h: 8 },
+  gateway_infra: { x: 350, y: FLOOR_BOX.infra.y - 2, w: 420, h: 8 },
 }
 
 const plateBox = (f: Box): Box => ({ x: f.x + 280, y: f.y + 12, w: 52, h: 28 })
@@ -77,6 +80,18 @@ export const MASTER_ROOM: { desk: Box; monitors: Box; lamp: Box } = {
   monitors: { x: 722, y: 560, w: 38, h: 82 },
   lamp: { x: 692, y: 526, w: 70, h: 28 },
 }
+
+/**
+ * Shelf racks on the programming floor (decoration only). Slot i of a shelf has its center at
+ * (x0 + i * step, y); the tapes and reels are drawn at these slots. `count` is how many items show.
+ */
+export interface Shelf { x0: number; step: number; y: number; count: number; rack: Box }
+export const SHELF_Y = FLOOR_BOX.programming.y + 113
+export const CM_SHELF: Shelf = { x0: 380, step: 34, y: SHELF_Y, count: 5, rack: { x: 362, y: 356, w: 172, h: 32 } }
+export const PROGRAM_SHELF: Shelf = { x0: 602, step: 30, y: SHELF_Y, count: 6, rack: { x: 586, y: 356, w: 182, h: 32 } }
+
+/** Center of slot `i` of a shelf. Slot `count` is the next free place, where a delivery ends. */
+export const shelfSlot = (s: Shelf, i: number): Point => ({ x: s.x0 + i * s.step, y: s.y })
 
 /** Windows of each station floor that a visiting Kiro can use (R16.9). */
 export const VISIT_SPOT: Record<FloorId, Point[]> = {
