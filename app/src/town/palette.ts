@@ -20,6 +20,7 @@ export const PALETTE = {
   roofSky: { unit: '#d1d5db', unitDark: '#6b7280', tank: '#9ca3af', dish: '#f3f4f6', chimney: '#b45309', sun: '#fcd34d' },
   tileProps: { body: '#9ca3af', slot: '#4b5563', led: '#22c55e', cable: '#374151' },
   signage: { body: '#9ca3af', slot: '#4b5563', dish: '#f3f4f6', lamp: '#fcd34d', beacon: '#ef4444' },
+  park: { rim: '#d9efe0', water: '#7cc4e8', waterDark: '#4f9fcc', pad: '#4d9a5f', wood: '#a16207', woodDark: '#78450b', stone: '#d1d5db', stoneDark: '#9ca3af', jet: '#e0f2fe', reed: '#65a30d', reedHead: '#78350f' },
   house: '#fff4d6',
   window: '#bfdbfe',
   tvGlow: {

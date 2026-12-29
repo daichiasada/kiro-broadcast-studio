@@ -1,0 +1,57 @@
+// Pond corner of the park right of the station (decoration only, no behaviour, no timers, no flowing water).
+// Pure data in SVG units of the town view box. Everything lies on free grass inside the park area, clear of the
+// existing trees and bench, the Homes sign, the houses and the other enrichments (park.test.ts checks it).
+import type { Box } from './layout'
+
+/** The light green park area drawn by TownGround. */
+export const PARK_AREA: Box = { x: 850, y: 250, w: 330, h: 190 }
+
+/** The pond is an ellipse filling this box; its lighter rim is a wider stroke of the same ellipse. */
+export const POND: Box = { x: 908, y: 270, w: 104, h: 66 }
+
+/** A wooden bridge across the middle of the pond. It lies inside the pond box, on the water. */
+export const BRIDGE: Box = { x: 912, y: 297, w: 96, h: 12 }
+export const BRIDGE_PLANKS = 12
+
+/** Lily pads and ripple strokes on the water, clear of the bridge. */
+export const LILY_PADS: Box[] = [
+  { x: 934, y: 278, w: 12, h: 8 },
+  { x: 978, y: 316, w: 14, h: 8 },
+  { x: 928, y: 314, w: 10, h: 7 },
+]
+export const RIPPLES: Box[] = [
+  { x: 962, y: 280, w: 20, h: 6 },
+  { x: 948, y: 322, w: 18, h: 5 },
+]
+
+/** A round fountain basin with a static spout and water jets. */
+export const FOUNTAIN: Box = { x: 1062, y: 326, w: 36, h: 36 }
+
+/** Reed clumps on both banks of the pond. */
+export const REEDS: Box[] = [
+  { x: 897, y: 300, w: 9, h: 28 },
+  { x: 1013, y: 312, w: 9, h: 24 },
+]
+
+/** A second bench below the pond, facing it. */
+export const PARK_BENCH: Box = { x: 904, y: 352, w: 44, h: 14 }
+
+/** Boxes that stand on the grass. The bridge, pads and ripples lie on the pond and are checked against it separately. */
+export function parkSolidBoxes(): { id: string; box: Box }[] {
+  return [
+    { id: 'pond', box: POND },
+    { id: 'fountain', box: FOUNTAIN },
+    ...REEDS.map((b, i) => ({ id: `reeds${i}`, box: b })),
+    { id: 'bench', box: PARK_BENCH },
+  ]
+}
+
+/** Every box of the park details, for overlap checks. */
+export function parkBoxes(): { id: string; box: Box }[] {
+  return [
+    ...parkSolidBoxes(),
+    { id: 'bridge', box: BRIDGE },
+    ...LILY_PADS.map((b, i) => ({ id: `pad${i}`, box: b })),
+    ...RIPPLES.map((b, i) => ({ id: `ripple${i}`, box: b })),
+  ]
+}
