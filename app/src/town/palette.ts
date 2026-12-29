@@ -18,6 +18,7 @@ export const PALETTE = {
   roof: '#a3aab5',
   towerBody: '#e5e7eb',
   roofSky: { unit: '#d1d5db', unitDark: '#6b7280', tank: '#9ca3af', dish: '#f3f4f6', chimney: '#b45309', sun: '#fcd34d' },
+  tileProps: { body: '#9ca3af', slot: '#4b5563', led: '#22c55e', cable: '#374151' },
   house: '#fff4d6',
   window: '#bfdbfe',
   tvGlow: {
