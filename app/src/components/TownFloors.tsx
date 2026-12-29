@@ -51,17 +51,10 @@ function ItemShape({ it }: { it: FloorItem }) {
       return R(x + h, y + h, w - 1, ht - 1, c.strip, 2, o, FLOOR_STROKE)
     case 'cable':
       return P(`M${x + 1} ${y + ht / 2} Q${x + w * 0.25} ${y + ht - 1} ${x + w * 0.5} ${y + ht / 2} T${x + w - 1} ${y + ht / 2}`, 'none', c.cable, 2)
-    case 'art':
-      return (
-        <g>
-          {R(x + h, y + h, w - 1, ht - 1, c.artBg, 2, o, FLOOR_STROKE)}
-          {G(`${x + 3},${y + ht - 3} ${x + w / 2 - 1},${y + 6} ${x + w - 3},${y + ht - 3}`, c.artHill)}
-        </g>
-      )
   }
 }
 
-/** Per-floor details of the cutaway views (agency, production company, station 2F and 3F). Static decoration: no text, no state, no events. */
+/** Per-floor details of the cutaway views (agency and production company). Static decoration: no text, no state, no events. */
 export function TownFloors() {
   return (
     <g aria-hidden="true" pointerEvents="none">

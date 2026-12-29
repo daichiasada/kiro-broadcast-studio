@@ -1,9 +1,9 @@
 // Details around the building signs (decoration only, no behaviour, no timers): a thin glow edging, bolts, cable clips,
-// small stickers and hanging hours plates (no text, just bars) at the company names, the station name bar, the On air
+// small stickers and hanging hours plates (no text, just bars) at the company names, the On air
 // sign and the service tiles. Pure data in SVG units of the town view box. Every item sits beside a text, never on it
 // (signdetail.test.ts checks the text boxes, the Kiro hit boxes, the doors and the other decorations).
 import { SERVICES } from '../awsServices'
-import { BUILDING_BOX, SIGN_BOX, STATION_NAME_BOX, bx, labelCard, type Box, type TownBuildingId } from './layout'
+import { BUILDING_BOX, SIGN_BOX, bx, labelCard, type Box, type TownBuildingId } from './layout'
 import { tileBox } from './tileprops'
 
 export type SignDetailKind = 'bolt' | 'clip' | 'sticker' | 'plate' | 'frame' | 'line'
@@ -43,16 +43,6 @@ export const facadeTextBox = (b: Box, text: string, em: number, baseline: number
   return { x: b.x + b.w / 2 - w / 2, y: b.y + baseline - 14, w, h: 19 }
 }
 
-/** Station name bar: bolts at the band corners, stickers and a cable clip beside the text, a glow line under it. */
-const station: SignDetail[] = [
-  bolt('station-boltL', 355, 236, 'station'),
-  bolt('station-boltR', 762, 236, 'station'),
-  sticker('station-stickerL', 458, 241, 'station'),
-  clip('station-clipR', 650, 241, 'station'),
-  sticker('station-stickerR', 660, 241, 'station'),
-  { id: 'station-glow', kind: 'line', box: bx(STATION_NAME_BOX.x, 259, STATION_NAME_BOX.w, GLOW_W), owner: 'station' },
-]
-
 /** The On air sign: a glow frame 2 to 3 units outside its outline and a bolt at each top corner and two on the roof side of the bottom edge. */
 const sign: SignDetail[] = [
   { id: 'sign-glow', kind: 'frame', box: { x: SIGN_BOX.x - 3, y: SIGN_BOX.y - 3, w: SIGN_BOX.w + 6, h: SIGN_BOX.h + 6 }, owner: null },
@@ -75,7 +65,7 @@ const tiles = (): SignDetail[] =>
     ]
   })
 
-export const signDetails = (): SignDetail[] => [...company('agency'), ...company('production'), ...station, ...sign, ...tiles()]
+export const signDetails = (): SignDetail[] => [...company('agency'), ...company('production'), ...sign, ...tiles()]
 
 /** The four edge strips of a frame (the stroke is GLOW_W wide and sits inside the box). */
 export const frameStrips = ({ x, y, w, h }: Box): Box[] => [bx(x, y, w, GLOW_W), bx(x, y + h - GLOW_W, w, GLOW_W), bx(x, y + GLOW_W, GLOW_W, h - 2 * GLOW_W), bx(x + w - GLOW_W, y + GLOW_W, GLOW_W, h - 2 * GLOW_W)]

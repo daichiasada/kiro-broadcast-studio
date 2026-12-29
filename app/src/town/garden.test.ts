@@ -17,7 +17,8 @@ const wallOf = (b: Box) => walls.find((w) => touch(b, w))
 
 describe('garden', () => {
   it('has ivy, planters, front gardens and hedges', () => {
-    for (const k of ['ivy', 'planter', 'bed', 'hedge']) expect(GARDEN.filter((g) => g.kind === k).length, k).toBeGreaterThanOrEqual(3)
+    for (const k of ['ivy', 'bed', 'hedge']) expect(GARDEN.filter((g) => g.kind === k).length, k).toBeGreaterThanOrEqual(3)
+    expect(GARDEN.filter((g) => g.kind === 'planter').length).toBeGreaterThanOrEqual(2)
   })
   it('keeps every item inside the view box', () => {
     for (const { id, box } of all) expect(inside(box, VIEW), id).toBe(true)
@@ -42,8 +43,9 @@ describe('garden', () => {
       } else for (const o of walls) expect(overlap(g.box, o), `${g.kind}${i}`).toBe(false)
     }
   })
-  it('puts a planter beside every door, a bed below every home and keeps hedges on free ground', () => {
-    const doorBoxes = Object.values(FACADES).flatMap((f) => f.doors)
+  // The station door stands on a 20-unit strip between the west street and the wall: there is no room for a planter beside it.
+  it('puts a planter beside every company door, a bed below every home and keeps hedges on free ground', () => {
+    const doorBoxes = [...FACADES.agency.doors, ...FACADES.production.doors]
     for (const d of doorBoxes) expect(GARDEN.some((g) => g.kind === 'planter' && Math.abs(g.box.x + g.box.w / 2 - (d.x + d.w / 2)) < 60 && Math.abs(g.box.y + g.box.h - (d.y + d.h)) < 20), `door ${d.x},${d.y}`).toBe(true)
     for (const h of Object.values(HOUSE_BOX)) expect(GARDEN.some((g) => g.kind === 'bed' && g.box.y === h.y + h.h && inside(g.box, { x: h.x, y: h.y, w: h.w, h: 20 + h.h })), `home ${h.x}`).toBe(true)
   })

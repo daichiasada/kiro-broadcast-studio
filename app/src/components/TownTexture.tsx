@@ -42,13 +42,6 @@ function Shape({ item }: { item: TextureItem }) {
           {[0.4, 0.7].map((f) => L(x + w * (1 - f), y + h * f, x + w, y + h * f, t.shade, 1, undefined, f))}
         </>
       )
-    case 'tiles':
-      return (
-        <>
-          {R(x, y, w, h, t.shade)}
-          {P(Array.from({ length: Math.floor(w / 8) }, (_, i) => `M${x + 8 * (i + 1)} ${y}v${h}`).join(''), 'none', t.shade, 1)}
-        </>
-      )
   }
 }
 

@@ -1,7 +1,7 @@
 // Static wall decoration (decoration only, no behaviour, no timers): small posters, notice boards and wall clocks.
 // Pure data in SVG units of the town view box. Posters carry abstract bars or a star and no text. Clocks show a
 // fixed, arbitrary time and never read the real one. Items hang on the thin outer strips of the two company
-// buildings and on the grass strips against the outer walls of the station, clear of windows, doors, labels,
+// buildings, clear of windows, doors, labels,
 // Kiros and the other enrichments (posters.test.ts checks it).
 import { bx, type Box, type Point } from './layout'
 
@@ -16,15 +16,6 @@ export const WALL_ITEMS: WallItem[] = [
   { kind: 'clock', box: bx(248, 370, 14, 14) },
   // Production company: left strip below the round window.
   { kind: 'poster', box: bx(36, 620, 18, 26), design: 'bars', tone: 1 },
-  // Station west wall, on the grass between the west street and the wall.
-  { kind: 'board', box: bx(334, 320, 16, 22) },
-  { kind: 'clock', box: bx(336, 452, 14, 14) },
-  { kind: 'poster', box: bx(336, 505, 14, 22), design: 'stars', tone: 2 },
-  // Station east wall, between the wall and the east street.
-  { kind: 'poster', box: bx(772, 262, 14, 24), design: 'bars', tone: 3 },
-  { kind: 'board', box: bx(772, 350, 16, 24) },
-  { kind: 'clock', box: bx(772, 452, 14, 14) },
-  { kind: 'poster', box: bx(772, 500, 14, 22), design: 'bars', tone: 0 },
 ]
 
 /** Fixed clock hands: angles in degrees clockwise from 12 o'clock, lengths as a fraction of the clock radius. */

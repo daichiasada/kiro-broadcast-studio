@@ -7,7 +7,6 @@ import { PALETTE } from './palette'
 import { BRIDGE, FOUNTAIN, LILY_PADS, PARK_AREA, PARK_BENCH, POND, POND_DRAWN, POND_RIM, REEDS, RIPPLES, parkBoxes, reedParts, parkSolidBoxes } from './park'
 import { roofBoxes, skyBoxes } from './roofs'
 import { HOMES_SIGN, sceneryBoxes } from './scenery'
-import { signageBoxes } from './signage'
 import { streetBoxes } from './street'
 import { tilePropBoxes } from './tileprops'
 
@@ -63,7 +62,7 @@ describe('park details', () => {
   })
   it('stays off the other enrichments', () => {
     const others = [
-      ...skyBoxes(), ...roofBoxes(), ...sceneryBoxes(), ...streetBoxes(), ...groundBoxes(), ...tilePropBoxes(), ...signageBoxes(),
+      ...skyBoxes(), ...roofBoxes(), ...sceneryBoxes(), ...streetBoxes(), ...groundBoxes(), ...tilePropBoxes(),
       ...facadeItems().map((f, i) => ({ id: `facade${i}`, box: f.box })),
       ...(['agency', 'production'] as const).flatMap((k) => [{ id: `${k}-window`, box: interiorWindow(k) }, ...INTERIOR_PROPS[k].map((p, i) => ({ id: `${k}-prop${i}`, box: p.box }))]),
     ]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BREAK_CORNER, BUILDING_BOX, DELIVERY, DOORS, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, KIRO_SPOT, MASTER_ROOM, SIGN_BOX, STREETS, TOWER_BOX, VISIT_SPOT, CM_SHELF, PROGRAM_SHELF, type Box, type Point, labelCard, hitBox } from './layout'
+import { PLANNING_BOARD, BREAK_CORNER, BUILDING_BOX, DELIVERY, DOORS, FLOOR_PLATE, FLOOR_SLAB, KIRO_SPOT, MASTER_ROOM, SIGN_BOX, STREETS, TOWER_BOX, VISIT_SPOT, CM_SHELF, PROGRAM_SHELF, type Box, type Point, labelCard, hitBox } from './layout'
 import { allDecorationBoxes } from './allBoxes.testkit'
 import { FLOOR_ITEMS, floorBoxes, type FloorSet } from './floors'
 import { interiorWindow } from './interiors'
@@ -13,8 +13,6 @@ const pointIn = (p: Point, b: Box) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b
 const area: Record<FloorSet, { area: Box; card: Box }> = {
   agency: { area: interiorWindow('agency'), card: labelCard('agency') },
   production: { area: interiorWindow('production'), card: labelCard('production') },
-  station3: { area: FLOOR_INSET(FLOOR_BOX.programming), card: labelCard('programming') },
-  station2: { area: FLOOR_INSET(FLOOR_BOX.gateway), card: labelCard('gateway') },
 }
 const sets = Object.keys(FLOOR_ITEMS) as FloorSet[]
 const all = floorBoxes()
@@ -43,7 +41,7 @@ describe('per-floor interior details', () => {
       ['tower', TOWER_BOX], ['sign', SIGN_BOX], ...STREETS.map((s): [string, Box] => [s.id, s.box]),
       ...Object.entries(FLOOR_PLATE).map(([k, p]): [string, Box] => [`plate-${k}`, p.box]),
       ...Object.entries(FLOOR_SLAB).map(([k, b]): [string, Box] => [k, b]),
-      ['desk', MASTER_ROOM.desk], ['monitors', MASTER_ROOM.monitors], ['lamp', MASTER_ROOM.lamp],
+      ...Object.entries(MASTER_ROOM).map(([k, b]): [string, Box] => [`master-${k}`, b]), ['planning-board', PLANNING_BOARD],
       ['cm-shelf', CM_SHELF.rack], ['program-shelf', PROGRAM_SHELF.rack],
       ...Object.entries(BREAK_CORNER).map(([k, b]): [string, Box] => [`break-${k}`, b]),
     ]

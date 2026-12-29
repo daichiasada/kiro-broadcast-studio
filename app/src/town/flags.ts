@@ -19,11 +19,10 @@ export interface FlagPole { box: Box; flagW: number; flagH: number }
 export const FLAG_W = 11
 export const FLAG_H = 8
 
-/** Poles beside the agency, beside the production company and at the west edge of the station entrance. */
+/** Poles beside the agency and beside the production company. */
 export const FLAG_POLES: FlagPole[] = [
   { box: bx(272, 394, 14, 42), flagW: FLAG_W, flagH: FLAG_H },
   { box: bx(272, 454, 14, 44), flagW: FLAG_W, flagH: FLAG_H },
-  { box: bx(334, 556, 14, 46), flagW: FLAG_W, flagH: FLAG_H },
 ]
 
 /** A taller pole with a hanging banner on the grass of the park, left of the pond. */

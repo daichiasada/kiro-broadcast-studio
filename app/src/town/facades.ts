@@ -11,8 +11,8 @@ export interface BuildingFacade { awnings: Awning[]; doors: Box[]; windows: Faca
 
 /**
  * The company buildings keep their glass area (x + 30, y + 40) and put the entrance in the right strip next to it,
- * with small windows of other shapes in the side strips. The station puts its entrance at the left end of the
- * ground floor, left of the Ops Kiro, and small round lights in its roof band, clear of the sign text and the tower.
+ * with small windows of other shapes in the side strips. The station puts its door and awning outside the shell,
+ * on the strip between the west street and the wall, and has no extra windows.
  */
 export const FACADES: Record<TownBuildingId, BuildingFacade> = {
   agency: {
@@ -38,19 +38,21 @@ export const FACADES: Record<TownBuildingId, BuildingFacade> = {
     ],
   },
   station: {
-    awnings: [{ box: bx(356, 590, 34, 10), stripes: 5 }],
-    doors: [bx(360, 600, 26, 44)],
-    windows: [
-      { kind: 'round', box: bx(362, 238, 14, 14) },
-      { kind: 'round', box: bx(384, 238, 14, 14) },
-      { kind: 'round', box: bx(722, 238, 14, 14) },
-      { kind: 'round', box: bx(744, 238, 14, 14) },
-    ],
+    awnings: [{ box: bx(330, 594, 20, 8), stripes: 4 }],
+    doors: [bx(332, 602, 18, 46)],
+    windows: [],
   },
 }
 
 /** A striped awning over the window of each house, below the roof edge. The antenna and the chimney stay above it. */
 export const houseAwning = (id: HouseId): Awning => ({ box: { x: HOUSE_BOX[id].x + 4, y: HOUSE_BOX[id].y + 34, w: HOUSE_BOX[id].w - 8, h: 6 }, stripes: 8 })
+
+/** The area that holds the facade details of a building: the building, and for the station also the 20-unit strip west of its wall that carries the door. */
+export const facadeOwner = (id: TownBuildingId): Box => {
+  const b = BUILDING_BOX[id]
+  return id === 'station' ? bx(b.x - STATION_DOOR_STRIP, b.y, b.w + STATION_DOOR_STRIP, b.h) : b
+}
+export const STATION_DOOR_STRIP = 20
 
 /** Every box of the facade details with the box of the building that owns it, for overlap checks. */
 export function facadeItems(): { id: string; owner: Box; box: Box }[] {
@@ -62,7 +64,7 @@ export function facadeItems(): { id: string; owner: Box; box: Box }[] {
         ...f.awnings.map((a, i) => ({ id: `${id}-awning${i}`, box: a.box })),
         ...f.doors.map((d, i) => ({ id: `${id}-door${i}`, box: d })),
         ...f.windows.map((w, i) => ({ id: `${id}-${w.kind}${i}`, box: w.box })),
-      ].map((x) => ({ ...x, owner: BUILDING_BOX[id] }))
+      ].map((x) => ({ ...x, owner: facadeOwner(id) }))
     }),
     ...houses.map((id) => ({ id: `${id}-awning`, owner: HOUSE_BOX[id], box: houseAwning(id).box })),
   ]

@@ -1,6 +1,6 @@
 import { ROOFTOP_ITEMS, type RooftopItem } from '../town/rooftop'
 import { PALETTE } from '../town/palette'
-import { C, G, L, P, R } from './townShapes'
+import { C, G, L, R } from './townShapes'
 
 function Item({ p }: { p: RooftopItem }) {
   const c = PALETTE.rooftop
@@ -34,19 +34,10 @@ function Item({ p }: { p: RooftopItem }) {
           {L(x + w / 2, y, x + w / 2, y + h, o, 1)}
         </g>
       )
-    case 'perch':
-      return (
-        <g>
-          {L(x + 2, y + h, x + 2, y + 7, o, 1)}
-          {L(x + 2, y + 7, x + w - 1, y + 7, c.wood, 2)}
-          {P(`M${x + 8} ${y + 7} q0 -6 5 -6 q5 0 5 6 z`, c.bird, o, 1)}
-          {C(x + 13, y + 2, 0.8, o)}
-        </g>
-      )
   }
 }
 
-/** Solar panels, a planter garden, a skylight and a bird perch on the roofs. Static: no state, no events, no animation. */
+/** Solar panels, a planter garden, and a skylight on the roofs. Static: no state, no events, no animation. */
 export function TownRooftop() {
   return (
     <g aria-hidden="true" pointerEvents="none">

@@ -80,19 +80,36 @@ export const KIRO_SPOT: Record<string, Point> = {
   viewer3: { x: 1130, y: 575 },
 }
 
-/** Master control room props on the infra floor (decoration only). They stay clear of every Kiro hit box, the visit points and the floor label card. */
-export const MASTER_ROOM: { desk: Box; monitors: Box; lamp: Box } = {
-  desk: bx(630, 612, 90, 30),
-  monitors: bx(722, 560, 38, 82),
-  lamp: bx(692, 526, 70, 28),
+/** Height of the floor band at the bottom of each station floor: Kiro feet and floor props stand in it, wall items hang above it. */
+export const FLOOR_BAND_H = 36
+/** The floor band of a station floor, the bottom strip of the drawn glass. */
+export const floorBand = (f: FloorId): Box => {
+  const g = FLOOR_INSET(FLOOR_BOX[f])
+  return { x: g.x, y: g.y + g.h - FLOOR_BAND_H, w: g.w, h: FLOOR_BAND_H }
 }
 
-/** Break corner props on the gateway floor (decoration only). They stay clear of the Kiro hit boxes, the visit points and the floor label card. */
-export const BREAK_CORNER: { sofa: Box; coffee: Box; plant: Box } = {
-  sofa: bx(366, 478, 48, 30),
-  coffee: bx(712, 456, 34, 52),
-  plant: bx(748, 484, 12, 24),
+/**
+ * Master control room props on the infra floor (decoration only). The console desk and the rack stand on the floor band;
+ * the monitor row, the headset hook and the ON AIR lamp hang on the wall above it. They stay clear of every Kiro hit box,
+ * the visit points and the floor label card.
+ */
+export const MASTER_ROOM: { desk: Box; monitors: Box; lamp: Box; rack: Box; hook: Box } = {
+  desk: bx(630, 612, 90, 30),
+  monitors: bx(634, 566, 44, 26),
+  lamp: bx(692, 526, 70, 28),
+  rack: bx(724, 598, 36, 44),
+  hook: bx(726, 566, 14, 16),
 }
+
+/** Break corner props on the gateway floor (decoration only): sofa, small table, coffee machine, all on the floor band. They stay clear of the Kiro hit boxes, the visit points and the floor label card. */
+export const BREAK_CORNER: { sofa: Box; table: Box; coffee: Box } = {
+  sofa: bx(366, 484, 44, 24),
+  table: bx(666, 494, 32, 16),
+  coffee: bx(712, 456, 34, 52),
+}
+
+/** The planning board on the programming floor wall, above the CM shelf and clear of the Kiro hit boxes. */
+export const PLANNING_BOARD: Box = bx(446, 310, 48, 36)
 
 /**
  * Shelf racks on the programming floor (decoration only). Slot i of a shelf has its center at
