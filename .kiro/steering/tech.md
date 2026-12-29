@@ -13,6 +13,7 @@ Verified against official docs and Builder Center articles (Dec 2026). Re-check 
 - Server code: small Node.js API (e.g. Hono) under `/api/*` via `@aws-amplifygen3/adapter-nodejs`. No standalone functions or cron in Gen 3.
 - Frontend: React (Vite) + Tailwind, SVG for the station and Kiros.
 - Free plan: 2 environments (preview, production). Backend sleeps after 5 min idle (wakes in seconds). Backend unused for 7 days is paused until `aws amplifygen3 backend resume`.
+- Branch quota: 10 backend branches per app (preview + production). Each PR branch gets its own preview backend branch, and Amplify does not delete it when the Git branch is deleted. `.github/workflows/branch-cleanup.yml` deletes them (on PR close and every 6 hours). When a preview deploy fails with `BRANCH_LIMIT_EXCEEDED`, run that workflow (target `amplify`, dry run off). / ブランチ上限はアプリあたり10。Gitブランチを消してもAmplify側は残るので branch-cleanup ワークフローが削除する。
 - DB rollbacks do not exist: migrations only go forward. Keep them backward compatible.
 - Secrets: env vars only. Never in code, logs or the repo. `.secrets/` is gitignored.
 
