@@ -1,18 +1,19 @@
 import type { Tile } from '../awsServices'
 import { PALETTE } from '../town/palette'
+import { E, R } from './townShapes'
 import { SKY_BOX } from '../town/layout'
 
 /** The sky band: backdrop and clouds. Engineer Kiro stands on the middle cloud. */
 export function SkyBackdrop() {
   return (
     <g data-sky aria-hidden="true">
-      <rect x={SKY_BOX.x} y={SKY_BOX.y} width={SKY_BOX.w} height={SKY_BOX.h} fill={PALETTE.sky} />
+      {R(SKY_BOX.x, SKY_BOX.y, SKY_BOX.w, SKY_BOX.h, PALETTE.sky)}
       <g fill={PALETTE.cloud} stroke={PALETTE.outline} strokeWidth="1">
-        <ellipse cx="600" cy="104" rx="120" ry="18" />
-        <ellipse cx="545" cy="94" rx="50" ry="20" />
-        <ellipse cx="665" cy="94" rx="56" ry="20" />
-        <ellipse cx="1010" cy="44" rx="80" ry="15" />
-        <ellipse cx="190" cy="60" rx="76" ry="15" />
+        {E(600, 104, 120, 18)}
+        {E(545, 94, 50, 20)}
+        {E(665, 94, 56, 20)}
+        {E(1010, 44, 80, 15)}
+        {E(190, 60, 76, 15)}
       </g>
     </g>
   )
@@ -49,7 +50,7 @@ export function ServiceTiles({ tiles, selected, onSelect }: { tiles: Tile[]; sel
               }
             }}
           >
-            <rect x={x} y={TILE_Y} width={TILE_W} height={TILE_H} rx="8" fill={PALETTE.cardFill} stroke={isSel ? PALETTE.focus : color} strokeWidth={isSel ? 4 : 3} />
+            {R(x, TILE_Y, TILE_W, TILE_H, PALETTE.cardFill, 8, isSel ? PALETTE.focus : color, isSel ? 4 : 3)}
             <circle cx={x + 14} cy={TILE_Y + TILE_H / 2} r="6" fill={color} className={t.state === 'alert' ? 'beacon-alert' : undefined} />
             <text x={x + 22} y={TILE_Y + 23} fontSize="17" fontWeight="700" fill={PALETTE.text}>{t.name}</text>
             <text x={x + 22} y={TILE_Y + 46} fontSize="17" fill={PALETTE.text}>{t.sub}</text>

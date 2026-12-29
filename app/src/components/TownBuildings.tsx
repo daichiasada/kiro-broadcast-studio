@@ -1,6 +1,7 @@
 import { BUILDINGS, ROOMS, type RoomId } from '../catalog'
 import { ANTENNAS, type Box, BREAK_CORNER, BUILDING_BOX, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, MAP_FONT, MASTER_ROOM, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
+import { C, G, L, R } from './townShapes'
 import { signText } from '../town/status'
 
 /** The words on the signboard of the Broadcast Station (R16.1, Q1). Plain text only. */
@@ -26,12 +27,12 @@ export function TownGround() {
   const lamps = [{ x: 330, y: 655 }, { x: 560, y: 655 }, { x: 790, y: 655 }, { x: 1010, y: 655 }, { x: 100, y: 655 }]
   return (
     <g aria-hidden="true">
-      <rect x="0" y="180" width="1200" height="540" fill={PALETTE.ground} />
+      {R(0, 180, 1200, 540, PALETTE.ground)}
       <rect x="850" y="250" width="330" height="190" rx="14" fill={PALETTE.tree} fillOpacity="0.35" />
-      <rect x="990" y="395" width="70" height="14" rx="3" fill={PALETTE.bench} />
+      {R(990, 395, 70, 14, PALETTE.bench, 3)}
       {STREETS.map((s) => (
         <g key={s.id} data-street={s.id}>
-          <rect x={s.box.x} y={s.box.y} width={s.box.w} height={s.box.h} fill={PALETTE.street} />
+          {R(s.box.x, s.box.y, s.box.w, s.box.h, PALETTE.street)}
           {s.box.w > s.box.h ? (
             <line x1={s.box.x} y1={s.box.y + s.box.h / 2} x2={s.box.x + s.box.w} y2={s.box.y + s.box.h / 2} stroke={PALETTE.streetMark} strokeWidth="3" strokeDasharray="24 20" />
           ) : (
@@ -41,14 +42,14 @@ export function TownGround() {
       ))}
       {trees.map((t, i) => (
         <g key={i}>
-          <rect x={t.x - 3} y={t.y} width="6" height="18" fill={PALETTE.trunk} />
-          <circle cx={t.x} cy={t.y - 4} r="16" fill={PALETTE.tree} stroke={PALETTE.outline} strokeWidth="1" />
+          {R(t.x - 3, t.y, 6, 18, PALETTE.trunk)}
+          {C(t.x, t.y - 4, 16, PALETTE.tree, PALETTE.outline, 1)}
         </g>
       ))}
       {lamps.map((l, i) => (
         <g key={i}>
-          <line x1={l.x} y1={l.y} x2={l.x} y2={l.y - 30} stroke={PALETTE.outline} strokeWidth="3" />
-          <circle cx={l.x} cy={l.y - 33} r="5" fill={PALETTE.tvGlow.show} stroke={PALETTE.outline} strokeWidth="1" />
+          {L(l.x, l.y, l.x, l.y - 30, PALETTE.outline, 3)}
+          {C(l.x, l.y - 33, 5, PALETTE.tvGlow.show, PALETTE.outline, 1)}
         </g>
       ))}
     </g>
@@ -91,26 +92,24 @@ export function TownBuilding({ id, selected, open = false, onSelect }: BuildingP
       {id === 'station' ? (
         <>
           <g data-facade={id} style={facadeStyle}>
-            <rect x={b.x} y={b.y} width={b.w} height={ROOF_H} rx="10" fill={PALETTE.roof} stroke={PALETTE.outline} strokeWidth="2" />
+            {R(b.x, b.y, b.w, ROOF_H, PALETTE.roof, 10, PALETTE.outline, 2)}
             <text data-station-sign x={b.x + b.w / 2} y={b.y + 22} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{STATION_SIGN}</text>
           </g>
           {FLOORS.map((f) => {
             const r = FLOOR_BOX[f]
             const room = ROOMS.find((x) => x.id === f)
             const g = FLOOR_INSET(r)
-            return <rect key={f} x={g.x} y={g.y} width={g.w} height={g.h} rx="6" fill={room?.color} stroke={PALETTE.outline} strokeWidth="1" />
+            return R(g.x, g.y, g.w, g.h, room?.color, 6, PALETTE.outline, 1, f)
           })}
-          <g data-floor-slabs aria-hidden="true">
-            {Object.entries(FLOOR_SLAB).map(([k, s]) => (
-              <rect key={k} x={s.x} y={s.y} width={s.w} height={s.h} fill={PALETTE.roof} stroke={PALETTE.outline} strokeWidth="1" />
-            ))}
+          <g aria-hidden="true">
+            {Object.entries(FLOOR_SLAB).map(([k, s]) => R(s.x, s.y, s.w, s.h, PALETTE.roof, undefined, PALETTE.outline, 1, k))}
           </g>
-          <g data-floor-plates aria-hidden="true">
+          <g aria-hidden="true">
             {FLOORS.map((f) => {
               const { box, text } = FLOOR_PLATE[f]
               return (
                 <g key={f}>
-                  <rect x={box.x} y={box.y} width={box.w} height={box.h} rx="4" fill={PALETTE.cardFill} stroke={PALETTE.outline} strokeWidth="1" />
+                  {R(box.x, box.y, box.w, box.h, PALETTE.cardFill, 4, PALETTE.outline, 1)}
                   <text x={box.x + box.w / 2} y={box.y + 21} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{text}</text>
                 </g>
               )
@@ -162,11 +161,11 @@ export function TownHouses({ tv }: { tv: TvState }) {
         return (
           <g key={id} data-house={id} aria-hidden="true">
             <line data-antenna={id} x1={h.x + h.w / 2} y1={h.y + 20} x2={tip.x} y2={tip.y} stroke={PALETTE.outline} strokeWidth="3" />
-            <line x1={tip.x - 10} y1={tip.y + 4} x2={tip.x + 10} y2={tip.y + 4} stroke={PALETTE.outline} strokeWidth="3" />
-            <polygon points={`${h.x},${h.y + 34} ${h.x + h.w / 2},${h.y + 6} ${h.x + h.w},${h.y + 34}`} fill={PALETTE.roof} stroke={PALETTE.outline} strokeWidth="2" />
-            <rect x={h.x} y={h.y + 34} width={h.w} height={h.h - 34} fill={PALETTE.house} stroke={PALETTE.outline} strokeWidth="2" />
-            <rect x={h.x + 8} y={h.y + 40} width={h.w - 16} height="80" rx="4" fill={PALETTE.window} stroke={PALETTE.outline} strokeWidth="1" />
-            <rect x={h.x + 12} y={h.y + 122} width={h.w - 24} height="24" rx="4" fill={PALETTE.tvGlow[tv]} stroke={PALETTE.outline} strokeWidth="1" />
+            {L(tip.x - 10, tip.y + 4, tip.x + 10, tip.y + 4, PALETTE.outline, 3)}
+            {G(`${h.x},${h.y + 34} ${h.x + h.w / 2},${h.y + 6} ${h.x + h.w},${h.y + 34}`, PALETTE.roof, PALETTE.outline, 2)}
+            {R(h.x, h.y + 34, h.w, h.h - 34, PALETTE.house, undefined, PALETTE.outline, 2)}
+            {R(h.x + 8, h.y + 40, h.w - 16, 80, PALETTE.window, 4, PALETTE.outline, 1)}
+            {R(h.x + 12, h.y + 122, h.w - 24, 24, PALETTE.tvGlow[tv], 4, PALETTE.outline, 1)}
             <text x={h.x + h.w / 2} y={h.y + 139} textAnchor="middle" fontSize="17" fontWeight="700" fill={PALETTE.text}>{TV_TEXT[tv]}</text>
           </g>
         )
@@ -199,7 +198,7 @@ export function OnAirSign({ line, onWatch }: { line: string; onWatch: () => void
         }
       }}
     >
-      <rect x={x} y={y} width={w} height={h} rx="6" fill={PALETTE.cardFill} stroke={PALETTE.outline} strokeWidth="2" />
+      {R(x, y, w, h, PALETTE.cardFill, 6, PALETTE.outline, 2)}
       <text x={x + w / 2} y={y + 23} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{signText(line)}</text>
     </g>
   )
@@ -211,16 +210,12 @@ function MasterRoom() {
   const c = PALETTE.masterRoom
   const screenH = (monitors.h - 8) / 3
   return (
-    <g data-master-room aria-hidden="true">
-      <rect x={monitors.x} y={monitors.y} width={monitors.w} height={monitors.h} rx="4" fill={c.deskEdge} />
-      {[0, 1, 2].map((i) => (
-        <rect key={i} x={monitors.x + 4} y={monitors.y + 4 + i * screenH} width={monitors.w - 8} height={screenH - 4} rx="2" fill={c.screen} stroke={c.screenGlow} strokeWidth="1" />
-      ))}
-      <rect x={desk.x} y={desk.y} width={desk.w} height={desk.h} rx="4" fill={c.desk} stroke={c.deskEdge} strokeWidth="2" />
-      {[0, 1, 2, 3, 4].map((i) => (
-        <rect key={i} x={desk.x + 8 + i * 16} y={desk.y + 8} width="10" height="6" rx="1" fill={c.deskEdge} />
-      ))}
-      <rect x={lamp.x} y={lamp.y} width={lamp.w} height={lamp.h} rx="6" fill={c.lampOn} stroke={c.deskEdge} strokeWidth="2" />
+    <g aria-hidden="true">
+      {R(monitors.x, monitors.y, monitors.w, monitors.h, c.deskEdge, 4)}
+      {[0, 1, 2].map((i) => R(monitors.x + 4, monitors.y + 4 + i * screenH, monitors.w - 8, screenH - 4, c.screen, 2, c.screenGlow, 1, i))}
+      {R(desk.x, desk.y, desk.w, desk.h, c.desk, 4, c.deskEdge, 2)}
+      {[0, 1, 2, 3, 4].map((i) => R(desk.x + 8 + i * 16, desk.y + 8, 10, 6, c.deskEdge, 1, undefined, undefined, i))}
+      {R(lamp.x, lamp.y, lamp.w, lamp.h, c.lampOn, 6, c.deskEdge, 2)}
       <text x={lamp.x + lamp.w / 2} y={lamp.y + 20} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={c.lampText}>ON AIR</text>
     </g>
   )
@@ -231,18 +226,18 @@ function BreakCorner() {
   const { sofa, coffee, plant } = BREAK_CORNER
   const c = PALETTE.breakCorner
   return (
-    <g data-break-corner aria-hidden="true">
-      <rect x={sofa.x} y={sofa.y} width={sofa.w} height="12" rx="4" fill={c.sofaDark} />
-      <rect x={sofa.x} y={sofa.y + 10} width={sofa.w} height={sofa.h - 10} rx="4" fill={c.sofa} stroke={c.sofaDark} strokeWidth="1" />
-      <rect x={sofa.x - 2} y={sofa.y + 6} width="8" height={sofa.h - 6} rx="3" fill={c.sofaDark} />
-      <rect x={coffee.x} y={coffee.y} width={coffee.w} height={coffee.h} rx="4" fill={c.machine} stroke={c.machineDark} strokeWidth="2" />
-      <rect x={coffee.x + 6} y={coffee.y + 8} width="22" height="14" rx="2" fill={c.machineDark} />
-      <circle cx={coffee.x + 24} cy={coffee.y + 30} r="3" fill={c.lamp} />
-      <rect x={coffee.x + 8} y={coffee.y + coffee.h - 14} width="10" height="9" rx="2" fill={c.cup} stroke={c.machineDark} strokeWidth="1" />
-      <rect x={plant.x + 1} y={plant.y + plant.h - 10} width={plant.w - 2} height="10" rx="2" fill={c.pot} />
-      <circle cx={plant.x + plant.w / 2} cy={plant.y + 6} r="6" fill={c.leaf} />
-      <circle cx={plant.x + 2} cy={plant.y + 12} r="4" fill={c.leaf} />
-      <circle cx={plant.x + plant.w - 2} cy={plant.y + 12} r="4" fill={c.leaf} />
+    <g aria-hidden="true">
+      {R(sofa.x, sofa.y, sofa.w, 12, c.sofaDark, 4)}
+      {R(sofa.x, sofa.y + 10, sofa.w, sofa.h - 10, c.sofa, 4, c.sofaDark, 1)}
+      {R(sofa.x - 2, sofa.y + 6, 8, sofa.h - 6, c.sofaDark, 3)}
+      {R(coffee.x, coffee.y, coffee.w, coffee.h, c.machine, 4, c.machineDark, 2)}
+      {R(coffee.x + 6, coffee.y + 8, 22, 14, c.machineDark, 2)}
+      {C(coffee.x + 24, coffee.y + 30, 3, c.lamp)}
+      {R(coffee.x + 8, coffee.y + coffee.h - 14, 10, 9, c.cup, 2, c.machineDark, 1)}
+      {R(plant.x + 1, plant.y + plant.h - 10, plant.w - 2, 10, c.pot, 2)}
+      {C(plant.x + plant.w / 2, plant.y + 6, 6, c.leaf)}
+      {C(plant.x + 2, plant.y + 12, 4, c.leaf)}
+      {C(plant.x + plant.w - 2, plant.y + 12, 4, c.leaf)}
     </g>
   )
 }

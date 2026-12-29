@@ -1,7 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { PALETTE, TEXT_PAIRS, contrastRatio } from './palette'
+import { TEXT_PAIRS, contrastRatio } from './contrast'
+import { PALETTE } from './palette'
 
 describe('contrastRatio', () => {
   it('matches the WCAG reference values', () => {

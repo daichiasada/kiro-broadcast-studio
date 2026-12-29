@@ -1,0 +1,83 @@
+// Contrast pairs and the WCAG ratio, used by palette.test.ts only. Kept out of palette.ts so the production bundle does not carry them.
+import { PALETTE } from './palette'
+
+export type PairKind = 'text' | 'outline' | 'focus' | 'tv'
+
+export interface TextPair {
+  name: string
+  kind: PairKind
+  fg: string
+  bg: string
+  /** Minimum contrast ratio: 4.5 for text (WCAG 1.4.3), 3 for outlines, focus rings and TV state text (1.4.11). */
+  min: number
+}
+
+const text = (name: string, bg: string): TextPair => ({ name: `text on ${name}`, kind: 'text', fg: PALETTE.text, bg, min: 4.5 })
+const outline = (name: string, bg: string): TextPair => ({ name: `outline on ${name}`, kind: 'outline', fg: PALETTE.outline, bg, min: 3 })
+const focus = (name: string, bg: string): TextPair => ({ name: `focus ring on ${name}`, kind: 'focus', fg: PALETTE.focus, bg, min: 3 })
+const tv = (name: string, bg: string): TextPair => ({ name: `TV state text on ${name}`, kind: 'tv', fg: PALETTE.text, bg, min: 3 })
+
+export const TEXT_PAIRS: TextPair[] = [
+  { name: 'on air lamp', kind: 'text', fg: PALETTE.masterRoom.lampText, bg: PALETTE.masterRoom.lampOn, min: 4.5 },
+  text('sky', PALETTE.sky),
+  text('cloud', PALETTE.cloud),
+  text('ground', PALETTE.ground),
+  text('sidewalk', PALETTE.sidewalk),
+  text('agency', PALETTE.building.agency),
+  text('production', PALETTE.building.production),
+  text('station', PALETTE.building.station),
+  text('floor plate', PALETTE.cardFill),
+  text('house', PALETTE.house),
+  text('window', PALETTE.window),
+  { name: 'sign text on street', kind: 'text', fg: PALETTE.streetMark, bg: PALETTE.street, min: 4.5 },
+  outline('sky', PALETTE.sky),
+  outline('ground', PALETTE.ground),
+  outline('agency', PALETTE.building.agency),
+  outline('production', PALETTE.building.production),
+  outline('station', PALETTE.building.station),
+  outline('house', PALETTE.house),
+  focus('sky', PALETTE.sky),
+  focus('cloud', PALETTE.cloud),
+  focus('ground', PALETTE.ground),
+  focus('agency', PALETTE.building.agency),
+  focus('production', PALETTE.building.production),
+  focus('station', PALETTE.building.station),
+  focus('house', PALETTE.house),
+  focus('window', PALETTE.window),
+  outline('roof', PALETTE.roof),
+  { name: 'reel edge on reel', kind: 'outline', fg: PALETTE.reelEdge, bg: PALETTE.reel, min: 3 },
+  { name: 'signal on vs tower body', kind: 'outline', fg: PALETTE.signal.on, bg: PALETTE.towerBody, min: 3 },
+  { name: 'signal news vs tower body', kind: 'outline', fg: PALETTE.signal.news, bg: PALETTE.towerBody, min: 3 },
+  { name: 'signal off vs tower body', kind: 'outline', fg: PALETTE.signal.off, bg: PALETTE.towerBody, min: 3 },
+  { name: 'alt focus on cloud', kind: 'focus', fg: PALETTE.focusAlt, bg: PALETTE.cloud, min: 3 },
+  { name: 'alt focus on sky', kind: 'focus', fg: PALETTE.focusAlt, bg: PALETTE.sky, min: 3 },
+  { name: 'alt focus on ground', kind: 'focus', fg: PALETTE.focusAlt, bg: PALETTE.ground, min: 3 },
+  { name: 'alt focus on window', kind: 'focus', fg: PALETTE.focusAlt, bg: PALETTE.window, min: 3 },
+  tv('SHOW', PALETTE.tvGlow.show),
+  tv('CM', PALETTE.tvGlow.cm),
+  tv('STANDBY', PALETTE.tvGlow.standby),
+  tv('NEWS', PALETTE.tvGlow.news),
+  { name: 'signal on vs sky', kind: 'outline', fg: PALETTE.signal.on, bg: PALETTE.sky, min: 3 },
+  { name: 'signal news vs sky', kind: 'outline', fg: PALETTE.signal.news, bg: PALETTE.sky, min: 3 },
+  { name: 'signal off vs sky', kind: 'outline', fg: PALETTE.signal.off, bg: PALETTE.sky, min: 3 },
+  { name: 'signpost text on sign board', kind: 'text', fg: PALETTE.text, bg: PALETTE.scenery.signBoard, min: 4.5 },
+]
+
+function channel(v: number): number {
+  const c = v / 255
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+}
+
+function luminance(hex: string): number {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex)
+  if (!m) throw new Error(`Not a hex colour: ${hex}`)
+  const h = m[1].length === 3 ? m[1].replace(/./g, (c) => c + c) : m[1]
+  const [r, g, b] = [0, 2, 4].map((i) => channel(parseInt(h.slice(i, i + 2), 16)))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** WCAG 2.x contrast ratio between two hex colours, from 1 to 21. */
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
