@@ -28,7 +28,7 @@ export const PALETTE = {
   skyExtras: { shade: '#e6eef9', trail: '#ffffff', balloon: '#f87171', balloonBand: '#fcd34d', basket: '#a8723c', string: '#6b7280' },
   rooftop: { panel: '#3b6ea8', panelLine: '#bfdbfe', planter: '#c47f4a', leaf: '#4d9a5f', leafLight: '#7cc48a', glass: '#bfdbfe' },
   streetside: { hydrant: '#dc2626', hydrantCap: '#fca5a5', post: '#6b7280', mail: '#2563eb', bollard: '#e5e7eb', bollardBand: '#dc2626', paw: '#92400e', cover: '#6b7280', coverEdge: '#374151', puddle: '#93c5fd', shine: '#eff6ff', ramp: '#facc15', rampDot: '#a16207' },
-  towerSky: { brace: '#6b7280', insulator: '#f3f4f6', lamp: '#ef4444', lampEdge: '#991b1b', hills: '#a9c4a5', skyline: '#9fb3cf' },
+  towerSky: { brace: '#6b7280', insulator: '#f3f4f6', lamp: '#ef4444', lampEdge: '#991b1b', hills: '#a9c4a5' },
   homeExterior: { smoke: '#f3f4f6', smokeEdge: '#cbd5e1', plate: '#f3f4f6', plateEdge: '#6b7280', dot: '#374151', box: '#a8723c', boxEdge: '#5b3a1e', stem: '#2f6b3d', blooms: ['#f87171', '#fcd34d', '#f472b6'], mat: '#a16207', matEdge: '#78350f', matStripe: '#fcd34d' },
   roadTexture: { crack: '#1f2937', tyre: '#111827', grate: '#1f2937', grateBar: '#9ca3af', paint: '#f9fafb', gutter: '#9ca3af', pavement: '#d6d3d1', joint: '#78716c' },
   lines: { pole: '#8b6a47', wire: '#6b7280', pipe: '#8d96a3' },
@@ -73,5 +73,4 @@ export const PALETTE = {
   groundDetails: { tuft: '#9cc47e', speck: '#b9cea0', slab: '#e5e7eb', slabEdge: '#9ca3af', gravel: '#d6cfc0', pebble: '#a8a091', kerb: '#cbd5e1' },
   texture: { glass: '#ffffff', brick: '#7c4a2d', sill: '#ffffff', shade: '#1f2937' },
   signDetail: { glow: '#fbbf24', bolt: '#6b7280', clip: '#4b5563', plate: '#fef3c7', plateEdge: '#a8723c', bar: '#a8723c', sticker: '#f472b6', stickerAlt: '#38bdf8', chain: '#6b7280' },
-  streetProps: { metal: '#6b7280', glass: '#bfdbfe', roof: '#9ca3af', signPlate: '#2563eb', can: '#4b5563', fence: '#f3e9d2' },
 } as const

@@ -13,30 +13,15 @@ import { TownRoofDetails, TownSkyDetails } from './TownRoofs'
 import { signalOf } from '../town/signal'
 import { ServiceTiles, SkyBackdrop } from './TownSky'
 import { RadioTower } from './RadioTower'
+import { Horizon } from './TowerDetails'
 import { TownScenery } from './TownScenery'
 import { OnAirSign, TownBuilding, TownGround, TownHouses, type TvState } from './TownBuildings'
 import type { Block } from '../useChannel'
 import { TownInteriors } from './TownInteriors'
 import { TownFacades } from './TownFacades'
-import { TownTexture } from './TownTexture'
-import { TownShops } from './TownShops'
 import { TownStreet } from './TownStreet'
-import { TownGroundDetails } from './TownGroundDetails'
-import { TownTileProps } from './TownTileProps'
 import { TownPark } from './TownPark'
-import { TownParkExtra, TownParkGround } from './TownParkExtra'
-import { TownFlags } from './TownFlags'
-import { TownPosters } from './TownPosters'
 import { TownPlants } from './TownPlants'
-import { TownGarden } from './TownGarden'
-import { TownHomeExterior } from './TownHomeExterior'
-import { TownSignDetail } from './TownSignDetail'
-import { TownLines } from './TownLines'
-import { TownSkyExtras } from './TownSkyExtras'
-import { TownRooftop } from './TownRooftop'
-import { TownRoadTexture } from './TownRoadTexture'
-import { TownStreetside } from './TownStreetside'
-import { TownFloors } from './TownFloors'
 import { TownRoomDetail } from './TownRoomDetail'
 import { TownLobby } from './TownLobby'
 import { TownStation } from './TownStation'
@@ -182,14 +167,11 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <g data-camera data-view={openBuilding ?? 'town'} style={{ transform: camera, transformOrigin: '0 0', transition: `transform ${CAMERA_MS}ms ease-in-out` }}>
       <SkyBackdrop />
       <TownGround />
-      <TownRoadTexture />
-      <TownParkGround />
       <TownScenery />
       <RadioTower signal={signalOf(block)} />
-      <TownTileProps />
       <ServiceTiles tiles={tiles} selected={selected} onSelect={onSelect} />
       <TownSkyDetails />
-      <TownSkyExtras />
+      <Horizon />
       {/* Before the buildings in the tab order, so tabbing from the station still reaches its Kiros (R16.11) */}
       <OnAirSign line={onAirLine} onWatch={onWatch} />
       <TownBuilding id="agency" open={openBuilding === 'agency'} selected={selected} onSelect={onSelect} />
@@ -215,7 +197,6 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
 
       {/* Roof details are drawn after the houses so the chimneys sit on the roofs */}
       <TownRoofDetails />
-      <TownRooftop />
 
       {/* The CM tape and the program reel travel from their door along the street to the station */}
       <Traveller pts={agencyPath} at={tape === 'transit' ? 1 : 0} ms={DELIVER_MS} visible={tape !== 'hidden'}><Tape /></Traveller>
@@ -227,23 +208,10 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
 
       {/* Awnings, doors and windows on the facades, under the Kiros */}
       <TownFacades openBuilding={openBuilding} />
-      {/* Glass streaks, brick rows and roof shading on the buildings and houses, low opacity, under the Kiros */}
-      <TownTexture openBuilding={openBuilding} />
-      <TownShops openBuilding={openBuilding} />
       <TownStreet />
-      <TownGroundDetails />
-      <TownSignDetail openBuilding={openBuilding} />
       <TownPark />
-      <TownParkExtra />
-      <TownFlags />
-      <TownPosters />
       <TownPlants />
-      <TownGarden />
-      <TownHomeExterior />
-      <TownLines />
-      <TownStreetside />
       <TownLobby />
-      <TownFloors />
       <TownRoomDetail />
 
       {KIROS.map((k) => {

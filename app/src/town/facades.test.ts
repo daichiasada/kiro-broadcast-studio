@@ -23,15 +23,15 @@ const ids = Object.keys(FACADES) as TownBuildingId[]
 const items = facadeItems()
 
 describe('facade details', () => {
-  it('has an awning and a door on every building, windows of every shape, and an awning on every house', () => {
+  it('has an awning and a door on every building, a ribbon of three windows on each company building, and an awning on every house', () => {
     for (const id of ids) {
       expect(FACADES[id].awnings.length, id).toBeGreaterThanOrEqual(1)
       expect(FACADES[id].doors.length, id).toBeGreaterThanOrEqual(1)
       // The station keeps its wall plain (art-direction.md section 8): door and awning only.
-      if (id !== 'station') expect(FACADES[id].windows.length, id).toBeGreaterThanOrEqual(3)
+      if (id !== 'station') expect(FACADES[id].windows.length, id).toBe(3)
     }
-    const kinds = new Set(ids.flatMap((id) => FACADES[id].windows.map((w) => w.kind)))
-    expect([...kinds].sort()).toEqual(['arch', 'round', 'shutter', 'square'])
+    // One window style: every window is the same 18 x 18 square.
+    for (const id of ids) for (const w of FACADES[id].windows) expect([w.box.w, w.box.h], id).toEqual([18, 18])
     expect(items.filter((i) => i.id.startsWith('home'))).toHaveLength(houses.length)
   })
   it('keeps every item inside its own building or house', () => {

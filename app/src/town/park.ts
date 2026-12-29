@@ -1,6 +1,6 @@
 // Pond corner of the park right of the station (decoration only, no behaviour, no timers, no flowing water).
 // Pure data in SVG units of the town view box. Everything lies on free grass inside the park area, clear of the
-// existing trees and bench, the Homes sign, the houses and the other enrichments (park.test.ts checks it).
+// existing trees and bench, the Homes sign and the houses (park.test.ts checks it).
 import { bx, type Box } from './layout'
 
 /** The light green park area drawn by TownGround. */
@@ -17,49 +17,23 @@ export const POND_DRAWN: Box = { x: POND.x - POND_RIM / 2, y: POND.y - POND_RIM 
 export const BRIDGE: Box = bx(912, 297, 96, 12)
 export const BRIDGE_PLANKS = 12
 
-/** Lily pads and ripple strokes on the water, clear of the bridge. */
+/** Two lily pads on the water, clear of the bridge. */
 export const LILY_PADS: Box[] = [
   bx(934, 278, 12, 8),
   bx(978, 316, 14, 8),
-  bx(928, 314, 10, 7),
-]
-export const RIPPLES: Box[] = [
-  bx(962, 280, 20, 6),
-  bx(948, 322, 18, 5),
 ]
 
-/** A round fountain basin with a static spout and water jets. */
-export const FOUNTAIN: Box = bx(1062, 326, 36, 36)
-
-/** Reed clumps on both banks of the pond. */
-export const REEDS: Box[] = [
-  bx(897, 300, 8, 28),
-  bx(1015, 312, 8, 24),
-]
-
-/** Each clump has three stalks at these fractions of its width. Stalk n tops out 6 units lower than stalk n-1 (REED_STEP) and carries a head. */
-export const REED_STALKS = [0.2, 0.5, 0.8]
-export const REED_STEP = 6
-export const REED_HEAD = { w: 3, h: 6 }
-export const REED_STALK_STROKE = 1.5
-/** The drawn stalks and heads of a clump: the head rects and the stalk lines with their stroke width counted. */
-export function reedParts(r: Box): { heads: Box[]; stalks: Box[] } {
-  const xs = REED_STALKS.map((f) => r.x + r.w * f)
-  return {
-    heads: xs.map((x, n) => ({ x: x - REED_HEAD.w / 2, y: r.y + REED_STEP * n, w: REED_HEAD.w, h: REED_HEAD.h })),
-    stalks: xs.map((x, n) => ({ x: x - REED_STALK_STROKE / 2, y: r.y + REED_STEP * n, w: REED_STALK_STROKE, h: r.h - REED_STEP * n })),
-  }
-}
-
-/** A second bench below the pond, facing it. */
+/** A bench below the pond, facing it. The other bench is GROUND_BENCH in layout.ts. */
 export const PARK_BENCH: Box = bx(904, 352, 44, 14)
 
-/** Boxes that stand on the grass. The bridge, pads and ripples lie on the pond and are checked against it separately. */
+/** The sand path: from the kerb of the east street straight to the west end of the bridge. */
+export const PATH: Box = bx(830, 300, 74, 6)
+
+/** Boxes that stand on the grass. The bridge and pads lie on the pond and are checked against it separately. */
 export function parkSolidBoxes(): { id: string; box: Box }[] {
   return [
     { id: 'pond', box: POND_DRAWN },
-    { id: 'fountain', box: FOUNTAIN },
-    ...REEDS.map((b, i) => ({ id: `reeds${i}`, box: b })),
+    { id: 'path', box: PATH },
     { id: 'bench', box: PARK_BENCH },
   ]
 }
@@ -70,6 +44,5 @@ export function parkBoxes(): { id: string; box: Box }[] {
     ...parkSolidBoxes(),
     { id: 'bridge', box: BRIDGE },
     ...LILY_PADS.map((b, i) => ({ id: `pad${i}`, box: b })),
-    ...RIPPLES.map((b, i) => ({ id: `ripple${i}`, box: b })),
   ]
 }

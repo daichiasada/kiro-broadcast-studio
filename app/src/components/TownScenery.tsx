@@ -1,9 +1,10 @@
 import { MAP_FONT } from '../town/layout'
 import { PALETTE } from '../town/palette'
+import { STROKE } from '../town/style'
 import { C, L, R, RB } from './townShapes'
-import { BED_FLOWERS, CROSSWALKS, CROSSWALK_STRIPES, FLOWER_BEDS, HOMES_SIGN, SCENERY_LAMPS, lampBox } from '../town/scenery'
+import { CROSSWALKS, CROSSWALK_STRIPES, HOMES_SIGN, SCENERY_LAMPS, lampBox } from '../town/scenery'
 
-/** Crosswalks, flower beds, street lamps and a signpost. Decoration only: no state, no events. */
+/** Crosswalks, street lamps and a signpost. Decoration only: no state, no events. */
 export function TownScenery() {
   const c = PALETTE.scenery
   return (
@@ -19,31 +20,17 @@ export function TownScenery() {
           })}
         </g>
       ))}
-      {FLOWER_BEDS.map((b, i) => (
-        <g key={i}>
-          {RB(b, c.bedSoil, 6, PALETTE.outline, 1)}
-          {Array.from({ length: BED_FLOWERS }, (_, n) => {
-            const cx = b.x + (b.w / BED_FLOWERS) * (n + 0.5)
-            return (
-              <g key={n}>
-                {C(cx, b.y + b.h / 2 + 2, 3, c.leaf)}
-                {C(cx, b.y + b.h / 2 - 1, 4, c.flowers[n % c.flowers.length])}
-              </g>
-            )
-          })}
-        </g>
-      ))}
       {SCENERY_LAMPS.map((l, i) => {
         const b = lampBox(l)
         return (
           <g key={i}>
-            {L(l.x, l.y, l.x, b.y + 6, c.lampPost, 3)}
-            {C(l.x, b.y + 6, 6, c.lampGlow, PALETTE.outline, 1)}
+            {L(l.x, l.y, l.x, b.y + 6, c.lampPost, STROKE)}
+            {C(l.x, b.y + 6, 6, c.lampGlow, PALETTE.outline, STROKE)}
           </g>
         )
       })}
       <g>
-        {RB(HOMES_SIGN.box, c.signBoard, 4, PALETTE.outline, 2)}
+        {RB(HOMES_SIGN.box, c.signBoard, 4, PALETTE.outline, STROKE)}
         <text x={HOMES_SIGN.box.x + HOMES_SIGN.box.w / 2} y={HOMES_SIGN.box.y + 19} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{HOMES_SIGN.text}</text>
       </g>
     </g>

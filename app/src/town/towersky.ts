@@ -1,6 +1,6 @@
 // Radio tower and horizon details (decoration only, no behaviour, no timers, no blinking, no motion).
 // Pure data in SVG units of the town view box: lattice braces and crossbars inside the tower, small insulators on
-// its flanks, static red aviation lamps above the tip, and a faint distant skyline and hills at the horizon above
+// its flanks, static red aviation lamps above the tip, and faint distant hills at the horizon above
 // the service tiles. The lattice lies inside TOWER_BOX; the lamps, insulators and horizon boxes are the drawn
 // extents including stroke widths and keep clear of everything else (towersky.test.ts checks it).
 import { TOWER, TOWER_HALF_W, bx, type Box } from './layout'
@@ -48,24 +48,16 @@ export const MAST_LAMP = { x: TOWER.x, y: 20 }
 export const BEACON: Box = bx(TOWER.x - ARM.half - ARM.lampR, MAST_LAMP.y - LAMP_R, 2 * (ARM.half + ARM.lampR), TOWER.topY - 7 - MAST_LAMP.y + LAMP_R)
 
 /**
- * The horizon: low hills on the left and a skyline on the right, in the free sky strip just above the service tiles.
- * They fill the gaps between the racks and antennas of tileprops.ts and stay under the big clouds, so each is a short run.
+ * The horizon: low hills in the free sky strip just above the service tiles, under the big clouds, so each is a short run.
  */
 export const HORIZON_OPACITY = 0.35
 const run = (x: number, w: number): Box => bx(x, 106, w, 10)
 export const HILLS: Box[] = [run(80, 76), run(180, 66), run(266, 60), run(350, 46), run(416, 60)]
-export const SKYLINE: Box[] = [run(772, 124), run(920, 76), run(1072, 124)]
 /** One hill: a single smooth hump on the bottom of its box. */
 export const hillPath = ({ x, y, w, h }: Box) => `M${x} ${y + h}Q${x + w / 2} ${y - h} ${x + w} ${y + h}Z`
-/** Skyline blocks standing on the bottom of the box, one every 10 units. */
-export const BLOCK = { w: 8, heights: [6, 9, 5, 10, 7] }
-export const skylineRects = ({ x, y, w, h }: Box): Box[] =>
-  Array.from({ length: Math.floor((w + 2) / 10) }, (_, i) => bx(x + i * 10, y + h - BLOCK.heights[i % 5], BLOCK.w, BLOCK.heights[i % 5]))
-
 /** Every box that is not part of the tower body, for overlap checks. */
 export const towerSkyBoxes = (): { id: string; box: Box }[] => [
   { id: 'beacon', box: BEACON },
   ...insulatorRects().map((box, i) => ({ id: `insulator${i}`, box })),
   ...HILLS.map((box, i) => ({ id: `hills${i}`, box })),
-  ...SKYLINE.map((box, i) => ({ id: `skyline${i}`, box })),
 ]

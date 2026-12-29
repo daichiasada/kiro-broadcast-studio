@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { BUILDING_BOX, HOUSE_BOX, KIRO_SPOT, RESIDENTIAL_BOX, SKY_BOX, STREETS, VIEW, VISIT_SPOT, type Box, type Point, GROUND_BENCH, SIGN_BOX, TOWER_BOX, TREES, treeBox, hitBox } from './layout'
 import { facadeItems } from './facades'
-import { groundBoxes } from './ground'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
 import { PALETTE } from './palette'
-import { BRIDGE, FOUNTAIN, LILY_PADS, PARK_AREA, PARK_BENCH, POND, POND_DRAWN, POND_RIM, REEDS, RIPPLES, parkBoxes, reedParts, parkSolidBoxes } from './park'
+import { BRIDGE, LILY_PADS, PARK_AREA, PARK_BENCH, PATH, POND, POND_DRAWN, POND_RIM, parkBoxes, parkSolidBoxes } from './park'
 import { roofBoxes, skyBoxes } from './roofs'
 import { HOMES_SIGN, sceneryBoxes } from './scenery'
 import { streetBoxes } from './street'
-import { tilePropBoxes } from './tileprops'
 
 const inside = (inner: Box, outer: Box) =>
   inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h
@@ -24,24 +22,29 @@ const all = parkBoxes()
 const solid = parkSolidBoxes()
 
 describe('park details', () => {
-  it('has a pond with a bridge, lily pads, ripples, a fountain, reeds and a second bench', () => {
-    expect(LILY_PADS.length).toBeGreaterThanOrEqual(2)
-    expect(RIPPLES.length).toBeGreaterThanOrEqual(2)
-    expect(REEDS.length).toBeGreaterThanOrEqual(2)
+  it('has a pond with a bridge, two lily pads, a bench and a path, and no fountain, reeds or ripples', () => {
+    expect(LILY_PADS).toHaveLength(2)
     expect(BRIDGE.w).toBeGreaterThan(0)
-    expect(FOUNTAIN.w).toBeGreaterThan(0)
     expect(PARK_BENCH.w).toBeGreaterThan(0)
+    expect(all.map((b) => b.id).filter((id) => /fountain|reed|ripple/.test(id))).toEqual([])
   })
-  it('keeps every item inside the view box and the park area', () => {
+  it('keeps every item inside the view box and the park area, except the path that starts at the street', () => {
     for (const { id, box } of all) {
       expect(inside(box, VIEW), id).toBe(true)
-      expect(inside(box, PARK_AREA), `${id} / park`).toBe(true)
+      if (id !== 'path') expect(inside(box, PARK_AREA), `${id} / park`).toBe(true)
     }
   })
-  it('keeps the bridge, pads and ripples on the pond, the bridge off the pads and ripples', () => {
-    for (const b of [BRIDGE, ...LILY_PADS, ...RIPPLES]) expect(inside(b, POND)).toBe(true)
-    for (const o of [...LILY_PADS, ...RIPPLES]) expect(overlap(BRIDGE, o)).toBe(false)
-    for (let i = 0; i < LILY_PADS.length; i++) for (const r of RIPPLES) expect(overlap(LILY_PADS[i], r)).toBe(false)
+  it('runs the path from the kerb of the east street to the west end of the bridge', () => {
+    const east = STREETS.find((s) => s.id === 'east')!.box
+    expect(PATH.x).toBe(east.x + east.w)
+    expect(PATH.x + PATH.w).toBeLessThanOrEqual(POND_DRAWN.x + POND_RIM)
+    expect(PATH.y).toBeLessThanOrEqual(BRIDGE.y + BRIDGE.h)
+    expect(PATH.y + PATH.h).toBeGreaterThanOrEqual(BRIDGE.y)
+    expect(PATH.x + PATH.w).toBeLessThan(BRIDGE.x)
+  })
+  it('keeps the bridge and pads on the pond and apart', () => {
+    for (const b of [BRIDGE, ...LILY_PADS]) expect(inside(b, POND)).toBe(true)
+    for (const o of LILY_PADS) expect(overlap(BRIDGE, o)).toBe(false)
     for (let i = 0; i < LILY_PADS.length; i++) for (let j = i + 1; j < LILY_PADS.length; j++) expect(overlap(LILY_PADS[i], LILY_PADS[j])).toBe(false)
   })
   it('stays off the buildings, the houses, the streets, the tower, the sign and the Homes sign', () => {
@@ -62,27 +65,17 @@ describe('park details', () => {
   })
   it('stays off the other enrichments', () => {
     const others = [
-      ...skyBoxes(), ...roofBoxes(), ...sceneryBoxes(), ...streetBoxes(), ...groundBoxes(), ...tilePropBoxes(),
+      ...skyBoxes(), ...roofBoxes(), ...sceneryBoxes(), ...streetBoxes(),
       ...facadeItems().map((f, i) => ({ id: `facade${i}`, box: f.box })),
       ...(['agency', 'production'] as const).flatMap((k) => [{ id: `${k}-window`, box: interiorWindow(k) }, ...INTERIOR_PROPS[k].map((p, i) => ({ id: `${k}-prop${i}`, box: p.box }))]),
     ]
     for (const { id, box } of all) for (const o of others) expect(overlap(box, o.box), `${id} / ${o.id}`).toBe(false)
   })
-  it('counts the rim stroke in the drawn pond and keeps the reeds clear of it', () => {
+  it('counts the rim stroke in the drawn pond', () => {
     expect(POND_DRAWN.x).toBe(POND.x - POND_RIM / 2)
     expect(POND_DRAWN.x + POND_DRAWN.w).toBe(POND.x + POND.w + POND_RIM / 2)
     expect(POND_DRAWN.y + POND_DRAWN.h).toBe(POND.y + POND.h + POND_RIM / 2)
     expect(solid.find((s) => s.id === 'pond')?.box).toEqual(POND_DRAWN)
-    for (const r of REEDS) expect(overlap(POND_DRAWN, r)).toBe(false)
-  })
-  it('draws every reed stalk and head inside its clump box, heads stepping down the stalks', () => {
-    for (const r of REEDS) {
-      const { heads, stalks } = reedParts(r)
-      expect(heads).toHaveLength(3)
-      expect(stalks).toHaveLength(3)
-      for (const b of [...heads, ...stalks]) expect(inside(b, r), JSON.stringify(b)).toBe(true)
-      for (let n = 1; n < heads.length; n++) expect(heads[n].y).toBeGreaterThan(heads[n - 1].y)
-    }
   })
   it('keeps the solid items apart from each other', () => {
     for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) expect(overlap(solid[i].box, solid[j].box), `${solid[i].id}/${solid[j].id}`).toBe(false)

@@ -3,6 +3,7 @@ import { ANTENNAS, GROUND_BENCH, GROUND_PARK, LAMP, LAMPS, SIGN_BOX, TREE, TREES
 import { PALETTE } from '../town/palette'
 import { C, G, L, R, RB } from './townShapes'
 import { signText } from '../town/status'
+import { STROKE } from '../town/style'
 import { HOME_FLOOR_DY, homeLamp, homeSofa, houseWindow, tvParts } from '../town/homes'
 
 /** The words on the signboard of the Broadcast Station (R16.1, Q1). Plain text only. */
@@ -27,7 +28,8 @@ export function TownGround() {
     <g aria-hidden="true">
       {R(0, 180, 1200, 540, PALETTE.ground)}
       <rect x={GROUND_PARK.x} y={GROUND_PARK.y} width={GROUND_PARK.w} height={GROUND_PARK.h} rx="14" fill={PALETTE.tree} fillOpacity="0.35" />
-      {RB(GROUND_BENCH, PALETTE.bench, 3)}
+      {RB(GROUND_BENCH, PALETTE.bench, 3, PALETTE.outline, STROKE)}
+      {R(0, 656, 1200, 4, PALETTE.sidewalk)}
       {STREETS.map((s) => (
         <g key={s.id} data-street={s.id}>
           {RB(s.box, PALETTE.street)}
@@ -37,13 +39,13 @@ export function TownGround() {
       {TREES.map((t, i) => (
         <g key={i}>
           {R(t.x - TREE.trunkHalfW, t.y, 2 * TREE.trunkHalfW, TREE.trunkH, PALETTE.trunk)}
-          {C(t.x, t.y + TREE.crownDy, TREE.crownR, PALETTE.tree, PALETTE.outline, 1)}
+          {C(t.x, t.y + TREE.crownDy, TREE.crownR, PALETTE.tree, PALETTE.outline, STROKE)}
         </g>
       ))}
       {LAMPS.map((l, i) => (
         <g key={i}>
-          {L(l.x, l.y, l.x, l.y - LAMP.poleH, PALETTE.outline, 3)}
-          {C(l.x, l.y + LAMP.headDy, LAMP.headR, PALETTE.tvGlow.show, PALETTE.outline, 1)}
+          {L(l.x, l.y, l.x, l.y - LAMP.poleH, PALETTE.outline, STROKE)}
+          {C(l.x, l.y + LAMP.headDy, LAMP.headR, PALETTE.tvGlow.show, PALETTE.outline, STROKE)}
         </g>
       ))}
     </g>
@@ -122,7 +124,7 @@ export function TownBuilding({ id, selected, open = false, onSelect }: BuildingP
       ) : (
         <>
           <text data-facade={id} style={facadeStyle} x={b.x + b.w / 2} y={b.y + 26} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{name}</text>
-          <rect x={b.x + 30} y={b.y + 40} width={b.w - 60} height={b.h - 56} rx="6" fill={PALETTE.window} stroke={PALETTE.outline} strokeWidth="1" aria-hidden="true" />
+          <rect x={b.x + 30} y={b.y + 40} width={b.w - 60} height={b.h - 56} rx="6" fill={PALETTE.interior.wall} stroke={PALETTE.outline} strokeWidth={STROKE} aria-hidden="true" />
         </>
       )}
       {open && <CutawayLabels id={id} />}
