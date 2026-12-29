@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isCleanable, staleBranches, shouldDeleteOnClose, orphanAmplifyBranches } from './branch-cleanup-lib.mjs';
+import { isCleanable, staleBranches, shouldDeleteOnClose, orphanAmplifyBranches, inUseAmplifyBranches } from './branch-cleanup-lib.mjs';
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = Date.parse('2026-01-20T00:00:00Z');
@@ -42,4 +42,14 @@ test('orphanAmplifyBranches: only branches whose Git branch is gone; keeps uploa
   ];
   assert.deepEqual(orphanAmplifyBranches(list, new Set(['main', 'factory/2-y'])), ['factory-1-x']);
   assert.deepEqual(orphanAmplifyBranches([], new Set()), []);
+});
+
+test('inUseAmplifyBranches: routed deployments and unfinished ones protect their branch', () => {
+  const deps = [
+    { DeploymentId: 'a', BranchName: 'factory-live', Status: 'SUCCEEDED' },
+    { DeploymentId: 'b', BranchName: 'factory-old', Status: 'SUCCEEDED' },
+    { DeploymentId: 'c', BranchName: 'factory-building', Status: 'IN_PROGRESS' },
+    { DeploymentId: 'd', BranchName: 'factory-broken', Status: 'FAILED' },
+  ];
+  assert.deepEqual([...inUseAmplifyBranches(deps, new Set(['a']))].sort(), ['factory-building', 'factory-live']);
 });
