@@ -25,6 +25,7 @@ import { TownPark } from './TownPark'
 import { TownFlags } from './TownFlags'
 import { TownPosters } from './TownPosters'
 import { TownPlants } from './TownPlants'
+import { TownLines } from './TownLines'
 
 export { STATION_SIGN } from './TownBuildings'
 
@@ -215,6 +216,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <TownFlags />
       <TownPosters />
       <TownPlants />
+      <TownLines />
 
       {KIROS.map((k) => {
         const rt = station[k.slug]
