@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { KIROS } from '../src/catalog'
 import { personaLine } from '../src/persona'
+import { PALETTE } from '../src/town/palette'
 
 /** The town panorama (R16.1, R16.2, R16.7, R16.23, R16.9). */
 const town = (page: Page) => page.locator('svg[data-town]')
@@ -622,4 +623,440 @@ test.describe('phone: 390 x 844', () => {
     await page.keyboard.press('Enter')
     await expect(page.locator('[data-sheet]')).toHaveCount(1)
   })
+})
+
+// ---- R16 test gaps (issue #73): rings, cutaway Kiros, travel, bubbles, sheets, dock, keyboard, aria-hidden ----
+
+const skipButton = (page: Page) => page.getByRole('button', { name: /Skip to the next (program|break)/ })
+const runTrigger = (page: Page) => page.getByRole('button', { name: 'Run the trigger now (demo)', exact: true })
+type Rect = { x: number; y: number; width: number; height: number }
+const inside = (k: Rect, b: Rect) => k.x >= b.x - 0.5 && k.y >= b.y - 0.5 && k.x + k.width <= b.x + b.width + 0.5 && k.y + k.height <= b.y + b.height + 0.5
+const homeSelector = (room: string) =>
+  room === 'agency' || room === 'production' ? `[data-building="${room}"]`
+  : room.startsWith('home') ? `[data-house="${room}"]`
+  : room === 'cloud' ? '[data-sky]'
+  : '[data-building="station"]'
+
+/** The four travellers, in the order Town draws them: tape, reel, agency envelope, production envelope (R16.9). */
+const TRAVELLER = { tape: 0, reel: 1, agencyReport: 2, productionReport: 3 } as const
+type Travel = { t: number; opacity: number; distance: string; duration: string }
+
+/** Samples one traveller from inside the page every 50 ms, so a short flight cannot be missed between polls. */
+const sampleTravel = (page: Page, index: number, ms: number): Promise<Travel[]> =>
+  page.evaluate(
+    async ({ index, ms }) => {
+      const el = document.querySelectorAll('.town-travel')[index]
+      const out: { t: number; opacity: number; distance: string; duration: string }[] = []
+      const t0 = performance.now()
+      while (performance.now() - t0 < ms) {
+        const cs = getComputedStyle(el)
+        out.push({ t: performance.now() - t0, opacity: parseFloat(cs.opacity), distance: cs.offsetDistance, duration: cs.transitionDuration })
+        // Stop once the traveller has flown (past half way, or at the end) and is hidden again.
+        if (out.some((s) => s.opacity === 1 && parseFloat(s.distance) > 50) && cs.opacity === '0') break
+        await new Promise((r) => setTimeout(r, 50))
+      }
+      return out
+    },
+    { index, ms },
+  )
+const pct = (s: Travel) => parseFloat(s.distance)
+
+test('R16.5: the ring burst runs for 5 s at most, then every ring animation has finished and the rings stay still', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/')
+  await expect(page.locator('[data-tower]')).toHaveAttribute('data-signal', 'on', { timeout: 45_000 })
+  await expect(page.getByRole('button', { name: 'Run a breaking news drill' })).toBeEnabled()
+  // A change of signal remounts the rings (R16.5), so the burst starts when data-signal turns "news".
+  await page.evaluate(() => {
+    const w = window as unknown as { __signalAt: number }
+    const el = document.querySelector('[data-tower]')!
+    new MutationObserver(() => {
+      if (el.getAttribute('data-signal') === 'news') w.__signalAt = performance.now()
+    }).observe(el, { attributes: true, attributeFilter: ['data-signal'] })
+  })
+  await page.getByRole('button', { name: 'Run a breaking news drill' }).click()
+  await expect(page.locator('[data-tower]')).toHaveAttribute('data-signal', 'news', { timeout: 20_000 })
+  const samples = await page.evaluate(async () => {
+    const w = window as unknown as { __signalAt: number }
+    const out: { t: number; rings: number; running: number; transform: string; endTimes: number[] }[] = []
+    while (performance.now() - w.__signalAt < 7_500) {
+      const rings = Array.from(document.querySelectorAll('[data-ring]'))
+      out.push({
+        t: performance.now() - w.__signalAt,
+        rings: rings.length,
+        running: rings.filter((r) => r.getAnimations().some((a) => a.playState === 'running')).length,
+        transform: rings.length ? getComputedStyle(rings[0]).transform : '',
+        // The animation's own end time (delay + duration x iterations), independent of how late a sample is.
+        endTimes: rings.flatMap((r) => r.getAnimations().map((a) => Number(a.effect?.getComputedTiming().endTime))),
+      })
+      await new Promise((r) => setTimeout(r, 100))
+    }
+    return out
+  })
+  const total = samples[0].rings
+  expect(total).toBe(9) // three rings toward each of the three antennas
+  // Early on, every ring is animating (so the test cannot pass vacuously).
+  const early = samples.filter((s) => s.t > 300 && s.t < 1500)
+  expect(early.length).toBeGreaterThan(0)
+  for (const s of early) expect(s.running, `at ${Math.round(s.t)} ms`).toBe(total)
+  // Each ring animation is timed to end within 5 s of its start (exact, from the Web Animations timing).
+  const ends = early.flatMap((s) => s.endTimes)
+  expect(ends.length).toBeGreaterThanOrEqual(total)
+  for (const e of ends) {
+    expect(Number.isFinite(e), 'finite end time').toBe(true)
+    expect(e).toBeLessThanOrEqual(5_000)
+  }
+  // The burst has ended about 5 s after it started. The wall-clock bound has 900 ms of slack for the 100 ms
+  // sampling, the remount after data-signal changes and a loaded runner (5,080 ms was seen locally); the exact
+  // 5 s limit is the endTime check above.
+  const stop = samples.find((s) => s.t > 300 && s.running === 0)
+  expect(stop, 'the rings stopped').toBeDefined()
+  expect(stop!.t).toBeLessThanOrEqual(5_900)
+  expect(stop!.t).toBeGreaterThanOrEqual(2_000)
+  // Afterwards nothing runs and the rings no longer move.
+  const late = samples.filter((s) => s.t > 6_000)
+  expect(late.length).toBeGreaterThan(5)
+  for (const s of late) expect(s.running).toBe(0)
+  expect(new Set(late.map((s) => s.transform)).size).toBe(1)
+})
+
+test('R16.7: with a cutaway open, every Kiro is still drawn once, inside its building, house or the sky', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
+  for (const id of ['agency', 'production', 'station']) {
+    await page.locator(`[data-building="${id}"]`).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator(`[data-cutaway="${id}"]`)).toHaveCount(1)
+    await expect(page.locator('[data-camera]')).toHaveAttribute('data-view', id)
+    await page.waitForTimeout(700) // the camera zoom takes 350 ms
+    await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
+    for (const k of KIROS) {
+      await expect(page.locator(`[data-kiro="${k.slug}"]`), `${k.slug} once`).toHaveCount(1)
+      const kb = (await page.locator(`[data-kiro="${k.slug}"]`).boundingBox())!
+      // A Kiro may be visiting another room (it is then drawn there, R16.7), so accept the home box
+      // or, while away, any other building, house or the sky. The home box is checked first.
+      const home = (await page.locator(homeSelector(k.homeRoom)).first().boundingBox())!
+      const rooms = await page.locator('[data-building], [data-house], [data-sky]').evaluateAll((els) =>
+        els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } }),
+      )
+      expect(rooms.length, 'room boxes found').toBeGreaterThanOrEqual(5)
+      expect(inside(kb, home) || rooms.some((r) => inside(kb, r)), `${k.slug} inside ${k.homeRoom} (or the room it visits) with the ${id} cutaway open`).toBe(true)
+    }
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[data-cutaway]')).toHaveCount(0)
+    // Focus returns to the building; wait for it so the next Enter cannot hit the old one.
+    await expect(page.locator(`[data-building="${id}"]`)).toBeFocused()
+  }
+})
+
+test('R16.9: the CM tape flies along the street in 3.5 s, then the library shows "aired 0/3"; the CM break shows on the sign; the report envelope flies back; then "aired 1/3"', async ({ page }) => {
+  test.setTimeout(170_000)
+  await page.goto('/')
+  await expect(skipButton(page)).toBeVisible({ timeout: 45_000 })
+  await expect(runTrigger(page)).toBeEnabled({ timeout: 30_000 })
+  const flight = sampleTravel(page, TRAVELLER.tape, 30_000)
+  await runTrigger(page).click()
+  const tape = await flight
+  const flying = tape.filter((s) => s.opacity === 1 && pct(s) > 0 && pct(s) < 100)
+  expect(flying.length, 'tape seen between the door and the station').toBeGreaterThan(5)
+  for (const s of flying) expect(s.duration).toBe('3.5s')
+  expect(tape.some((s) => s.opacity === 1 && s.distance === '0%'), 'tape waits at the door first').toBe(true)
+  expect(tape.at(-1)!.opacity, 'tape hidden again after the flight').toBe(0)
+  // Distance only grows during the flight.
+  for (let i = 1; i < flying.length; i++) expect(pct(flying[i])).toBeGreaterThanOrEqual(pct(flying[i - 1]))
+
+  // R16.15: the station sheet lists the CM with "aired 0/3", the programs and who decides.
+  await expect(page.getByRole('button', { name: 'Skip to the next break' })).toBeVisible({ timeout: 15_000 })
+  await page.locator('[data-building="station"]').focus()
+  await page.keyboard.press('Enter')
+  const s = sheet(page)
+  await expect(s).toHaveAttribute('data-sheet', 'station')
+  await expect(s.getByRole('heading', { name: /Station schedule \(decides which and when\)/ })).toBeVisible()
+  await expect(s).toContainText('Programming Kiro picks every program and every CM')
+  await expect(s.getByRole('heading', { name: 'Program library' })).toBeVisible()
+  await expect(s.getByRole('heading', { name: 'CM library' })).toBeVisible()
+  await expect(s.getByRole('list').filter({ hasText: /\d+x$/m }).first()).toContainText(/aired \d+x/)
+  // One run makes two versions (15 s and 30 s), so more than one entry can show 0/3.
+  await expect(s.getByRole('listitem').filter({ hasText: /\d+s CM: .*aired 0\/3/ }).first()).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // R16.17: the sign reads the CM state in words, and every house TV shows CM.
+  const report = sampleTravel(page, TRAVELLER.agencyReport, 90_000)
+  await page.getByRole('button', { name: 'Skip to the next break' }).click()
+  await expect(page.locator('[data-onair-sign]')).toContainText('CM break')
+  await expect(page.locator('[data-onair-sign]')).toHaveAttribute('aria-label', /^On air: CM break\. Watch the broadcast$/)
+  await expect(page.locator('[data-status-strip]')).toContainText('On air: CM break')
+
+  // R16.9: the envelope flies back along the street in 3 s.
+  const env = await report
+  const back = env.filter((x) => x.opacity === 1 && pct(x) > 0 && pct(x) < 100)
+  expect(back.length, 'envelope seen on the street').toBeGreaterThan(5)
+  for (const x of back) expect(x.duration).toBe('3s')
+  expect(env.at(-1)!.opacity).toBe(0)
+
+  await expect(page.locator('[data-building="station"]')).toBeVisible()
+  await page.locator('[data-building="station"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(sheet(page).getByRole('listitem').filter({ hasText: /\d+s CM: .*aired 1\/3/ }).first()).toBeVisible()
+})
+
+test('R16.9: the program reel flies along the street in 3 s', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.goto('/')
+  const reel = await sampleTravel(page, TRAVELLER.reel, 45_000)
+  const flying = reel.filter((s) => s.opacity === 1 && pct(s) > 0 && pct(s) < 100)
+  expect(flying.length, 'reel seen between the door and the station').toBeGreaterThan(5)
+  for (const s of flying) expect(s.duration).toBe('3s')
+  expect(reel.at(-1)!.opacity).toBe(0)
+})
+
+test('R16.9: reduced motion: tape and reel jump to the station without a transition', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(runTrigger(page)).toBeEnabled({ timeout: 30_000 })
+  const reelFlight = sampleTravel(page, TRAVELLER.reel, 40_000)
+  const tapeFlight = sampleTravel(page, TRAVELLER.tape, 40_000)
+  await runTrigger(page).click()
+  for (const [name, samples] of [['tape', await tapeFlight], ['reel', await reelFlight]] as const) {
+    expect(samples.some((s) => s.opacity === 1 && s.distance === '0%'), `${name} at the door`).toBe(true)
+    expect(samples.some((s) => s.opacity === 1 && s.distance === '100%'), `${name} at the station`).toBe(true)
+    expect(samples.filter((s) => s.opacity === 1 && pct(s) > 0 && pct(s) < 100), `${name} never in between`).toHaveLength(0)
+    expect(new Set(samples.map((s) => s.duration)), `${name} transition`).toEqual(new Set(['0s']))
+  }
+  for (const d of await page.locator('.town-travel').evaluateAll((els) => els.map((e) => getComputedStyle(e).transitionDuration))) expect(d).toBe('0s')
+})
+
+test('R16.12: opening and closing a cutaway creates, removes and copies no tape, reel, envelope, Kiro or bubble', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/')
+  await expect(skipButton(page)).toBeVisible({ timeout: 45_000 })
+  await expect(runTrigger(page)).toBeEnabled({ timeout: 30_000 })
+  await runTrigger(page).click()
+  await expect(page.getByRole('button', { name: 'Skip to the next break' })).toBeVisible({ timeout: 30_000 }) // the tape is on the shelf
+  // Wait until the production company is in its pause, so no reel is placed during the check.
+  await expect(page.locator('[data-status-strip]')).toContainText(/Production: (resting|researching|planning)/, { timeout: 30_000 })
+  const snapshot = () =>
+    page.evaluate((p) => {
+      const cam = document.querySelector('[data-camera]')!
+      const count = (sel: string) => cam.querySelectorAll(sel).length
+      const bubbles = Array.from(cam.querySelectorAll('.bubble'))
+      return {
+        travellers: count('.town-travel'),
+        kiros: count('[data-kiro]'),
+        tapes: count(`rect[fill="${p.tape}"]`),
+        reels: count(`circle[fill="${p.reel}"]`),
+        envelopes: count(`rect[stroke="${p.reportAgency}"], rect[stroke="${p.reportProduction}"]`),
+        bubbleHosts: bubbles.filter((b) => !b.closest('.kiro-pos')).length,
+        // Ambient bubbles come and go on timers, so only the bound "at most one per Kiro" is compared (below).
+        perKiroOk: Array.from(cam.querySelectorAll('.kiro-pos')).every((k) => k.querySelectorAll('.bubble').length <= 1),
+        nodes: Array.from(cam.querySelectorAll('.town-travel')),
+      }
+    }, { tape: PALETTE.tape, reel: PALETTE.reel, reportAgency: PALETTE.reportAgency, reportProduction: PALETTE.reportProduction })
+  const same = (a: Awaited<ReturnType<typeof snapshot>>, b: Awaited<ReturnType<typeof snapshot>>) => {
+    const { nodes: _a, ...x } = a
+    const { nodes: _b, ...y } = b
+    expect(y).toEqual(x)
+  }
+  const before = await snapshot()
+  expect(before.travellers).toBe(4)
+  expect(before.kiros).toBe(KIROS.length)
+  expect(before.tapes, 'the delivered tape is drawn on the shelf, plus the one traveller').toBeGreaterThanOrEqual(2)
+  expect(before.bubbleHosts).toBe(0)
+  expect(before.perKiroOk).toBe(true)
+  expect(before.reels, 'reel is drawn').toBeGreaterThanOrEqual(1)
+  expect(before.envelopes, 'report envelopes are drawn').toBeGreaterThanOrEqual(2)
+  await page.evaluate(() => {
+    ;(window as unknown as { __travellers: Element[] }).__travellers = Array.from(document.querySelectorAll('.town-travel'))
+  })
+  for (const id of ['station', 'agency', 'production']) {
+    await page.locator(`[data-building="${id}"]`).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator(`[data-cutaway="${id}"]`)).toHaveCount(1)
+    same(before, await snapshot())
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[data-cutaway]')).toHaveCount(0)
+    same(before, await snapshot())
+  }
+  const identical = await page.evaluate(() => {
+    const kept = (window as unknown as { __travellers: Element[] }).__travellers
+    const now = Array.from(document.querySelectorAll('.town-travel'))
+    return kept.length === now.length && kept.every((n, i) => n === now[i] && n.isConnected)
+  })
+  expect(identical).toBe(true)
+})
+
+test('R16.15: the production company sheet shows its status and the reports from the station', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('[data-building="production"]').focus()
+  await page.keyboard.press('Enter')
+  const s = sheet(page)
+  await expect(s).toHaveAttribute('data-sheet', 'production')
+  await expect(s.getByRole('heading', { name: /Production Company/ })).toBeFocused()
+  await expect(s.getByRole('status')).not.toHaveText('')
+  await expect(s.getByRole('heading', { name: 'Reports from the station' })).toBeVisible()
+  await expect(s).toContainText(/None yet\. The station reports after each program\.|aired/)
+})
+
+test('R16.17: a YouTube iframe is on air, and it is the same node after a sheet and a cutaway open and close', async ({ page }) => {
+  test.setTimeout(170_000)
+  await page.goto('/')
+  await expect(skipButton(page)).toBeVisible({ timeout: 45_000 })
+  // Skip programs until one with a video is on air. If none ever is, the test fails: it must not pass without an iframe.
+  const frame = page.locator('[data-onair] iframe')
+  const deadline = Date.now() + 120_000
+  while ((await frame.count()) === 0 && Date.now() < deadline) {
+    if (await page.getByRole('button', { name: 'Skip to the next program' }).isVisible()) await page.getByRole('button', { name: 'Skip to the next program' }).click()
+    else if (await page.getByRole('button', { name: 'Skip to the next break' }).isVisible()) await page.getByRole('button', { name: 'Skip to the next break' }).click()
+    await page.waitForTimeout(1_500)
+  }
+  await expect(frame, 'a video program must be on air').toHaveCount(1)
+  await expect(frame).toHaveAttribute('src', /youtube-nocookie\.com\/embed\//)
+  await page.evaluate(() => {
+    const w = window as unknown as { __dock: Element | null; __frame: Element | null }
+    w.__dock = document.querySelector('[data-onair]')
+    w.__frame = document.querySelector('[data-onair] iframe')
+  })
+  await page.locator('[data-building="station"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-building="station"]')).toHaveAttribute('aria-expanded', 'true')
+  await expect(sheet(page)).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-building="station"]')).toHaveAttribute('aria-expanded', 'false')
+  await page.locator('.svc-tile[aria-label^="Amazon Bedrock"]').click({ force: true })
+  await expect(sheet(page)).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(sheet(page)).toHaveCount(0)
+  const same = await page.evaluate(() => {
+    const w = window as unknown as { __dock: Element | null; __frame: Element | null }
+    const now = document.querySelector('[data-onair] iframe')
+    return { frame: !!w.__frame && w.__frame === now && now.isConnected, dock: !!w.__dock && w.__dock === document.querySelector('[data-onair]') }
+  })
+  expect(same).toEqual({ frame: true, dock: true })
+})
+
+test('R16.24: Tab reaches every tile before the first building, tiles left to right, then the buildings in map order', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
+  const order = await reachable(page)
+  const firstBuilding = order.findIndex((o) => o.startsWith('bld:'))
+  const tiles = order.filter((o) => o.startsWith('tile:'))
+  expect(tiles.length).toBeGreaterThanOrEqual(7)
+  // Every tile comes before the first building.
+  expect(order.map((o, i) => (o.startsWith('tile:') ? i : -1)).filter((i) => i >= 0).every((i) => i < firstBuilding)).toBe(true)
+  // The tiles run left to right.
+  const tileX: number[] = []
+  for (const t of tiles) tileX.push((await page.locator(`.svc-tile[aria-label="${t.slice(5)}"]`).boundingBox())!.x)
+  expect(tileX).toEqual([...tileX].sort((a, b) => a - b))
+  // The sign and the buildings follow in the map's order: the agency block, the production block, then the station.
+  const buildings = order.filter((o) => o.startsWith('bld:')).map((o) => o.slice(4))
+  expect(buildings).toEqual(['agency', 'production', 'station'])
+})
+
+// BUG: Engineer Kiro, who lives in the sky, is reached by Tab after the three buildings and the station Kiros
+// (Town.tsx draws every Kiro in KIROS order after the buildings), not with the sky group (R16.24: "the sky first").
+test.fixme('R16.24: Engineer Kiro in the sky is reached by Tab before the buildings', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
+  const order = await reachable(page)
+  expect(order.indexOf('kiro:engineer')).toBeLessThan(order.findIndex((o) => o.startsWith('bld:')))
+})
+
+test('R16.24: every tile, building, the sign and every Kiro shows a visible focus ring when focused by keyboard', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
+  const style = (sel: string, inner: string, props: string[]) =>
+    page.locator(sel).first().evaluate((el, a) => { const t = a.inner ? el.querySelector(a.inner)! : el; const cs = getComputedStyle(t); return a.props.map((p) => cs.getPropertyValue(p)) }, { inner, props })
+  // A key press first, so :focus-visible applies to scripted focus.
+  await page.keyboard.press('Shift')
+  const tiles = page.locator('.svc-tile')
+  expect(await tiles.count()).toBeGreaterThanOrEqual(7)
+  const tileBefore = await style('.svc-tile', 'rect', ['stroke', 'stroke-width'])
+  for (let i = 0; i < (await tiles.count()); i++) {
+    await tiles.nth(i).focus()
+    expect(await tiles.nth(i).locator('rect').evaluate((r) => [getComputedStyle(r).stroke, getComputedStyle(r).strokeWidth])).toEqual(['rgb(124, 58, 237)', '4px'])
+  }
+  await page.locator('body').click({ position: { x: 1, y: 1 } })
+  expect(await style('.svc-tile', 'rect', ['stroke', 'stroke-width'])).toEqual(tileBefore)
+  expect(tileBefore).not.toEqual(['rgb(124, 58, 237)', '4px'])
+  for (const id of ['agency', 'production', 'station']) {
+    const sel = `[data-building="${id}"]`
+    const rest = await style(sel, '.town-building-outline', ['stroke', 'stroke-width'])
+    await page.keyboard.press('Shift')
+    await page.locator(sel).focus()
+    expect(await style(sel, '.town-building-outline', ['stroke', 'stroke-width']), id).toEqual(['rgb(29, 78, 216)', '6px'])
+    expect(rest, id).not.toEqual(['rgb(29, 78, 216)', '6px'])
+    await page.locator('body').click({ position: { x: 1, y: 1 } })
+  }
+  const signRest = await style('[data-onair-sign]', 'rect', ['stroke-width'])
+  await page.keyboard.press('Shift')
+  await page.locator('[data-onair-sign]').focus()
+  expect(await style('[data-onair-sign]', 'rect', ['stroke', 'stroke-width'])).toEqual(['rgb(29, 78, 216)', '5px'])
+  expect(signRest).not.toEqual(['5px'])
+  await page.locator('body').click({ position: { x: 1, y: 1 } })
+  for (const k of KIROS) {
+    const sel = `[data-kiro="${k.slug}"]`
+    expect(await style(sel, '.kiro-body', ['filter']), `${k.slug} at rest`).toEqual(['none'])
+    await page.keyboard.press('Shift')
+    await page.locator(sel).focus()
+    const [filter] = await style(sel, '.kiro-body', ['filter'])
+    expect(filter, `${k.slug} focused`).toContain('drop-shadow')
+    expect(filter, `${k.slug} focused`).toContain('rgb(124, 58, 237)')
+    await page.locator('body').click({ position: { x: 1, y: 1 } })
+  }
+})
+
+test('R16.24: Space on a tile and on a Kiro opens its sheet without scrolling the page', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('.svc-tile[aria-label^="Amazon Bedrock"]').focus()
+  await page.keyboard.press('Space')
+  await expect(sheet(page).getByRole('link', { name: 'Official documentation' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(page.locator('.svc-tile[aria-label^="Amazon Bedrock"]')).toBeFocused()
+  const mc = KIROS.find((k) => k.slug === 'master_control')!
+  await page.locator('[data-kiro="master_control"]').focus()
+  await page.keyboard.press('Space')
+  await expect(sheet(page).getByRole('heading', { name: mc.name })).toBeFocused()
+  await expect(sheet(page).getByTestId('persona-line')).toHaveText(personaLine(mc))
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-kiro="master_control"]')).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('R16.25: streets, trees, lamp posts and windows are aria-hidden', async ({ page }) => {
+  await page.goto('/')
+  await expect(town(page)).toBeVisible()
+  const found = await page.evaluate(
+    ({ tree, lamp, win }) => {
+      const svg = document.querySelector('svg[data-town]')!
+      const hid = (el: Element) => !!el.closest('[aria-hidden="true"]')
+      const by = (sel: string) => Array.from(svg.querySelectorAll(sel))
+      const pick = (els: Element[]) => ({ n: els.length, hidden: els.filter(hid).length })
+      return {
+        streets: pick(by('[data-street]')),
+        trees: pick(by(`circle[r="16"][fill="${tree}"]`)),
+        lamps: pick(by(`circle[r="5"][fill="${lamp}"]`)),
+        windows: pick(by(`rect[fill="${win}"]`)),
+      }
+    },
+    { tree: PALETTE.tree, lamp: PALETTE.tvGlow.show, win: PALETTE.window },
+  )
+  expect(found.streets.n).toBeGreaterThanOrEqual(2)
+  expect(found.trees.n).toBe(8)
+  expect(found.lamps.n).toBe(5)
+  expect(found.windows.n).toBeGreaterThanOrEqual(5) // two buildings and three houses
+  for (const [what, v] of Object.entries(found)) expect(v.hidden, `${what} hidden`).toBe(v.n)
+})
+
+// BUG: the ring paths (RadioTower.tsx, g[data-rings]) have no aria-hidden="true" (R16.25: rings are decorative);
+// they sit inside the tower's role="img" group but none of them or their ancestors is aria-hidden.
+// Low severity: children of role="img" are presentational to assistive technology, so the rings are not exposed in practice.
+test.fixme('R16.25: the radio tower rings are aria-hidden', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.goto('/')
+  await expect(page.locator('[data-tower]')).toHaveAttribute('data-signal', 'on', { timeout: 45_000 })
+  const rings = page.locator('[data-ring]')
+  expect(await rings.count()).toBeGreaterThan(0)
+  expect(await rings.evaluateAll((els) => els.filter((e) => !e.closest('[aria-hidden="true"]')).length)).toBe(0)
 })
