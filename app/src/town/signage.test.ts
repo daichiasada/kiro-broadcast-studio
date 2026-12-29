@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { BUILDING_BOX, FLOOR_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, SKY_BOX, VIEW, type Box, type Point, SIGN_BOX, TOWER_BOX } from './layout'
-import { facadeItems } from './facades'
-import { groundBoxes } from './ground'
-import { INTERIOR_PROPS, interiorWindow } from './interiors'
 import { PALETTE } from './palette'
-import { roofBoxes, skyBoxes } from './roofs'
-import { sceneryBoxes } from './scenery'
-import { BAND_ITEMS, POLE_ITEMS, signageBoxes } from './signage'
-import { streetBoxes } from './street'
-import { tilePropBoxes } from './tileprops'
+import { allDecorationBoxes } from './allBoxes.testkit'
+import { BAND_ITEMS, DISH, MAST, POLE_ITEMS, drawnBox, signageBoxes } from './signage'
 
 const inside = (inner: Box, outer: Box) =>
   inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h
@@ -64,18 +58,43 @@ describe('station signage', () => {
       expect(overlap(box, hitBox(skyCenter)), `${id} / sky Kiro`).toBe(false)
     }
   })
-  it('stays off the other enrichments', () => {
-    const others = [
-      ...skyBoxes(), ...roofBoxes(), ...sceneryBoxes(), ...streetBoxes(), ...groundBoxes(), ...tilePropBoxes(),
-      ...facadeItems().map((f, i) => ({ id: `facade${i}`, box: f.box })),
-      ...(['agency', 'production'] as const).flatMap((k) => [{ id: `${k}-window`, box: interiorWindow(k) }, ...INTERIOR_PROPS[k].map((p, i) => ({ id: `${k}-prop${i}`, box: p.box }))]),
-    ]
+  it('stays off every other decoration', () => {
+    const others = allDecorationBoxes(['signage'])
     for (const { id, box } of all) for (const o of others) expect(overlap(box, o.box), `${id} / ${o.id}`).toBe(false)
   })
   it('does not overlap items with each other', () => {
     for (let i = 0; i < all.length; i++) {
       for (let j = i + 1; j < all.length; j++) expect(overlap(all[i].box, all[j].box), `${all[i].id}/${all[j].id}`).toBe(false)
     }
+  })
+})
+
+describe('drawn extent', () => {
+  it('covers the stroke around every box and stays inside the view box', () => {
+    for (const s of [...BAND_ITEMS, ...POLE_ITEMS]) {
+      const d = drawnBox(s)
+      expect(d.x, s.kind).toBeLessThanOrEqual(s.box.x)
+      expect(d.x + d.w, s.kind).toBeGreaterThanOrEqual(s.box.x + s.box.w)
+      expect(inside(d, VIEW), s.kind).toBe(true)
+    }
+  })
+  it('reaches the bowl, rim and feed lamp of the dish', () => {
+    const s = POLE_ITEMS.find((p) => p.kind === 'dishPole')!
+    const d = drawnBox(s)
+    expect(d.y).toBe(s.box.y + DISH.rimY - 0.5)
+    expect(d.y + d.h).toBe(s.box.y + s.box.h)
+    // bowl bottom and the lamp both lie inside the pole box
+    expect(s.box.y + DISH.rimY + DISH.depth + 0.5).toBeLessThanOrEqual(s.box.y + s.box.h)
+    expect(DISH.poleTop - DISH.lampR).toBeGreaterThan(DISH.rimY)
+  })
+  it('reaches the beacon above the mast box and keeps the bars and beacon inside the width', () => {
+    const s = POLE_ITEMS.find((p) => p.kind === 'mast')!
+    const d = drawnBox(s)
+    expect(d.y).toBe(s.box.y + MAST.beaconY - MAST.beaconR - 0.5)
+    expect(d.y).toBeLessThan(s.box.y)
+    expect(MAST.beaconR + 0.5).toBeLessThanOrEqual(s.box.w / 2)
+    expect(MAST.bar2).toBeLessThan(s.box.h)
+    expect(MAST.bar2Inset).toBeGreaterThanOrEqual(0)
   })
 })
 

@@ -1,4 +1,4 @@
-import { BAND_ITEMS, POLE_ITEMS, type SignageItem } from '../town/signage'
+import { BAND_ITEMS, DISH, MAST, POLE_ITEMS, POLE_STROKE, type SignageItem } from '../town/signage'
 import { PALETTE } from '../town/palette'
 import { C, L, P, R } from './townShapes'
 
@@ -26,18 +26,18 @@ function Item({ s }: { s: SignageItem }) {
     case 'dishPole':
       return (
         <g>
-          {L(mx, y + h, mx, y + 10, PALETTE.outline, 2)}
-          {P(`M${x} ${y + 2} A${w / 2} 10 0 0 0 ${x + w} ${y + 2} Z`, c.dish, PALETTE.outline, 1)}
-          {C(mx, y + 10, 1.5, c.lamp)}
+          {L(mx, y + h, mx, y + DISH.poleTop, PALETTE.outline, POLE_STROKE)}
+          {P(`M${x} ${y + DISH.rimY} A${w / 2} ${DISH.depth} 0 0 0 ${x + w} ${y + DISH.rimY} Z`, c.dish, PALETTE.outline, 1)}
+          {C(mx, y + DISH.poleTop, DISH.lampR, c.lamp)}
         </g>
       )
     default:
       return (
         <g>
-          {L(mx, y + h, mx, y + 4, PALETTE.outline, 2)}
-          {L(x, y + 12, x + w, y + 12, PALETTE.outline, 1)}
-          {L(x + 2, y + 19, x + w - 2, y + 19, PALETTE.outline, 1)}
-          {C(mx, y + 3, 3, c.beacon, PALETTE.outline, 1)}
+          {L(mx, y + h, mx, y + MAST.poleTop, PALETTE.outline, POLE_STROKE)}
+          {L(x, y + MAST.bar1, x + w, y + MAST.bar1, PALETTE.outline, 1)}
+          {L(x + MAST.bar2Inset, y + MAST.bar2, x + w - MAST.bar2Inset, y + MAST.bar2, PALETTE.outline, 1)}
+          {C(mx, y + MAST.beaconY, MAST.beaconR, c.beacon, PALETTE.outline, 1)}
         </g>
       )
   }
