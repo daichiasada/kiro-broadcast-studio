@@ -144,3 +144,13 @@ Fresh screenshots are in `.work/after-f` (not committed).
 - The homes are small: the shelf and frame on the back wall are hard to read at desktop size.
 - The park has few props (pond, bridge, benches, trees) and the path ends at the left edge of the park without a destination.
 - Test files still pin many `export`s that only tests use (`homeBoxes`, `parkBoxes` and similar); they are kept on purpose as test hooks.
+
+## After the phone cutaway branch (factory/74-phone-cutaway)
+
+Measured at 390 x 844 with Playwright (`.work/measure74.mjs`, screenshots in `.work/after-g`): `document.documentElement.scrollWidth` is 390 in the closed town and in all three cutaways. With a cutaway open the pan pane no longer scrolls sideways (`overflow-x: hidden`) and the svg is only as wide as the text needs (`cutawayMinPx`): 366 px (the pane) for agency and production, 428 px for the station, centred on the building. The agency and production buildings span x 39 to 259, the station x 67 to 323, all inside the pane (x 12 to 378). Map text in the cutaways is 16.5 px (agency, production) and 11 px (station).
+
+Remaining weak points after this branch:
+- The station cutaway crops about 31 px of road on each side, the building itself is whole. A narrower pane than 366 px would need a smaller text size or a pan.
+- In the closed phone view the pan still starts centred on the station, so the sky title reads "is world runs on" and the first and last service tiles are cut. The tiles and title are reachable by panning.
+- The bottom sheet of an open cutaway covers the lower part of the map on a phone (1F of the station). The map is not scrollable under it.
+- The status strip stays sticky by design (R16.21). The pan area has `scroll-mt-16` so scrollIntoView does not hide the map under it.

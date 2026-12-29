@@ -228,6 +228,14 @@ export const SKY_BUBBLE = { dx: 40, dy: -115, w: 260, h: 90 }
 /** Text size on the map in SVG units, and the smallest town width in CSS px (R16.22). */
 export const MAP_FONT = 18
 export const MIN_TOWN_PX = 780
+/** Smallest map text in CSS px (R16.22). */
+export const MIN_TEXT_PX = 11
+/**
+ * Smallest svg width in px while a cutaway is open. The camera zooms the cutaway box to the full svg width, so map
+ * text is MAP_FONT * width / box width px; this is the width where that is MIN_TEXT_PX. A phone pane is narrower than
+ * the station cutaway needs (428 px), so the svg is centred on the building and the road edges are cropped, never the building.
+ */
+export const cutawayMinPx = (b: TownBuildingId): number => Math.ceil((MIN_TEXT_PX * CUTAWAY_VIEW[b].w) / MAP_FONT)
 
 /** The box that a room belongs to (building, floor, house or the sky). */
 export function roomBox(room: RoomId): Box {

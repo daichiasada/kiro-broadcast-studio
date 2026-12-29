@@ -565,6 +565,28 @@ test.describe('phone: 390 x 844', () => {
     expect(Math.abs(off)).toBeLessThanOrEqual(24)
   })
 
+  test('a cutaway fits the pane: no sideways pan, no page overflow, text 11 px or more', async ({ page }) => {
+    await page.goto('/')
+    await expect(town(page)).toBeVisible()
+    for (const id of ['agency', 'production', 'station']) {
+      await page.locator(`[data-building="${id}"]`).first().focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('[data-camera]')).toHaveAttribute('data-view', id)
+      await page.waitForTimeout(500)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${id} page`).toBe(390)
+      const pan = page.locator('[data-town-pan]')
+      expect(await pan.evaluate((el) => getComputedStyle(el).overflowX), `${id} overflow`).toBe('hidden')
+      const b = (await page.locator(`[data-building="${id}"]`).first().boundingBox())!
+      const p = (await pan.boundingBox())!
+      expect(b.x, `${id} left`).toBeGreaterThanOrEqual(p.x - 1)
+      expect(b.x + b.width, `${id} right`).toBeLessThanOrEqual(p.x + p.width + 1)
+      const svg = (await town(page).boundingBox())!
+      expect((18 * svg.width) / (id === 'station' ? 700 : 400), `${id} text px`).toBeGreaterThanOrEqual(11)
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(500)
+    }
+  })
+
   test('the strip stays visible after scrolling down 600 px, and the dock keeps its player mounted (R16.21)', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('[data-onair]')).toHaveCount(1)
