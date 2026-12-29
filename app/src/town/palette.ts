@@ -46,6 +46,7 @@ export const PALETTE = {
   shop: { soil: '#9a5b34', flowerA: '#ec4899', flowerB: '#f59e0b', flowerC: '#f9fafb', signBoard: '#fef3c7', signPlate: '#0e7490' },
   masterRoom: { desk: '#6b7280', deskEdge: '#374151', screen: '#1f2937', screenGlow: '#38bdf8', lampOn: '#b91c1c', lampText: '#ffffff' },
   breakCorner: { sofa: '#7c3aed', sofaDark: '#5b21b6', machine: '#4b5563', machineDark: '#1f2937', cup: '#f9fafb', lamp: '#22c55e', pot: '#b45309', leaf: '#15803d' },
+  library: { wood: '#a8723c', board: '#fef3c7', frame: '#1f2937', led: '#22c55e', spines: ['#ef4444', '#3b82f6', '#facc15', '#22c55e', '#a855f7', '#f97316', '#ec4899'], glow: ['#38bdf8', '#4ade80', '#f472b6', '#fbbf24'] },
   tape: '#f59e0b',
   tapeEdge: '#92400e',
   reel: '#6366f1',
