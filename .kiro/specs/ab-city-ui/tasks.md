@@ -11,12 +11,12 @@ Slices map to GitHub child issues of #177. Each slice is one PR.
   - [x] 2.4 Footer "View: A | B" switch; B stub returns the A layout; wire exposure, Kiro click, building open, drill, panel events (R1.5, R2.1, R2.2, R4.1)
   - [x] 2.5 `scripts/ab-report.mjs` with pure functions, fixture test (R5.1 to R5.4)
   - [x] 2.6 README "A/B test" section (R5.5)
-- [ ] 3. HUD and build menu shell (#180, `factory/180-ab-hud`) (R3.1, R3.2, R3.8, R3.9, R6, R7.1)
-  - [ ] 3.1 `CityShell.tsx` lazy chunk, same props and handlers as A
-  - [ ] 3.2 `TopHud.tsx` indicator chips and `indicators.ts` tests (R3.1)
-  - [ ] 3.3 `BuildMenu.tsx` with existing actions only (R3.2)
-  - [ ] 3.4 `theme.ts`, reduced motion, phone layout (R6.1 to R6.4)
-  - [ ] 3.5 Render tests; screenshots at 1440x900 and 390x844 for both variants
+- [x] 3. HUD and build menu shell (#180, `factory/180-ab-hud`) (R3.1, R3.2, R3.8, R3.9, R6, R7.1)
+  - [x] 3.1 `CityShell.tsx` lazy chunk, same props and handlers as A
+  - [x] 3.2 `TopHud.tsx` indicator chips and `indicators.ts` tests (R3.1)
+  - [x] 3.3 `BuildMenu.tsx` with existing actions only (R3.2)
+  - [x] 3.4 `theme.ts`, reduced motion, phone layout (R6.1 to R6.4)
+  - [x] 3.5 Render tests; screenshots at 1440x900 and 390x844 for both variants
 - [ ] 4. Zoom, minimap, tooltip, ticker (#181, `factory/181-ab-town`) (R3.3 to R3.7)
   - [ ] 4.1 Zoom and pan with clamp tests (R3.3)
   - [ ] 4.2 `Minimap.tsx` with mapping tests (R3.4)

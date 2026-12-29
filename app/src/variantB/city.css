@@ -1,0 +1,89 @@
+/* Variant B chrome: dark glass panels with a bevel, drawn with CSS only. Loaded with the lazy chunk, so variant A never downloads it. */
+.city { min-height: 100vh; background: radial-gradient(120% 80% at 50% 0%, #1b2c50 0%, var(--c-page) 60%); color: var(--c-text); font-size: 14px; }
+.city :focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.city-bevel, .city-hud, .city-world, .city-dock, .city-build, .city-status, .city-footer {
+  background: linear-gradient(180deg, var(--c-glass-hi), var(--c-glass));
+  border: 2px solid var(--c-edge);
+  box-shadow: inset 0 1px 0 var(--c-bevel-hi), inset 0 -2px 0 var(--c-bevel-lo), 0 4px 12px rgb(2 6 23 / 0.5);
+  border-radius: 10px;
+}
+
+/* Top HUD */
+.city-hud { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px auto 0; max-width: 1500px; width: calc(100% - 16px); padding: 8px 12px; border-radius: 12px; backdrop-filter: blur(6px); }
+.city-title h1 { font-size: 18px; font-weight: 700; color: var(--c-gold); line-height: 1.2; }
+.city-title p { font-size: 12px; color: var(--c-dim); }
+.city-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; list-style: none; padding: 0; }
+.city-chip { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 10px; background: #0b1426; border: 1px solid var(--c-edge); border-radius: 8px; box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.5); }
+.city-chip-icon { display: grid; place-items: center; color: var(--c-gold); }
+.city-chip-text { display: grid; line-height: 1.15; }
+.city-chip-label { font-size: 11px; color: var(--c-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+.city-chip-value { font-size: 14px; font-weight: 700; color: var(--c-text); font-variant-numeric: tabular-nums; }
+.city-lamp { width: 10px; height: 10px; border-radius: 50%; background: var(--c-off); box-shadow: 0 0 0 2px #0b1426; }
+.city-chip[data-tone='on'] .city-lamp { background: var(--c-on); }
+.city-chip[data-tone='warn'] .city-lamp { background: var(--c-warn); }
+.city-chip[data-tone='alert'] .city-lamp { background: var(--c-alert); animation: city-pulse 1s ease-in-out infinite; }
+.city-chip[data-chip='clock'] .city-lamp { display: none; }
+
+/* Body */
+.city-body { display: grid; gap: 10px; max-width: 1500px; margin: 0 auto; padding: 10px 8px 16px; }
+.city-note { padding: 8px 12px; background: var(--c-glass); border: 1px solid var(--c-edge); border-radius: 8px; color: var(--c-text); }
+.city-error { border-color: var(--c-alert); }
+.city-link { color: var(--c-focus); text-decoration: underline; min-height: 24px; }
+.city-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 6px 12px; color: var(--c-text); }
+.city-status-main { font-weight: 700; color: var(--c-gold); }
+.city-watch { margin-left: auto; padding: 6px 14px; font-weight: 600; text-decoration: none; border: 1px solid var(--c-edge); border-radius: 8px; background: #0b1426; min-height: 36px; }
+.city-grid { display: grid; gap: 10px; align-items: start; }
+.city-world { position: relative; padding: 8px; display: grid; gap: 6px; min-width: 0; }
+.city-pan { min-width: 0; border-radius: 6px; border: 3px solid var(--c-bevel-lo); box-shadow: 0 0 0 1px var(--c-bevel-hi); background: var(--c-sky); scroll-margin-top: 80px; }
+.city-back { justify-self: start; min-height: 36px; padding: 4px 14px; font-weight: 600; color: var(--c-text); background: #0b1426; border: 1px solid var(--c-edge); border-radius: 8px; }
+.city-dock { padding: 8px 10px 10px; color: #111827; background: #e2e8f0; border-color: #94a3b8; }
+
+/* Build menu */
+.city-build { display: flex; flex-wrap: wrap; gap: 10px 14px; padding: 8px 10px; }
+.city-cat { display: grid; gap: 4px; }
+.city-cat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-dim); }
+.city-tiles { display: flex; gap: 8px; }
+.city-tile { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 96px; min-height: 64px; padding: 6px 10px; font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--cat) 85%, white), var(--cat)); border: 2px solid var(--c-bevel-lo); border-radius: 8px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -3px 0 rgb(0 0 0 / 0.3), 0 2px 4px rgb(0 0 0 / 0.5); transition: transform 0.12s ease-out; }
+.city-tile[data-cat='broadcast'] { --cat: #6d28d9; }
+.city-tile[data-cat='agency'] { --cat: #c2410c; }
+.city-tile[data-cat='emergency'] { --cat: #b91c1c; }
+.city-tile[data-cat='system'] { --cat: #475569; }
+.city-tile:hover:not(:disabled) { transform: translateY(-2px); }
+.city-tile:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.5); }
+.city-tile:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.city-footer { padding: 8px 12px; background: #e2e8f0; border-color: #94a3b8; box-shadow: none; }
+.city-footer footer { padding-bottom: 0; color: #334155; }
+.city-footer .text-gray-500, .city-footer .text-gray-700 { color: #334155; }
+.city-footer button { min-height: 24px; }
+
+/* The side sheet starts under the HUD so the chips stay visible. */
+.city [data-sheet][data-place='right'], .city [data-sheet][data-place='left'] { top: 84px; border-top: 1px solid #c4b5fd; border-radius: 10px 0 0 0; }
+
+@keyframes city-pulse { 50% { opacity: 0.4; } }
+@media (min-width: 1024px) {
+  .city-grid { grid-template-columns: minmax(0, 1fr) 360px; }
+}
+@media (max-width: 639px) {
+  .city-hud { padding: 6px 8px; gap: 6px; width: calc(100% - 8px); }
+  .city-title p { display: none; }
+  /* Two rows of chips (R6.4): three per row. */
+  .city-chips { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 6px; width: 100%; margin-left: 0; }
+  .city-chip { padding: 4px 6px; gap: 4px; min-width: 0; }
+  .city-chip-label { letter-spacing: 0; }
+  .city-lamp { width: 8px; height: 8px; flex: none; }
+  .city-chip-text { min-width: 0; }
+  .city-chip-value { font-size: 12px; }
+  .city-chip-icon svg { width: 16px; height: 16px; }
+  .city-body { padding: 8px 4px 16px; }
+  /* Horizontal scroll strip with 44px or larger targets (R6.2, R6.4). */
+  .city-build { flex-wrap: nowrap; overflow-x: auto; gap: 14px; scroll-snap-type: x proximity; position: sticky; bottom: 4px; z-index: 15; }
+  .city-cat { flex: none; scroll-snap-align: start; }
+  .city-tile { min-width: 88px; min-height: 56px; }
+  .city-watch { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .city-tile { transition: none; }
+  .city-tile:hover:not(:disabled), .city-tile:active:not(:disabled) { transform: none; }
+  .city-chip[data-tone='alert'] .city-lamp { animation: none; }
+}

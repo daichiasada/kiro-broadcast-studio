@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { ComponentProps } from 'react'
 import { useAlive } from './useAlive'
 import { useReducedMotion } from './useReducedMotion'
 import { resetGuest } from './guest'
@@ -23,6 +24,7 @@ import { KIRO_TRADEMARK_NOTICE } from './brand'
 import { roomById } from './catalog'
 import { browserStorage, resolveVariant, setStoredVariant, type Variant } from './ab/assign'
 import { initTracking, startTimeBuckets, track } from './ab/track'
+import type { CityProps } from './variantB/types'
 import { BUILDING_BOX, CUTAWAY_VIEW, VIEW, type TownBuildingId } from './town/layout'
 
 const BUILDING_IDS: TownBuildingId[] = ['agency', 'production', 'station']
@@ -177,6 +179,59 @@ export default function App() {
 
   const lines = statusLines({ block: channel.block, spot: cm.spot, upNext: cm.upNext, job: cm.job, prodJob: prod.job })
 
+  const townProps: ComponentProps<typeof Town> = {
+    station, selected, tv: channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show', tiles, block: channel.block, emergency: channel.block?.type === 'news',
+    tape: cm.job ? (cm.job.phase === 'delivering' ? 'transit' : 'desk') : 'hidden', shelf: cm.shelf, report: cm.reportFlying,
+    reel: prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden', programShelf: prod.shelf, programReport: prod.reportFlying,
+    bubbles: eventBubbles, blinking: alive.blinking, habit: alive.habit, ambient: alive.ambient, openBuilding, onAirLine: lines[0], onWatch: focusOnAir, onSelect: select,
+  }
+  const onAirProps: ComponentProps<typeof OnAir> = {
+    block: channel.block, sceneIndex: channel.sceneIndex, remaining: channel.remaining, spot: cm.spot, cmWaiting: !!cm.upNext,
+    onSkip: channel.skipToBreak, onVideoEnded: channel.videoEnded,
+  }
+  const sheetProps: ComponentProps<typeof InfoSheet> = {
+    selected,
+    onClose: () => (openBuilding ? closeCutaway() : setSelected(null)),
+    agency: { job: cm.job, nextRunAt: cm.nextRunAt, lastRun: cm.lastRun, reports: cm.reports, disabled: status !== 'ready', onRunAgent: cm.runNow },
+    production: { prodJob: prod.job, programLibrary: prod.library, programReports: prod.reports },
+    station: { block: channel.block, upNext: cm.upNext, guide: prod.guide, programLibrary: prod.library, library: cm.library, log },
+    health: { ...beacon, events: health.events },
+    factory,
+  }
+  const onDrill = () => { track('drill_run'); channel.interrupt(DRILL_EVENT) }
+  const onResetGuest = () => {
+    resetGuest()
+    location.reload()
+  }
+  const onPanScroll = (e: React.UIEvent<HTMLDivElement>) => { if (!openBuilding) savedPan.current = e.currentTarget.scrollLeft }
+
+  const footer = (
+  <footer className="pb-4 text-xs text-gray-500">
+    You are playing as an automatic guest. No sign-up needed.{' '}
+    <button
+      className="underline"
+      onClick={onResetGuest}
+    >
+      Start with a fresh station
+    </button>
+    <span className="ml-3" role="group" aria-label="Switch design">
+      View:{' '}
+      {(['a', 'b'] as const).map((v) => (
+        <button
+          key={v}
+          className={`mx-0.5 px-1 underline ${ab.variant === v ? 'font-bold text-gray-700' : ''}`}
+          aria-label={`Design ${v.toUpperCase()}`}
+          aria-pressed={ab.variant === v}
+          onClick={() => switchVariant(v)}
+        >
+          {v.toUpperCase()}
+        </button>
+      ))}
+    </span>
+    <p className="mt-2" data-testid="trademark-notice">{KIRO_TRADEMARK_NOTICE}</p>
+  </footer>
+  )
+
   const tree = (
     <main className="mx-auto flex min-h-screen max-w-[1500px] flex-col items-center gap-3 p-3">
       <header className="flex w-full flex-wrap items-baseline gap-x-3 text-left">
@@ -184,7 +239,7 @@ export default function App() {
         <p className="text-sm text-gray-600">Meet the Kiros who keep the broadcast on air.</p>
       </header>
       <StatusStrip lines={lines} onWatch={focusOnAir} />
-      <EventPanel busy={busy} agencyBusy={!!cm.job} newsOn={!!channel.newsEvent} onDrill={() => { track('drill_run'); channel.interrupt(DRILL_EVENT) }} disabled={status !== 'ready'} onRun={(t) => void run(t)} onRunAgent={cm.runNow} />
+      <EventPanel busy={busy} agencyBusy={!!cm.job} newsOn={!!channel.newsEvent} onDrill={onDrill} disabled={status !== 'ready'} onRun={(t) => void run(t)} onRunAgent={cm.runNow} />
 
       {status === 'loading' && <p role="status" className="text-gray-600">Waking up the studio...</p>}
       {status === 'error' && (
@@ -199,60 +254,23 @@ export default function App() {
         {openBuilding && (
           <button data-back-to-town className="justify-self-start rounded border border-violet-300 bg-white px-3 py-1 text-sm font-semibold text-violet-900" onClick={closeCutaway}>Back to town</button>
         )}
-        <div ref={panRef} onScroll={(e) => { if (!openBuilding) savedPan.current = e.currentTarget.scrollLeft }} data-town-pan tabIndex={0} aria-label="Town map. Scroll sideways to see the rest of the town." className={`min-w-0 scroll-mt-16 ${openBuilding ? 'overflow-x-hidden' : 'overflow-x-auto'}`}>
-        <Town station={station} selected={selected} tv={channel.block?.type === 'news' ? 'news' : channel.block?.type === 'standby' || !channel.block ? 'standby' : cm.spot?.playing ? 'cm' : 'show'} tiles={tiles} block={channel.block} emergency={channel.block?.type === 'news'} tape={cm.job ? (cm.job.phase === 'delivering' ? 'transit' : 'desk') : 'hidden'} shelf={cm.shelf} report={cm.reportFlying} reel={prod.job?.phase === 'delivering' ? 'transit' : prod.job?.phase === 'producing' ? 'desk' : 'hidden'} programShelf={prod.shelf} programReport={prod.reportFlying} bubbles={eventBubbles} blinking={alive.blinking} habit={alive.habit} ambient={alive.ambient} openBuilding={openBuilding} onAirLine={lines[0]} onWatch={focusOnAir} onSelect={select} />
+        <div ref={panRef} onScroll={onPanScroll} data-town-pan tabIndex={0} aria-label="Town map. Scroll sideways to see the rest of the town." className={`min-w-0 scroll-mt-16 ${openBuilding ? 'overflow-x-hidden' : 'overflow-x-auto'}`}>
+        <Town {...townProps} />
         </div>
         </div>
         <OnAirDock>
-          <OnAir
-            block={channel.block}
-            sceneIndex={channel.sceneIndex}
-            remaining={channel.remaining}
-            spot={cm.spot}
-            cmWaiting={!!cm.upNext}
-            onSkip={channel.skipToBreak}
-            onVideoEnded={channel.videoEnded}
-          />
+          <OnAir {...onAirProps} />
         </OnAirDock>
       </div>
-      <InfoSheet
-        selected={selected}
-        onClose={() => (openBuilding ? closeCutaway() : setSelected(null))}
-        agency={{ job: cm.job, nextRunAt: cm.nextRunAt, lastRun: cm.lastRun, reports: cm.reports, disabled: status !== 'ready', onRunAgent: cm.runNow }}
-        production={{ prodJob: prod.job, programLibrary: prod.library, programReports: prod.reports }}
-        station={{ block: channel.block, upNext: cm.upNext, guide: prod.guide, programLibrary: prod.library, library: cm.library, log }}
-        health={{ ...beacon, events: health.events }}
-        factory={factory}
-      />
-      <footer className="pb-4 text-xs text-gray-500">
-        You are playing as an automatic guest. No sign-up needed.{' '}
-        <button
-          className="underline"
-          onClick={() => {
-            resetGuest()
-            location.reload()
-          }}
-        >
-          Start with a fresh station
-        </button>
-        <span className="ml-3" role="group" aria-label="Switch design">
-          View:{' '}
-          {(['a', 'b'] as const).map((v) => (
-            <button
-              key={v}
-              className={`mx-0.5 px-1 underline ${ab.variant === v ? 'font-bold text-gray-700' : ''}`}
-              aria-label={`Design ${v.toUpperCase()}`}
-              aria-pressed={ab.variant === v}
-              onClick={() => switchVariant(v)}
-            >
-              {v.toUpperCase()}
-            </button>
-          ))}
-        </span>
-        <p className="mt-2" data-testid="trademark-notice">{KIRO_TRADEMARK_NOTICE}</p>
-      </footer>
+      <InfoSheet {...sheetProps} />
+      {footer}
     </main>
   )
   if (ab.variant === 'a') return tree
-  return <Suspense fallback={tree}><CityShell>{tree}</CityShell></Suspense>
+  const city: CityProps = {
+    hud: { kiros: Object.keys(station).length, block: channel.block, programs: prod.library.length, cms: cm.library.length, beacon },
+    actions: { busy, agencyBusy: !!cm.job, newsOn: !!channel.newsEvent, disabled: status !== 'ready', onRun: (t) => void run(t), onRunAgent: cm.runNow, onDrill, onResetGuest },
+    status, error, retry, lines, onWatch: focusOnAir, town: townProps, panRef, onPanScroll, openBuilding, onBack: closeCutaway, onAir: onAirProps, sheet: sheetProps, footer,
+  }
+  return <Suspense fallback={tree}><CityShell {...city} /></Suspense>
 }
