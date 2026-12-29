@@ -36,6 +36,8 @@ export const PALETTE = {
   tapeEdge: '#92400e',
   reel: '#6366f1',
   reelEdge: '#1e1b4b',
+  rackFill: '#fef3c7',
+  rackEdge: '#a16207',
   reportAgency: '#6d28d9',
   reportProduction: '#be185d',
   emergency: '#dc2626',
