@@ -22,7 +22,33 @@ export const POLE_ITEMS: SignageItem[] = [
   { kind: 'mast', box: { x: 820, y: 200, w: 14, h: 28 } },
 ]
 
-/** Every box of the signage, for overlap checks. */
+/** Outline stroke width of the signage shapes (the pole strokes are POLE_STROKE). */
+export const OUTLINE_W = 1
+export const POLE_STROKE = 2
+
+/** Offsets of the dish pole parts from the top of its box: bowl rim, bowl depth, pole top, feed lamp radius. */
+export const DISH = { rimY: 2, depth: 10, poleTop: 10, lampR: 1.5 }
+/** Offsets of the mast parts from the top of its box: pole top, two cross bars, beacon centre and radius. */
+export const MAST = { poleTop: 4, bar1: 12, bar2: 19, bar2Inset: 2, beaconY: 3, beaconR: 3 }
+
+const grow = (b: Box, d: number): Box => ({ x: b.x - d, y: b.y - d, w: b.w + 2 * d, h: b.h + 2 * d })
+
+/** Box of the lines and shapes actually drawn for an item, strokes included (TownSignage draws from the same numbers). */
+export function drawnBox({ kind, box }: SignageItem): Box {
+  const { x, y, w, h } = box
+  const half = OUTLINE_W / 2
+  if (kind === 'dishPole') {
+    const top = y + DISH.rimY - half
+    return { x: x - half, y: top, w: w + OUTLINE_W, h: y + h - top }
+  }
+  if (kind === 'mast') {
+    const top = y + MAST.beaconY - MAST.beaconR - half
+    return { x, y: top, w, h: y + h - top }
+  }
+  return grow(box, half)
+}
+
+/** Every drawn box of the signage, for overlap checks. */
 export function signageBoxes(): { id: string; box: Box }[] {
-  return [...BAND_ITEMS, ...POLE_ITEMS].map((s, i) => ({ id: `${s.kind}${i}`, box: s.box }))
+  return [...BAND_ITEMS, ...POLE_ITEMS].map((s, i) => ({ id: `${s.kind}${i}`, box: drawnBox(s) }))
 }

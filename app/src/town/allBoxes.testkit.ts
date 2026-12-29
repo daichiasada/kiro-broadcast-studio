@@ -1,0 +1,47 @@
+// Test helper: the boxes of every decoration module, so a pairwise overlap test cannot leave one out.
+// Not imported by the app, so it is not part of the bundle. allBoxes.test.ts fails when a town module that
+// exports a `*Boxes` function is missing from DECORATION_SOURCES.
+import type { Box } from './layout'
+import { facadeItems } from './facades'
+import { flagBoxes } from './flags'
+import { groundBoxes } from './ground'
+import { INTERIOR_PROPS, interiorWindow } from './interiors'
+import { lineBoxes } from './lines'
+import { parkBoxes } from './park'
+import { plantBoxes } from './plants'
+import { posterBoxes } from './posters'
+import { roofBoxes, skyBoxes } from './roofs'
+import { sceneryBoxes } from './scenery'
+import { signageBoxes } from './signage'
+import { streetBoxes } from './street'
+import { tilePropBoxes } from './tileprops'
+
+export type NamedBox = { id: string; box: Box }
+
+const interiorBoxes = (): NamedBox[] =>
+  (['agency', 'production'] as const).flatMap((k) => [{ id: `${k}-window`, box: interiorWindow(k) }, ...INTERIOR_PROPS[k].map((p, i) => ({ id: `${k}-prop${i}`, box: p.box }))])
+
+/** Source name to box list. Keys match the module that owns the boxes. */
+export const DECORATION_SOURCES: Record<string, () => NamedBox[]> = {
+  facades: () => facadeItems().map((f) => ({ id: f.id, box: f.box })),
+  flags: flagBoxes,
+  ground: groundBoxes,
+  interiors: interiorBoxes,
+  lines: lineBoxes,
+  park: parkBoxes,
+  plants: plantBoxes,
+  posters: posterBoxes,
+  roofs: roofBoxes,
+  scenery: sceneryBoxes,
+  signage: signageBoxes,
+  sky: skyBoxes,
+  street: streetBoxes,
+  tileprops: tilePropBoxes,
+}
+
+/** All decoration boxes with ids prefixed by their source. Pass the source names to leave out (normally the module under test). */
+export function allDecorationBoxes(except: string[] = []): NamedBox[] {
+  return Object.entries(DECORATION_SOURCES)
+    .filter(([name]) => !except.includes(name))
+    .flatMap(([name, fn]) => fn().map((b) => ({ id: `${name}:${b.id}`, box: b.box })))
+}
