@@ -3,7 +3,7 @@
 // fixed, arbitrary time and never read the real one. Items hang on the thin outer strips of the two company
 // buildings and on the grass strips against the outer walls of the station, clear of windows, doors, labels,
 // Kiros and the other enrichments (posters.test.ts checks it).
-import type { Box, Point } from './layout'
+import { bx, type Box, type Point } from './layout'
 
 export type PosterKind = 'poster' | 'board' | 'clock'
 export type PosterDesign = 'bars' | 'stars'
@@ -12,19 +12,19 @@ export interface WallItem { kind: PosterKind; box: Box; design?: PosterDesign; t
 
 export const WALL_ITEMS: WallItem[] = [
   // Ad agency: left strip below the shutter window, right strip between the square window and the awning.
-  { kind: 'poster', box: { x: 36, y: 406, w: 18, h: 28 }, design: 'stars', tone: 0 },
-  { kind: 'clock', box: { x: 248, y: 370, w: 14, h: 14 } },
+  { kind: 'poster', box: bx(36, 406, 18, 28), design: 'stars', tone: 0 },
+  { kind: 'clock', box: bx(248, 370, 14, 14) },
   // Production company: left strip below the round window.
-  { kind: 'poster', box: { x: 36, y: 620, w: 18, h: 26 }, design: 'bars', tone: 1 },
+  { kind: 'poster', box: bx(36, 620, 18, 26), design: 'bars', tone: 1 },
   // Station west wall, on the grass between the west street and the wall.
-  { kind: 'board', box: { x: 334, y: 320, w: 16, h: 22 } },
-  { kind: 'clock', box: { x: 336, y: 452, w: 14, h: 14 } },
-  { kind: 'poster', box: { x: 336, y: 505, w: 14, h: 22 }, design: 'stars', tone: 2 },
+  { kind: 'board', box: bx(334, 320, 16, 22) },
+  { kind: 'clock', box: bx(336, 452, 14, 14) },
+  { kind: 'poster', box: bx(336, 505, 14, 22), design: 'stars', tone: 2 },
   // Station east wall, between the wall and the east street.
-  { kind: 'poster', box: { x: 772, y: 262, w: 14, h: 24 }, design: 'bars', tone: 3 },
-  { kind: 'board', box: { x: 772, y: 350, w: 16, h: 24 } },
-  { kind: 'clock', box: { x: 772, y: 452, w: 14, h: 14 } },
-  { kind: 'poster', box: { x: 772, y: 500, w: 14, h: 22 }, design: 'bars', tone: 0 },
+  { kind: 'poster', box: bx(772, 262, 14, 24), design: 'bars', tone: 3 },
+  { kind: 'board', box: bx(772, 350, 16, 24) },
+  { kind: 'clock', box: bx(772, 452, 14, 14) },
+  { kind: 'poster', box: bx(772, 500, 14, 22), design: 'bars', tone: 0 },
 ]
 
 /** Fixed clock hands: angles in degrees clockwise from 12 o'clock, lengths as a fraction of the clock radius. */

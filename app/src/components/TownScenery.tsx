@@ -1,6 +1,6 @@
 import { MAP_FONT } from '../town/layout'
 import { PALETTE } from '../town/palette'
-import { C, L, R } from './townShapes'
+import { C, L, R, RB } from './townShapes'
 import { BED_FLOWERS, CROSSWALKS, CROSSWALK_STRIPES, FLOWER_BEDS, HOMES_SIGN, SCENERY_LAMPS, lampBox } from '../town/scenery'
 
 /** Crosswalks, flower beds, street lamps and a signpost. Decoration only: no state, no events. */
@@ -21,7 +21,7 @@ export function TownScenery() {
       ))}
       {FLOWER_BEDS.map((b, i) => (
         <g key={i}>
-          {R(b.x, b.y, b.w, b.h, c.bedSoil, 6, PALETTE.outline, 1)}
+          {RB(b, c.bedSoil, 6, PALETTE.outline, 1)}
           {Array.from({ length: BED_FLOWERS }, (_, n) => {
             const cx = b.x + (b.w / BED_FLOWERS) * (n + 0.5)
             return (
@@ -43,7 +43,7 @@ export function TownScenery() {
         )
       })}
       <g>
-        {R(HOMES_SIGN.box.x, HOMES_SIGN.box.y, HOMES_SIGN.box.w, HOMES_SIGN.box.h, c.signBoard, 4, PALETTE.outline, 2)}
+        {RB(HOMES_SIGN.box, c.signBoard, 4, PALETTE.outline, 2)}
         <text x={HOMES_SIGN.box.x + HOMES_SIGN.box.w / 2} y={HOMES_SIGN.box.y + 19} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{HOMES_SIGN.text}</text>
       </g>
     </g>

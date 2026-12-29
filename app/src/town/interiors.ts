@@ -2,7 +2,7 @@
 // Decoration only, no behaviour. Pure data in SVG units of the town view box. Every prop sits inside the
 // building window, clear of the Kiro hit boxes, the doors, the delivery points and the cutaway label card
 // (interiors.test.ts checks it).
-import { BUILDING_BOX, type Box } from './layout'
+import { bx, BUILDING_BOX, type Box } from './layout'
 
 /** The glass area drawn inside the agency and the production company (see TownBuilding). */
 export const interiorWindow = (id: 'agency' | 'production'): Box => {
@@ -14,18 +14,18 @@ export type PropKind = 'desk' | 'monitor' | 'board' | 'plant' | 'camera' | 'clap
 export interface Prop { kind: PropKind; box: Box }
 
 export const AGENCY_PROPS: Prop[] = [
-  { kind: 'monitor', box: { x: 78, y: 366, w: 30, h: 18 } },
-  { kind: 'desk', box: { x: 66, y: 384, w: 56, h: 30 } },
-  { kind: 'board', box: { x: 186, y: 318, w: 48, h: 36 } },
-  { kind: 'plant', box: { x: 196, y: 384, w: 30, h: 30 } },
+  { kind: 'monitor', box: bx(78, 366, 30, 18) },
+  { kind: 'desk', box: bx(66, 384, 56, 30) },
+  { kind: 'board', box: bx(186, 318, 48, 36) },
+  { kind: 'plant', box: bx(196, 384, 30, 30) },
 ]
 
 export const PRODUCTION_PROPS: Prop[] = [
-  { kind: 'monitor', box: { x: 70, y: 556, w: 22, h: 28 } },
-  { kind: 'monitor', box: { x: 96, y: 556, w: 22, h: 28 } },
-  { kind: 'desk', box: { x: 66, y: 584, w: 56, h: 30 } },
-  { kind: 'camera', box: { x: 188, y: 544, w: 44, h: 30 } },
-  { kind: 'clapper', box: { x: 190, y: 588, w: 40, h: 26 } },
+  { kind: 'monitor', box: bx(70, 556, 22, 28) },
+  { kind: 'monitor', box: bx(96, 556, 22, 28) },
+  { kind: 'desk', box: bx(66, 584, 56, 30) },
+  { kind: 'camera', box: bx(188, 544, 44, 30) },
+  { kind: 'clapper', box: bx(190, 588, 40, 26) },
 ]
 
 export const INTERIOR_PROPS: Record<'agency' | 'production', Prop[]> = { agency: AGENCY_PROPS, production: PRODUCTION_PROPS }

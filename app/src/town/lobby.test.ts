@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUILDING_BOX, DELIVERY, DOORS, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, KIRO_HIT, KIRO_SPOT, MASTER_ROOM, SIGN_BOX, STREETS, TOWER_BOX, VISIT_SPOT, BREAK_CORNER, type Box, type Point } from './layout'
+import { BUILDING_BOX, DELIVERY, DOORS, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, KIRO_SPOT, MASTER_ROOM, SIGN_BOX, STREETS, TOWER_BOX, VISIT_SPOT, BREAK_CORNER, type Box, type Point, labelCard, hitBox } from './layout'
 import { allDecorationBoxes } from './allBoxes.testkit'
 import { FLOOR_TILES, FRAME, LOBBY_CLOCK, LOBBY_HANDS, LOBBY_PLANT, LOBBY_STROKE, MAT, RECEPTION, TILE, TRIM_H, lobbyBoxes } from './lobby'
 import { PALETTE } from './palette'
@@ -9,12 +9,10 @@ const inside = (inner: Box, outer: Box) =>
   inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 const pointIn = (p: Point, b: Box) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
-const hitBox = (p: Point): Box => ({ x: p.x - KIRO_HIT / 2, y: p.y - KIRO_HIT / 2, w: KIRO_HIT, h: KIRO_HIT })
 
 const all = lobbyBoxes()
 const floor = FLOOR_INSET(FLOOR_BOX.infra)
-// The cutaway label card of the ground floor (TownBuildings.tsx CutawayLabels: x + 12, y + 10, 260 x 46).
-const labelCard: Box = { x: FLOOR_BOX.infra.x + 12, y: FLOOR_BOX.infra.y + 10, w: 260, h: 46 }
+const card = labelCard('infra')
 
 describe('station lobby', () => {
   it('has six items', () => expect(all.length).toBe(6))
@@ -47,7 +45,7 @@ describe('station lobby', () => {
   })
   it('stays off the floor label card, floor plate, slab and the master room and break corner props', () => {
     const others: [string, Box][] = [
-      ['label', labelCard], ['plate', FLOOR_PLATE.infra.box], ['slab', FLOOR_SLAB.gateway_infra],
+      ['label', card], ['plate', FLOOR_PLATE.infra.box], ['slab', FLOOR_SLAB.gateway_infra],
       ['desk', MASTER_ROOM.desk], ['monitors', MASTER_ROOM.monitors], ['lamp', MASTER_ROOM.lamp],
       ...Object.entries(BREAK_CORNER).map(([k, b]): [string, Box] => [k, b]),
     ]

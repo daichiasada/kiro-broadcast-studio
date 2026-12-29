@@ -3,7 +3,7 @@
 // grass beside the Homes houses, in the park corners, at the west end of the top band and along the bottom
 // grass edge, clear of the buildings, houses, labels, streets, tower, On air sign, Kiro hit boxes, the existing
 // trees and benches, the other enrichments and each other (plants.test.ts checks it).
-import type { Box } from './layout'
+import { bx, type Box } from './layout'
 
 export type PlantKind = 'bed' | 'hedge' | 'planter' | 'shrub'
 /** `tone` picks the first bloom colour of a bed or planter from the palette (modulo its length). */
@@ -11,29 +11,29 @@ export interface Plant { kind: PlantKind; box: Box; tone?: number }
 
 export const PLANTS: Plant[] = [
   // Beside the Homes houses: a long hedge on the right edge, shrubs on the west gap, pots between the houses.
-  { kind: 'hedge', box: { x: 1184, y: 500, w: 12, h: 60 } },
-  { kind: 'shrub', box: { x: 1182, y: 574, w: 16, h: 16 } },
-  { kind: 'hedge', box: { x: 1184, y: 604, w: 12, h: 40 } },
-  { kind: 'shrub', box: { x: 834, y: 584, w: 14, h: 14 } },
-  { kind: 'shrub', box: { x: 834, y: 518, w: 14, h: 14 } },
-  { kind: 'shrub', box: { x: 834, y: 628, w: 14, h: 14 } },
-  { kind: 'planter', box: { x: 961, y: 634, w: 8, h: 14 }, tone: 0 },
-  { kind: 'planter', box: { x: 1071, y: 634, w: 8, h: 14 }, tone: 2 },
+  { kind: 'hedge', box: bx(1184, 500, 12, 60) },
+  { kind: 'shrub', box: bx(1182, 574, 16, 16) },
+  { kind: 'hedge', box: bx(1184, 604, 12, 40) },
+  { kind: 'shrub', box: bx(834, 584, 14, 14) },
+  { kind: 'shrub', box: bx(834, 518, 14, 14) },
+  { kind: 'shrub', box: bx(834, 628, 14, 14) },
+  { kind: 'planter', box: bx(961, 634, 8, 14), tone: 0 },
+  { kind: 'planter', box: bx(1071, 634, 8, 14), tone: 2 },
   // Park corners.
-  { kind: 'shrub', box: { x: 856, y: 256, w: 26, h: 22 } },
-  { kind: 'bed', box: { x: 1144, y: 262, w: 30, h: 12 }, tone: 1 },
-  { kind: 'shrub', box: { x: 1150, y: 282, w: 22, h: 18 } },
-  { kind: 'hedge', box: { x: 1104, y: 420, w: 64, h: 12 } },
-  { kind: 'bed', box: { x: 890, y: 420, w: 50, h: 12 }, tone: 3 },
+  { kind: 'shrub', box: bx(856, 256, 26, 22) },
+  { kind: 'bed', box: bx(1144, 262, 30, 12), tone: 1 },
+  { kind: 'shrub', box: bx(1150, 282, 22, 18) },
+  { kind: 'hedge', box: bx(1104, 420, 64, 12) },
+  { kind: 'bed', box: bx(890, 420, 50, 12), tone: 3 },
   // West end of the top band, and the top left corner.
-  { kind: 'hedge', box: { x: 352, y: 208, w: 24, h: 14 } },
-  { kind: 'shrub', box: { x: 6, y: 208, w: 24, h: 22 } },
+  { kind: 'hedge', box: bx(352, 208, 24, 14) },
+  { kind: 'shrub', box: bx(6, 208, 24, 22) },
   // Left edge below the production company.
-  { kind: 'hedge', box: { x: 4, y: 636, w: 24, h: 14 } },
+  { kind: 'hedge', box: bx(4, 636, 24, 14) },
   // Bottom grass edge below the main street.
-  { kind: 'hedge', box: { x: 776, y: 706, w: 50, h: 12 } },
-  { kind: 'hedge', box: { x: 856, y: 706, w: 40, h: 12 } },
-  { kind: 'planter', box: { x: 984, y: 704, w: 10, h: 14 }, tone: 4 },
+  { kind: 'hedge', box: bx(776, 706, 50, 12) },
+  { kind: 'hedge', box: bx(856, 706, 40, 12) },
+  { kind: 'planter', box: bx(984, 704, 10, 14), tone: 4 },
 ]
 
 /** Blooms of a bed or planter as fractions of its box (x, y), drawn as dots. */

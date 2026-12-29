@@ -1,14 +1,14 @@
 import type { Tile } from '../awsServices'
 import { PALETTE } from '../town/palette'
-import { E, R } from './townShapes'
-import { SKY_BOX } from '../town/layout'
+import { E, R, RB } from './townShapes'
+import { SKY_BOX, TILE_ROW } from '../town/layout'
 import { MAIN_CLOUDS, cloudShade } from '../town/skyextras'
 
 /** The sky band: backdrop and clouds. Engineer Kiro stands on the middle cloud. */
 export function SkyBackdrop() {
   return (
     <g data-sky aria-hidden="true">
-      {R(SKY_BOX.x, SKY_BOX.y, SKY_BOX.w, SKY_BOX.h, PALETTE.sky)}
+      {RB(SKY_BOX, PALETTE.sky)}
       <g fill={PALETTE.cloud} stroke={PALETTE.outline} strokeWidth="1">
         {MAIN_CLOUDS.map((c, i) => E(c.cx, c.cy, c.rx, c.ry, undefined, undefined, undefined, i))}
       </g>
@@ -20,8 +20,7 @@ export function SkyBackdrop() {
 }
 
 const TILE_W = 168
-const TILE_H = 56
-const TILE_Y = 116
+const { h: TILE_H, y: TILE_Y } = TILE_ROW
 const TILE_GAP = 2
 
 /** The seven service tiles in one row (R14). Text only, no service icons. */

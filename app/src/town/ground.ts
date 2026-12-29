@@ -3,7 +3,7 @@
 // Everything lies on free grass, off the streets (a kerb only touches the edge of a street), and clear of the
 // buildings, the houses, the tower, the On air sign, the Kiro hit boxes, the facades, the street props, the roof
 // props, the scenery and the existing ground props (ground.test.ts checks it).
-import type { Box } from './layout'
+import { bx, type Box } from './layout'
 
 /** Size of one grass tuft (three short blades) and of one speckle patch (three dots). */
 export const TUFT_W = 12
@@ -46,10 +46,10 @@ export const FOOTPATHS: Footpath[] = [
 
 /** Gravel patches: an ellipse filling the box, with pebbles drawn inside. */
 export const GRAVEL: Box[] = [
-  { x: 700, y: 706, w: 50, h: 10 },
-  { x: 930, y: 706, w: 50, h: 10 },
-  { x: 2, y: 462, w: 26, h: 14 },
-  { x: 1020, y: 184, w: 50, h: 14 },
+  bx(700, 706, 50, 10),
+  bx(930, 706, 50, 10),
+  bx(2, 462, 26, 14),
+  bx(1020, 184, 50, 14),
 ]
 /** Pebbles of a gravel patch as fractions of its box (x, y). */
 export const PEBBLES: [number, number][] = [[0.25, 0.4], [0.45, 0.65], [0.6, 0.35], [0.78, 0.6]]

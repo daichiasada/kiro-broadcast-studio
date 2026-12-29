@@ -2,39 +2,39 @@
 // short fences and street trees. Pure data in SVG units of the town view box. Every prop stands on free ground
 // (grass or the edge of the view), off the streets, and clear of the buildings, the houses, the tower, the On air
 // sign, the Kiro hit boxes, the facades, the roof props, the scenery and the existing ground props (street.test.ts checks it).
-import type { Box } from './layout'
+import { bx, type Box } from './layout'
 
 /** A bus stop in the top right corner: a shelter with a bench under its roof, and a sign post next to it. */
 export const BUS_STOP: { shelter: Box; roof: Box; bench: Box; sign: Box; signPlate: Box } = {
-  shelter: { x: 1100, y: 196, w: 60, h: 40 },
-  roof: { x: 1100, y: 196, w: 60, h: 8 },
-  bench: { x: 1110, y: 222, w: 40, h: 8 },
-  sign: { x: 1170, y: 198, w: 14, h: 38 },
-  signPlate: { x: 1166, y: 198, w: 22, h: 14 },
+  shelter: bx(1100, 196, 60, 40),
+  roof: bx(1100, 196, 60, 8),
+  bench: bx(1110, 222, 40, 8),
+  sign: bx(1170, 198, 14, 38),
+  signPlate: bx(1166, 198, 22, 14),
 }
 
 /** Park benches on grass: one above the flower beds on the left, two between the park and the houses. */
 export const STREET_BENCHES: Box[] = [
-  { x: 50, y: 186, w: 44, h: 14 },
-  { x: 960, y: 450, w: 44, h: 14 },
-  { x: 1100, y: 450, w: 44, h: 14 },
+  bx(50, 186, 44, 14),
+  bx(960, 450, 44, 14),
+  bx(1100, 450, 44, 14),
 ]
 
 /** Trash cans, each beside a bench or the bus stop, plus one on the left edge. */
 export const TRASH_CANS: Box[] = [
-  { x: 1188, y: 220, w: 10, h: 16 },
-  { x: 36, y: 184, w: 10, h: 16 },
-  { x: 946, y: 448, w: 10, h: 16 },
-  { x: 1150, y: 448, w: 10, h: 16 },
-  { x: 8, y: 300, w: 12, h: 16 },
+  bx(1188, 220, 10, 16),
+  bx(36, 184, 10, 16),
+  bx(946, 448, 10, 16),
+  bx(1150, 448, 10, 16),
+  bx(8, 300, 12, 16),
 ]
 
 /** Short fences below the main street. Each one is `posts` posts joined by two rails. */
 export interface Fence { box: Box; posts: number }
 export const FENCES: Fence[] = [
-  { box: { x: 20, y: 704, w: 140, h: 12 }, posts: 8 },
-  { box: { x: 520, y: 704, w: 160, h: 12 }, posts: 9 },
-  { box: { x: 1000, y: 704, w: 160, h: 12 }, posts: 9 },
+  { box: bx(20, 704, 140, 12), posts: 8 },
+  { box: bx(520, 704, 160, 12), posts: 9 },
+  { box: bx(1000, 704, 160, 12), posts: 9 },
 ]
 
 /** Small street trees on the left edge of the view, beside the two company buildings. */

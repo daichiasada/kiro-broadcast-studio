@@ -1,27 +1,27 @@
 // Ambient town scenery (decoration only, no behaviour): crosswalks, flower beds, street lamps and a signpost.
 // Pure data in SVG units of the town view box. Every prop stays clear of the buildings, the houses, the
 // Kiro hit boxes and the existing trees, lamps, bench and park (scenery.test.ts checks it).
-import type { Box } from './layout'
+import { bx, type Box } from './layout'
 
 /** Zebra crossings painted on the streets. `across` is the direction a walker crosses in. */
 export interface Crosswalk { box: Box; across: 'x' | 'y' }
 export const CROSSWALKS: Crosswalk[] = [
-  { box: { x: 290, y: 520, w: 40, h: 24 }, across: 'x' },
-  { box: { x: 790, y: 520, w: 40, h: 24 }, across: 'x' },
-  { box: { x: 440, y: 660, w: 36, h: 40 }, across: 'y' },
-  { box: { x: 900, y: 660, w: 36, h: 40 }, across: 'y' },
+  { box: bx(290, 520, 40, 24), across: 'x' },
+  { box: bx(790, 520, 40, 24), across: 'x' },
+  { box: bx(440, 660, 36, 40), across: 'y' },
+  { box: bx(900, 660, 36, 40), across: 'y' },
 ]
 /** Stripes per crosswalk. */
 export const CROSSWALK_STRIPES = 5
 
 /** Flower beds on free ground: above the agency and between the agency and the production company, and in the top right corner. */
 export const FLOWER_BEDS: Box[] = [
-  { x: 40, y: 205, w: 90, h: 20 },
-  { x: 150, y: 205, w: 90, h: 20 },
-  { x: 50, y: 446, w: 80, h: 16 },
-  { x: 150, y: 446, w: 80, h: 16 },
-  { x: 880, y: 205, w: 90, h: 20 },
-  { x: 1000, y: 205, w: 90, h: 20 },
+  bx(40, 205, 90, 20),
+  bx(150, 205, 90, 20),
+  bx(50, 446, 80, 16),
+  bx(150, 446, 80, 16),
+  bx(880, 205, 90, 20),
+  bx(1000, 205, 90, 20),
 ]
 /** Flowers drawn in each bed, evenly spaced along its middle line. */
 export const BED_FLOWERS = 6
@@ -39,7 +39,7 @@ export const SCENERY_LAMPS: Lamp[] = [
 export const lampBox = (l: Lamp): Box => ({ x: l.x - SCENERY_LAMP_W / 2, y: l.y - SCENERY_LAMP_H, w: SCENERY_LAMP_W, h: SCENERY_LAMP_H })
 
 /** A signboard pointing to the viewer houses. The text is drawn at MAP_FONT. */
-export const HOMES_SIGN: { box: Box; text: string } = { box: { x: 860, y: 442, w: 76, h: 26 }, text: 'Homes' }
+export const HOMES_SIGN: { box: Box; text: string } = { box: bx(860, 442, 76, 26), text: 'Homes' }
 
 /** Every box of the scenery, for overlap checks. */
 export function sceneryBoxes(): { id: string; box: Box }[] {

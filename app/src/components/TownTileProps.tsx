@@ -1,5 +1,5 @@
 import { PALETTE } from '../town/palette'
-import { C, E, L, R } from './townShapes'
+import { C, E, L, R, RB } from './townShapes'
 import { MINI_CLOUDS, SKY_PROPS, TILE_STANDS, type SkyProp } from '../town/tileprops'
 
 function SkyShape({ p }: { p: SkyProp }) {
@@ -45,7 +45,7 @@ export function TownTileProps() {
               fill="none" stroke={c.cable} strokeWidth="1.5"
             />
           )}
-          {s.feet.map((f, i) => R(f.x, f.y, f.w, f.h, c.body, 1, PALETTE.outline, 1, i))}
+          {s.feet.map((f, i) => RB(f, c.body, 1, PALETTE.outline, 1, i))}
         </g>
       ))}
       {SKY_PROPS.map((p, i) => <SkyShape key={i} p={p} />)}

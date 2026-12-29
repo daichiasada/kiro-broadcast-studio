@@ -1,6 +1,6 @@
 import { BRIDGE, BRIDGE_PLANKS, FOUNTAIN, LILY_PADS, PARK_BENCH, POND, POND_RIM, REEDS, REED_STALK_STROKE, RIPPLES, reedParts } from '../town/park'
 import { PALETTE } from '../town/palette'
-import { C, E, L, P, R } from './townShapes'
+import { C, E, L, P, R, RB } from './townShapes'
 
 /** A pond with a bridge, lily pads and ripples, a fountain, reeds and a second bench. Static decoration: no state, no events. */
 export function TownPark() {
@@ -21,7 +21,7 @@ export function TownPark() {
           {C(p.x + p.w / 2 + 2, p.y + p.h / 2 - 1, 1.5, c.jet)}
         </g>
       ))}
-      {R(BRIDGE.x, BRIDGE.y, BRIDGE.w, BRIDGE.h, c.wood, 1, PALETTE.outline, 1)}
+      {RB(BRIDGE, c.wood, 1, PALETTE.outline, 1)}
       {Array.from({ length: BRIDGE_PLANKS - 1 }, (_, i) => L(BRIDGE.x + plank * (i + 1), BRIDGE.y, BRIDGE.x + plank * (i + 1), BRIDGE.y + BRIDGE.h, c.woodDark, 1, undefined, i))}
       {L(BRIDGE.x, BRIDGE.y + 2, BRIDGE.x + BRIDGE.w, BRIDGE.y + 2, c.woodDark, 1.5)}
       {L(BRIDGE.x, BRIDGE.y + BRIDGE.h - 2, BRIDGE.x + BRIDGE.w, BRIDGE.y + BRIDGE.h - 2, c.woodDark, 1.5)}

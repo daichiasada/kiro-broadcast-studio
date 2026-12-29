@@ -1,7 +1,7 @@
 import { FACADES, houseAwning, type Awning, type FacadeWindow } from '../town/facades'
 import { HOUSE_BOX, type HouseId, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
-import { C, L, P, R } from './townShapes'
+import { C, L, P, R, RB } from './townShapes'
 
 const HOUSE_IDS = Object.keys(HOUSE_BOX) as HouseId[]
 const BUILDING_IDS = Object.keys(FACADES) as TownBuildingId[]
@@ -66,7 +66,7 @@ export function TownFacades({ openBuilding = null }: { openBuilding?: TownBuildi
           {FACADES[id].windows.map((win, i) => <WindowShape key={i} win={win} />)}
           {FACADES[id].doors.map((d, i) => (
             <g key={i}>
-              {R(d.x, d.y, d.w, d.h, PALETTE.facade.door, 2, PALETTE.outline, 1)}
+              {RB(d, PALETTE.facade.door, 2, PALETTE.outline, 1)}
               {C(d.x + d.w - 5, d.y + d.h / 2, 1.8, PALETTE.facade.knob)}
             </g>
           ))}
