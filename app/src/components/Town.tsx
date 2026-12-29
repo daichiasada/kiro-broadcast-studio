@@ -28,6 +28,7 @@ import { TownFlags } from './TownFlags'
 import { TownPosters } from './TownPosters'
 import { TownPlants } from './TownPlants'
 import { TownLines } from './TownLines'
+import { TownSkyExtras } from './TownSkyExtras'
 import { TownLobby } from './TownLobby'
 
 export { STATION_SIGN } from './TownBuildings'
@@ -175,6 +176,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <TownTileProps />
       <ServiceTiles tiles={tiles} selected={selected} onSelect={onSelect} />
       <TownSkyDetails />
+      <TownSkyExtras />
       {/* Before the buildings in the tab order, so tabbing from the station still reaches its Kiros (R16.11) */}
       <OnAirSign line={onAirLine} onWatch={onWatch} />
       <TownBuilding id="agency" open={openBuilding === 'agency'} selected={selected} onSelect={onSelect} />
