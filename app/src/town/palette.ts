@@ -48,6 +48,7 @@ export const PALETTE = {
   focus: '#1d4ed8',
   // Focus colour of the service tiles and the Kiro glow. The same hex is in src/index.css (palette.test.ts checks they match).
   focusAlt: '#7c3aed',
+  scenery: { crosswalk: '#f9fafb', bedSoil: '#92400e', flowers: ['#f472b6', '#fbbf24', '#c084fc'], leaf: '#4d9a5b', lampPost: '#4b5563', lampGlow: '#fde68a', signBoard: '#ffffff' },
 } as const
 
 export type PairKind = 'text' | 'outline' | 'focus' | 'tv'
@@ -108,6 +109,7 @@ export const TEXT_PAIRS: TextPair[] = [
   { name: 'signal on vs sky', kind: 'outline', fg: PALETTE.signal.on, bg: PALETTE.sky, min: 3 },
   { name: 'signal news vs sky', kind: 'outline', fg: PALETTE.signal.news, bg: PALETTE.sky, min: 3 },
   { name: 'signal off vs sky', kind: 'outline', fg: PALETTE.signal.off, bg: PALETTE.sky, min: 3 },
+  { name: 'signpost text on sign board', kind: 'text', fg: PALETTE.text, bg: PALETTE.scenery.signBoard, min: 4.5 },
 ]
 
 function channel(v: number): number {
