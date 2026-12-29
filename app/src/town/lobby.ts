@@ -10,8 +10,13 @@ export const RECEPTION: Box = bx(466, 488, 100, 22)
 export const COUNTER_TOP = 6
 export const GATEWAY_DOOR: Box = bx(628, 468, 26, 44)
 export const DOOR_SIGN: Box = bx(628, 456, 26, 12)
+/** A wall clock on the 3F wall, right of the floor plate and above the program shelf. TownStation draws it. */
+export const WALL_CLOCK: Box = bx(704, 306, 36, 36)
 
 /** Every box of the lobby items, for overlap checks. */
 export function lobbyBoxes(): { id: string; box: Box }[] {
   return [{ id: 'reception', box: RECEPTION }, { id: 'door', box: GATEWAY_DOOR }, { id: 'door-sign', box: DOOR_SIGN }]
 }
+
+/** The box of the 3F wall clock, for overlap checks. */
+export const wallClockBoxes = (): { id: string; box: Box }[] => [{ id: 'wall-clock', box: WALL_CLOCK }]

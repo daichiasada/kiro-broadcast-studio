@@ -1,6 +1,6 @@
 import { PALETTE } from '../town/palette'
 import { STROKE } from '../town/style'
-import { C, E, L, R, RB } from './townShapes'
+import { C, E, L, P, R, RB } from './townShapes'
 import { ROOF_PROPS, SKY_CLOUDS, SUN, chimneyBox, type RoofProp } from '../town/roofs'
 import { HOUSE_BOX, type HouseId } from '../town/layout'
 
@@ -20,9 +20,11 @@ function RoofShape({ p }: { p: RoofProp }) {
     case 'dish':
       return (
         <g>
-          {L(x + w / 2, y + h, x + w / 2, y + h - 8, PALETTE.outline, STROKE)}
-          {E(x + w / 2, y + h / 2 - 2, w / 2, h / 2 - 4, c.dish, PALETTE.outline, STROKE)}
-                  </g>
+          {R(x + w / 2 - 6, y + h - 3, 12, 3, c.unitDark, 1, PALETTE.outline, STROKE)}
+          {L(x + w / 2, y + h - 3, x + w / 2, y + h - 11, PALETTE.outline, 2.5)}
+          {P(`M${x + 1} ${y + 3}Q${x + w / 2} ${y + h - 6} ${x + w - 1} ${y + 3}Z`, c.dish, PALETTE.outline, STROKE)}
+          {L(x + w / 2, y + 8, x + w / 2 + 5, y, PALETTE.outline, STROKE)}
+        </g>
       )
   }
 }

@@ -6,11 +6,11 @@ import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 
-// R16.29: the town is plain SVG and CSS with no new dependency, and the JS grows by 35 kB gzip or less (raised from 25 kB per #160).
+// R16.29: the town is plain SVG and CSS with no new dependency, and the JS grows by 21.5 kB gzip or less (lowered from 35 kB after #74 measured 175,040 bytes).
 // Baseline: 163,553 bytes (all dist/assets/*.js summed, gzip -9) measured before task 3i.4,
 // recorded in .kiro/specs/mvp-broadcast-studio/review-notes.md (section 2, "JS size").
 const BASELINE_GZIP_BYTES = 163_553
-const LIMIT_BYTES = 35_000
+const LIMIT_BYTES = 21_500
 
 // Dependency lists at the end of R16 (review-notes section 2: no change since 0177e87^).
 // Adding a package fails this test; update the list only with a reviewed reason.
@@ -60,7 +60,7 @@ describe('production JS size (R16.29)', () => {
   // `npm run check` builds after the tests, so a fresh CI checkout has no dist/. The test then builds the
   // app into a temporary folder itself, so the limit is enforced in CI and never skipped. A local dist/ is
   // not reused, because it can be stale.
-  it('grows by 35 kB gzip or less over the recorded baseline', () => {
+  it('grows by 21.5 kB gzip or less over the recorded baseline', () => {
     const root = fileURLToPath(new URL('../../', import.meta.url))
     const out = mkdtempSync(join(tmpdir(), 'bundle-size-'))
     try {

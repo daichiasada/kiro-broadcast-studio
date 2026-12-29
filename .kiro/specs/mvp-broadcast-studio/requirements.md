@@ -181,7 +181,7 @@ The owner answered Q1 to Q5 and approved the reading of Q5 below. The questions 
 - R16.28 Text on the map SHALL have 4.5:1 contrast against its background, and outlines, focus rings and the TV state text 3:1 (WCAG 1.4.3, 1.4.11). Check: unit test runs `contrastRatio` on every text and background pair declared in `palette.ts`.
 
 ### Performance
-- R16.29 The town SHALL be plain SVG and CSS with no new runtime or dev dependency. The production JavaScript SHALL grow by 25 kB gzip or less against the baseline recorded before task 3i.4. Check: `git diff` shows no change to the dependency lists in `app/package.json`; the Vite build output before and after is recorded in the review notes.
+- R16.29 The town SHALL be plain SVG and CSS with no new runtime or dev dependency. The production JavaScript SHALL grow by 21.5 kB gzip or less (185,053 bytes in total) against the baseline recorded before task 3i.4. After the town regeneration (#74) it measures 175,040 bytes, so the earlier limits of 35 kB (#160) and 25 kB are no longer needed. Check: `git diff` shows no change to the dependency lists in `app/package.json`; the Vite build output before and after is recorded in the review notes.
 - R16.30 The town SHALL add no per-frame JavaScript: ring, flicker, zoom and travel motion are CSS transitions or animations. Check: unit test reads the town sources and finds no `requestAnimationFrame` and no `setInterval`.
 
 ## R17 Agent activity viewer

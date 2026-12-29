@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { BREAK_CORNER, BUILDING_BOX, DELIVERY, DOORS, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, KIRO_SPOT, MASTER_ROOM, PLANNING_BOARD, SIGN_BOX, STREETS, TOWER_BOX, VISIT_SPOT, floorBand, type Box, type Point, labelCard, hitBox } from './layout'
+import { BREAK_CORNER, BUILDING_BOX, DELIVERY, DOORS, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, KIRO_SPOT, MASTER_ROOM, CM_SHELF, PROGRAM_SHELF, PLANNING_BOARD, SIGN_BOX, STREETS, TOWER_BOX, VISIT_SPOT, floorBand, type Box, type Point, labelCard, hitBox } from './layout'
 import { allDecorationBoxes } from './allBoxes.testkit'
-import { COUNTER_TOP, DOOR_SIGN, GATEWAY_DOOR, RECEPTION, lobbyBoxes } from './lobby'
+import { COUNTER_TOP, DOOR_SIGN, GATEWAY_DOOR, RECEPTION, WALL_CLOCK, lobbyBoxes } from './lobby'
 import { isReadable } from './style'
 
 const inside = (inner: Box, outer: Box) =>
@@ -55,5 +55,17 @@ describe('station gateway lobby', () => {
   })
   it('keeps the items apart from each other', () => {
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(overlap(all[i].box, all[j].box), `${all[i].id}/${all[j].id}`).toBe(false)
+  })
+})
+
+describe('3F wall clock', () => {
+  it('hangs on the programming wall above the shelves, off the plate, the label card and every Kiro hit box', () => {
+    expect(inside(WALL_CLOCK, FLOOR_INSET(FLOOR_BOX.programming))).toBe(true)
+    expect(WALL_CLOCK.y + WALL_CLOCK.h).toBeLessThanOrEqual(PROGRAM_SHELF.rack.y)
+    expect(overlap(WALL_CLOCK, CM_SHELF.rack)).toBe(false)
+    expect(overlap(WALL_CLOCK, FLOOR_PLATE.programming.box)).toBe(false)
+    expect(overlap(WALL_CLOCK, labelCard('programming'))).toBe(false)
+    for (const p of [...Object.values(KIRO_SPOT), ...VISIT_SPOT.programming]) expect(overlap(WALL_CLOCK, hitBox(p))).toBe(false)
+    for (const o of allDecorationBoxes(['wallclock'])) expect(overlap(WALL_CLOCK, o.box), o.id).toBe(false)
   })
 })
