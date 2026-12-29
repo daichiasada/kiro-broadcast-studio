@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { KIROS, ROOMS } from '../catalog'
 import {
   ANTENNAS, BUILDING_BOX, CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, MAP_FONT,
-  MASTER_ROOM, MIN_TOWN_PX, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox,
+  CM_SHELF, MASTER_ROOM, MIN_TOWN_PX, PROGRAM_SHELF, shelfSlot, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox,
   type Box, type Point,
 } from './layout'
 
@@ -167,5 +167,43 @@ describe('master control room', () => {
     expect(overlap(MASTER_ROOM.desk, MASTER_ROOM.monitors)).toBe(false)
     expect(overlap(MASTER_ROOM.lamp, MASTER_ROOM.monitors)).toBe(false)
     expect(MASTER_ROOM.lamp.h).toBeGreaterThanOrEqual(MAP_FONT)
+  })
+})
+
+describe('shelf racks', () => {
+  const shelves = [['CM', CM_SHELF], ['program', PROGRAM_SHELF]] as const
+  // Half sizes of the drawn items: tape 28 x 18, reel 24 x 24.
+  const half = { CM: { w: 14, h: 9 }, program: { w: 12, h: 12 } }
+  const slotBox = (name: 'CM' | 'program', i: number): Box => {
+    const p = shelfSlot(name === 'CM' ? CM_SHELF : PROGRAM_SHELF, i)
+    return { x: p.x - half[name].w, y: p.y - half[name].h, w: half[name].w * 2, h: half[name].h * 2 }
+  }
+  it('holds 5 tapes and 6 reels', () => {
+    expect(CM_SHELF.count).toBe(5)
+    expect(PROGRAM_SHELF.count).toBe(6)
+  })
+  it('contains every slot and stays inside the programming floor', () => {
+    for (const [name, s] of shelves) {
+      expect(inside(s.rack, FLOOR_BOX.programming), name).toBe(true)
+      for (let i = 0; i < s.count; i++) expect(inside(slotBox(name, i), s.rack), `${name} slot ${i}`).toBe(true)
+    }
+  })
+  it('does not overlap any Kiro hit box, visit point or the floor label card', () => {
+    const f = FLOOR_BOX.programming
+    const label: Box = { x: f.x + 12, y: f.y + 10, w: 260, h: 46 }
+    for (const [name, s] of shelves) {
+      for (const [slug, p] of Object.entries(KIRO_SPOT)) expect(overlap(s.rack, hitBox(p)), `${name} vs ${slug}`).toBe(false)
+      for (const p of VISIT_SPOT.programming) expect(pointIn(p, s.rack), `${name} covers a visit point`).toBe(false)
+      expect(overlap(s.rack, label), `${name} vs label`).toBe(false)
+    }
+  })
+  it('keeps the two racks apart', () => {
+    expect(overlap(CM_SHELF.rack, PROGRAM_SHELF.rack)).toBe(false)
+  })
+  it('keeps the slot positions the tapes and reels had before the racks', () => {
+    expect(shelfSlot(CM_SHELF, 0)).toEqual({ x: 380, y: 373 })
+    expect(shelfSlot(CM_SHELF, 5)).toEqual({ x: 550, y: 373 })
+    expect(shelfSlot(PROGRAM_SHELF, 0)).toEqual({ x: 602, y: 373 })
+    expect(shelfSlot(PROGRAM_SHELF, 6)).toEqual({ x: 782, y: 373 })
   })
 })

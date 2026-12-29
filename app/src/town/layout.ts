@@ -58,6 +58,18 @@ export const MASTER_ROOM: { desk: Box; monitors: Box; lamp: Box } = {
   lamp: { x: 692, y: 526, w: 70, h: 28 },
 }
 
+/**
+ * Shelf racks on the programming floor (decoration only). Slot i of a shelf has its center at
+ * (x0 + i * step, y); the tapes and reels are drawn at these slots. `count` is how many items show.
+ */
+export interface Shelf { x0: number; step: number; y: number; count: number; rack: Box }
+export const SHELF_Y = FLOOR_BOX.programming.y + 113
+export const CM_SHELF: Shelf = { x0: 380, step: 34, y: SHELF_Y, count: 5, rack: { x: 362, y: 356, w: 172, h: 32 } }
+export const PROGRAM_SHELF: Shelf = { x0: 602, step: 30, y: SHELF_Y, count: 6, rack: { x: 586, y: 356, w: 182, h: 32 } }
+
+/** Center of slot `i` of a shelf. Slot `count` is the next free place, where a delivery ends. */
+export const shelfSlot = (s: Shelf, i: number): Point => ({ x: s.x0 + i * s.step, y: s.y })
+
 /** Windows of each station floor that a visiting Kiro can use (R16.9). */
 export const VISIT_SPOT: Record<FloorId, Point[]> = {
   programming: [{ x: 520, y: 325 }, { x: 640, y: 325 }],
