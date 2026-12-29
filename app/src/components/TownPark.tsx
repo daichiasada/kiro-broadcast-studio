@@ -1,4 +1,4 @@
-import { BRIDGE, BRIDGE_PLANKS, FOUNTAIN, LILY_PADS, PARK_BENCH, POND, POND_RIM, REEDS, RIPPLES } from '../town/park'
+import { BRIDGE, BRIDGE_PLANKS, FOUNTAIN, LILY_PADS, PARK_BENCH, POND, POND_RIM, REEDS, REED_STALK_STROKE, RIPPLES, reedParts } from '../town/park'
 import { PALETTE } from '../town/palette'
 import { C, E, L, P, R } from './townShapes'
 
@@ -25,16 +25,19 @@ export function TownPark() {
       {Array.from({ length: BRIDGE_PLANKS - 1 }, (_, i) => L(BRIDGE.x + plank * (i + 1), BRIDGE.y, BRIDGE.x + plank * (i + 1), BRIDGE.y + BRIDGE.h, c.woodDark, 1, undefined, i))}
       {L(BRIDGE.x, BRIDGE.y + 2, BRIDGE.x + BRIDGE.w, BRIDGE.y + 2, c.woodDark, 1.5)}
       {L(BRIDGE.x, BRIDGE.y + BRIDGE.h - 2, BRIDGE.x + BRIDGE.w, BRIDGE.y + BRIDGE.h - 2, c.woodDark, 1.5)}
-      {REEDS.map((r, i) => (
-        <g key={i}>
-          {[0.2, 0.5, 0.8].map((f, n) => (
-            <g key={n}>
-              {L(r.x + r.w * f, r.y + r.h, r.x + r.w * f, r.y + 6 * n, c.reed, 1.5)}
-              {R(r.x + r.w * f - 1.5, r.y + 6 * n, 3, 6, c.reedHead, 1.5)}
-            </g>
-          ))}
-        </g>
-      ))}
+      {REEDS.map((r, i) => {
+        const { heads, stalks } = reedParts(r)
+        return (
+          <g key={i}>
+            {stalks.map((st, n) => (
+              <g key={n}>
+                {L(st.x + st.w / 2, st.y, st.x + st.w / 2, st.y + st.h, c.reed, REED_STALK_STROKE)}
+                {R(heads[n].x, heads[n].y, heads[n].w, heads[n].h, c.reedHead, 1.5)}
+              </g>
+            ))}
+          </g>
+        )
+      })}
       {C(fcx, fcy, FOUNTAIN.w / 2, c.stone, c.stoneDark, 3)}
       {C(fcx, fcy, FOUNTAIN.w / 2 - 5, c.water, PALETTE.outline, 1)}
       {L(fcx, fcy, fcx, fcy - 10, c.stoneDark, 3)}
