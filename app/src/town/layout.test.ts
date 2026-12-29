@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { KIROS, ROOMS } from '../catalog'
 import {
   ANTENNAS, BUILDING_BOX, CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, MAP_FONT,
-  MIN_TOWN_PX, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox,
+  MASTER_ROOM, MIN_TOWN_PX, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox,
   type Box, type Point,
 } from './layout'
 
@@ -143,5 +143,29 @@ describe('tower and antennas', () => {
 describe('map text size (R16.22)', () => {
   it('is 11 CSS px or more at the smallest town width', () => {
     expect((MAP_FONT * MIN_TOWN_PX) / VIEW.w).toBeGreaterThanOrEqual(11)
+  })
+})
+
+describe('master control room', () => {
+  const props = Object.entries(MASTER_ROOM) as [string, Box][]
+  it('sits inside the infra floor', () => {
+    for (const [name, b] of props) expect(inside(b, FLOOR_BOX.infra), name).toBe(true)
+  })
+  it('does not overlap any Kiro hit box', () => {
+    for (const [name, b] of props)
+      for (const [slug, p] of Object.entries(KIRO_SPOT)) expect(overlap(b, hitBox(p)), `${name} vs ${slug}`).toBe(false)
+  })
+  it('keeps clear of the infra visit points and the floor label card', () => {
+    const f = FLOOR_BOX.infra
+    const label: Box = { x: f.x + 12, y: f.y + 10, w: 260, h: 46 }
+    for (const [name, b] of props) {
+      for (const p of VISIT_SPOT.infra) expect(pointIn(p, b), `${name} covers a visit point`).toBe(false)
+      expect(overlap(b, label), `${name} vs label`).toBe(false)
+    }
+  })
+  it('keeps the props apart and the lamp text legible', () => {
+    expect(overlap(MASTER_ROOM.desk, MASTER_ROOM.monitors)).toBe(false)
+    expect(overlap(MASTER_ROOM.lamp, MASTER_ROOM.monitors)).toBe(false)
+    expect(MASTER_ROOM.lamp.h).toBeGreaterThanOrEqual(MAP_FONT)
   })
 })

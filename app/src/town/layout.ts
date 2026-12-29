@@ -51,6 +51,13 @@ export const KIRO_SPOT: Record<string, Point> = {
   viewer3: { x: 1130, y: 575 },
 }
 
+/** Master control room props on the infra floor (decoration only). They stay clear of every Kiro hit box, the visit points and the floor label card. */
+export const MASTER_ROOM: { desk: Box; monitors: Box; lamp: Box } = {
+  desk: { x: 630, y: 612, w: 90, h: 30 },
+  monitors: { x: 728, y: 560, w: 38, h: 82 },
+  lamp: { x: 692, y: 526, w: 70, h: 28 },
+}
+
 /** Windows of each station floor that a visiting Kiro can use (R16.9). */
 export const VISIT_SPOT: Record<FloorId, Point[]> = {
   programming: [{ x: 520, y: 325 }, { x: 640, y: 325 }],

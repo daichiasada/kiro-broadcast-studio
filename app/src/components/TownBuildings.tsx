@@ -1,5 +1,5 @@
 import { BUILDINGS, ROOMS, type RoomId } from '../catalog'
-import { ANTENNAS, type Box, BUILDING_BOX, FLOOR_BOX, HOUSE_BOX, MAP_FONT, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
+import { ANTENNAS, type Box, BUILDING_BOX, FLOOR_BOX, HOUSE_BOX, MAP_FONT, MASTER_ROOM, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
 import { signText } from '../town/status'
 
@@ -99,6 +99,7 @@ export function TownBuilding({ id, selected, open = false, onSelect }: BuildingP
             const room = ROOMS.find((x) => x.id === f)
             return <rect key={f} x={r.x + 8} y={r.y + 6} width={r.w - 16} height={r.h - 12} rx="6" fill={room?.color} stroke={PALETTE.outline} strokeWidth="1" />
           })}
+          <MasterRoom />
         </>
       ) : (
         <>
@@ -182,6 +183,27 @@ export function OnAirSign({ line, onWatch }: { line: string; onWatch: () => void
     >
       <rect x={x} y={y} width={w} height={h} rx="6" fill={PALETTE.cardFill} stroke={PALETTE.outline} strokeWidth="2" />
       <text x={x + w / 2} y={y + 23} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{signText(line)}</text>
+    </g>
+  )
+}
+
+/** Master control room on the infra floor: control desk, monitor wall, ON AIR lamp. Static decoration. */
+function MasterRoom() {
+  const { desk, monitors, lamp } = MASTER_ROOM
+  const c = PALETTE.masterRoom
+  const screenH = (monitors.h - 8) / 3
+  return (
+    <g data-master-room aria-hidden="true">
+      <rect x={monitors.x} y={monitors.y} width={monitors.w} height={monitors.h} rx="4" fill={c.deskEdge} />
+      {[0, 1, 2].map((i) => (
+        <rect key={i} x={monitors.x + 4} y={monitors.y + 4 + i * screenH} width={monitors.w - 8} height={screenH - 4} rx="2" fill={c.screen} stroke={c.screenGlow} strokeWidth="1" />
+      ))}
+      <rect x={desk.x} y={desk.y} width={desk.w} height={desk.h} rx="4" fill={c.desk} stroke={c.deskEdge} strokeWidth="2" />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <rect key={i} x={desk.x + 8 + i * 16} y={desk.y + 8} width="10" height="6" rx="1" fill={c.deskEdge} />
+      ))}
+      <rect x={lamp.x} y={lamp.y} width={lamp.w} height={lamp.h} rx="6" fill={c.lampOn} stroke={c.deskEdge} strokeWidth="2" />
+      <text x={lamp.x + lamp.w / 2} y={lamp.y + 20} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={c.lampText}>ON AIR</text>
     </g>
   )
 }
