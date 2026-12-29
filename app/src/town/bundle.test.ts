@@ -20,6 +20,8 @@ const DEPENDENCIES = [
   '@aws-amplifygen3/db-js',
   '@aws-amplifygen3/postgrest-js',
   '@aws-sdk/client-bedrock-runtime',
+  '@aws-sdk/client-s3',
+  '@aws-sdk/s3-request-presigner',
   '@hono/node-server',
   'hono',
   'react',

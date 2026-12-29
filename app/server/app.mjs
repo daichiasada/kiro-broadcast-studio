@@ -5,6 +5,7 @@ import events from '../shared/events.json' with { type: 'json' }
 import updates from '../shared/updates.json' with { type: 'json' }
 import { createHealthReader } from './health.mjs'
 import { createFactoryReader } from './factory.mjs'
+import { createStorageFromEnv } from './storage.mjs'
 import { buildCopyPrompt, findUpdates, parseCopy } from './cmCopy.mjs'
 
 const KIRO_ROLES = {
@@ -81,7 +82,7 @@ async function callBedrockCm(list) {
   return res.output?.message?.content?.[0]?.text ?? ''
 }
 
-export function createApp({ verifyUser, generate = callBedrock, generateCm = callBedrockCm, readHealth = createHealthReader(), readFactory = createFactoryReader() } = {}) {
+export function createApp({ verifyUser, generate = callBedrock, generateCm = callBedrockCm, readHealth = createHealthReader(), readFactory = createFactoryReader(), storage = createStorageFromEnv(process.env) } = {}) {
   const app = new Hono()
 
   // Public AWS Health events, cleaned. Needs a signed-in guest so strangers cannot use us as a proxy.
@@ -121,6 +122,12 @@ export function createApp({ verifyUser, generate = callBedrock, generateCm = cal
     try {
       const items = parseCopy(list, await generateCm(list))
       if (!items) throw new Error('Unusable script')
+      // Best effort: the key comes from the validated curated ids only. Storage never fails the response.
+      try {
+        await storage?.putScript(list.map((u) => u.id), items)
+      } catch (e) {
+        console.error('script store failed', e?.name, e?.$metadata?.httpStatusCode)
+      }
       return c.json({ items, source: 'bedrock' })
     } catch (e) {
       console.error('cm script failed', e?.name, e?.$metadata?.httpStatusCode, e?.message)
