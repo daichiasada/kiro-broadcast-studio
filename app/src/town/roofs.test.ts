@@ -17,8 +17,10 @@ const houses = Object.keys(HOUSE_BOX) as HouseId[]
 const FLOWER_BEDS: Box[] = [
   { x: 40, y: 205, w: 90, h: 20 }, { x: 150, y: 205, w: 90, h: 20 },
   { x: 50, y: 446, w: 80, h: 16 }, { x: 150, y: 446, w: 80, h: 16 },
+  { x: 880, y: 205, w: 90, h: 20 }, { x: 1000, y: 205, w: 90, h: 20 },
 ]
-const SCENERY_LAMPS: Box[] = [{ x: 274, y: 302, w: 12, h: 38 }, { x: 274, y: 542, w: 12, h: 38 }]
+const SCENERY_LAMPS: Box[] = [{ x: 274, y: 302, w: 12, h: 38 }, { x: 274, y: 542, w: 12, h: 38 },
+  { x: 774, y: 302, w: 12, h: 38 }, { x: 774, y: 542, w: 12, h: 38 }]
 const SIGN: Box = { x: 585, y: 190, w: 230, h: 34 }
 const TITLE: Box = { x: 20, y: 10, w: 470, h: 26 }
 const SKY_CLOUD_BOXES: Box[] = [
