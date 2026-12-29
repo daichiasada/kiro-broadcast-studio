@@ -15,7 +15,8 @@ export const PALETTE = {
     production: '#fde8f1',
     station: '#e3f2fd',
   },
-  roof: '#9ca3af',
+  roof: '#a3aab5',
+  towerBody: '#e5e7eb',
   house: '#fff4d6',
   window: '#bfdbfe',
   tvGlow: {
@@ -33,7 +34,7 @@ export const PALETTE = {
   tape: '#f59e0b',
   tapeEdge: '#92400e',
   reel: '#6366f1',
-  reelEdge: '#312e81',
+  reelEdge: '#1e1b4b',
   reportAgency: '#6d28d9',
   reportProduction: '#be185d',
   emergency: '#dc2626',
@@ -42,6 +43,8 @@ export const PALETTE = {
   text: '#111827',
   outline: '#4b5563',
   focus: '#1d4ed8',
+  // Focus colour of the service tiles and the Kiro glow. The same hex is in src/index.css (palette.test.ts checks they match).
+  focusAlt: '#7c3aed',
 } as const
 
 export type PairKind = 'text' | 'outline' | 'focus' | 'tv'
@@ -85,6 +88,15 @@ export const TEXT_PAIRS: TextPair[] = [
   focus('station', PALETTE.building.station),
   focus('house', PALETTE.house),
   focus('window', PALETTE.window),
+  outline('roof', PALETTE.roof),
+  { name: 'reel edge on reel', kind: 'outline', fg: PALETTE.reelEdge, bg: PALETTE.reel, min: 3 },
+  { name: 'signal on vs tower body', kind: 'outline', fg: PALETTE.signal.on, bg: PALETTE.towerBody, min: 3 },
+  { name: 'signal news vs tower body', kind: 'outline', fg: PALETTE.signal.news, bg: PALETTE.towerBody, min: 3 },
+  { name: 'signal off vs tower body', kind: 'outline', fg: PALETTE.signal.off, bg: PALETTE.towerBody, min: 3 },
+  { name: 'alt focus on cloud', kind: 'focus', fg: PALETTE.focusAlt, bg: PALETTE.cloud, min: 3 },
+  { name: 'alt focus on sky', kind: 'focus', fg: PALETTE.focusAlt, bg: PALETTE.sky, min: 3 },
+  { name: 'alt focus on ground', kind: 'focus', fg: PALETTE.focusAlt, bg: PALETTE.ground, min: 3 },
+  { name: 'alt focus on window', kind: 'focus', fg: PALETTE.focusAlt, bg: PALETTE.window, min: 3 },
   tv('SHOW', PALETTE.tvGlow.show),
   tv('CM', PALETTE.tvGlow.cm),
   tv('STANDBY', PALETTE.tvGlow.standby),
