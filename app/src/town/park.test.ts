@@ -4,7 +4,7 @@ import { facadeItems } from './facades'
 import { groundBoxes } from './ground'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
 import { PALETTE } from './palette'
-import { BRIDGE, FOUNTAIN, LILY_PADS, PARK_AREA, PARK_BENCH, POND, POND_DRAWN, POND_RIM, REEDS, RIPPLES, parkBoxes, parkSolidBoxes } from './park'
+import { BRIDGE, FOUNTAIN, LILY_PADS, PARK_AREA, PARK_BENCH, POND, POND_DRAWN, POND_RIM, REEDS, RIPPLES, parkBoxes, reedParts, parkSolidBoxes } from './park'
 import { roofBoxes, skyBoxes } from './roofs'
 import { HOMES_SIGN, sceneryBoxes } from './scenery'
 import { signageBoxes } from './signage'
@@ -76,6 +76,15 @@ describe('park details', () => {
     expect(POND_DRAWN.y + POND_DRAWN.h).toBe(POND.y + POND.h + POND_RIM / 2)
     expect(solid.find((s) => s.id === 'pond')?.box).toEqual(POND_DRAWN)
     for (const r of REEDS) expect(overlap(POND_DRAWN, r)).toBe(false)
+  })
+  it('draws every reed stalk and head inside its clump box, heads stepping down the stalks', () => {
+    for (const r of REEDS) {
+      const { heads, stalks } = reedParts(r)
+      expect(heads).toHaveLength(3)
+      expect(stalks).toHaveLength(3)
+      for (const b of [...heads, ...stalks]) expect(inside(b, r), JSON.stringify(b)).toBe(true)
+      for (let n = 1; n < heads.length; n++) expect(heads[n].y).toBeGreaterThan(heads[n - 1].y)
+    }
   })
   it('keeps the solid items apart from each other', () => {
     for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) expect(overlap(solid[i].box, solid[j].box), `${solid[i].id}/${solid[j].id}`).toBe(false)

@@ -37,6 +37,20 @@ export const REEDS: Box[] = [
   { x: 1015, y: 312, w: 8, h: 24 },
 ]
 
+/** Each clump has three stalks at these fractions of its width. Stalk n tops out 6 units lower than stalk n-1 (REED_STEP) and carries a head. */
+export const REED_STALKS = [0.2, 0.5, 0.8]
+export const REED_STEP = 6
+export const REED_HEAD = { w: 3, h: 6 }
+export const REED_STALK_STROKE = 1.5
+/** The drawn stalks and heads of a clump: the head rects and the stalk lines with their stroke width counted. */
+export function reedParts(r: Box): { heads: Box[]; stalks: Box[] } {
+  const xs = REED_STALKS.map((f) => r.x + r.w * f)
+  return {
+    heads: xs.map((x, n) => ({ x: x - REED_HEAD.w / 2, y: r.y + REED_STEP * n, w: REED_HEAD.w, h: REED_HEAD.h })),
+    stalks: xs.map((x, n) => ({ x: x - REED_STALK_STROKE / 2, y: r.y + REED_STEP * n, w: REED_STALK_STROKE, h: r.h - REED_STEP * n })),
+  }
+}
+
 /** A second bench below the pond, facing it. */
 export const PARK_BENCH: Box = { x: 904, y: 352, w: 44, h: 14 }
 
