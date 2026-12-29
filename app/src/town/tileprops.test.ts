@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SERVICES } from '../awsServices'
-import { BUILDING_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, SKY_BOX, TOWER, VIEW, type Box, type Point } from './layout'
+import { BUILDING_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, SKY_BOX, VIEW, type Box, type Point, SIGN_BOX, TOWER_BOX } from './layout'
 import { facadeItems } from './facades'
 import { groundBoxes } from './ground'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
@@ -15,10 +15,8 @@ const inside = (inner: Box, outer: Box) =>
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 const hitBox = (p: Point): Box => ({ x: p.x - KIRO_HIT / 2, y: p.y - KIRO_HIT / 2, w: KIRO_HIT, h: KIRO_HIT })
 
-// Geometry drawn elsewhere, copied here so this module stays clear of it (keep in step with TownSky.tsx and TownBuildings.tsx).
+// Geometry drawn elsewhere, the sign and tower come from layout.ts; the rest is copied here (keep in step with TownSky.tsx).
 const TITLE: Box = { x: 20, y: 10, w: 470, h: 26 }
-const SIGN: Box = { x: 585, y: 190, w: 230, h: 34 }
-const TOWER_BOX: Box = { x: TOWER.x - 14, y: TOWER.topY, w: 28, h: TOWER.baseY - TOWER.topY }
 // The big cloud (ellipses at 600/545/665) as one box, and the two other clouds of TownSky.tsx.
 const CLOUDS: Box[] = [
   { x: 480, y: 74, w: 242, h: 48 },
@@ -69,7 +67,7 @@ describe('tile props', () => {
       expect(overlap(box, TITLE), `${id} / title`).toBe(false)
       expect(overlap(box, BUBBLE), `${id} / bubble`).toBe(false)
       expect(overlap(box, TOWER_BOX), `${id} / tower`).toBe(false)
-      expect(overlap(box, SIGN), `${id} / sign`).toBe(false)
+      expect(overlap(box, SIGN_BOX), `${id} / sign`).toBe(false)
     }
     for (const { id, box } of all) for (const c of CLOUDS) expect(overlap(box, c), `${id} / cloud`).toBe(false)
   })

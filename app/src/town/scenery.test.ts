@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUILDING_BOX, DELIVERY, DOORS, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, MAP_FONT, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, type Box, type Point } from './layout'
+import { BUILDING_BOX, DELIVERY, DOORS, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, MAP_FONT, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER_BOX, VIEW, VISIT_SPOT, type Box, type Point, GROUND_BENCH, GROUND_PARK, LAMPS, SIGN_BOX, TREES, groundLampBox, treeBox } from './layout'
 import { BED_FLOWERS, CROSSWALKS, FLOWER_BEDS, HOMES_SIGN, SCENERY_LAMPS, lampBox, sceneryBoxes } from './scenery'
 
 const inside = (inner: Box, outer: Box) =>
@@ -9,20 +9,14 @@ const pointIn = (p: Point, b: Box) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b
 const hitBox = (p: Point): Box => ({ x: p.x - KIRO_HIT / 2, y: p.y - KIRO_HIT / 2, w: KIRO_HIT, h: KIRO_HIT })
 const around = (p: Point, r: number): Box => ({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r })
 
-// Existing ground props of TownGround (trees, lamp posts, bench, park), as boxes. Keep in step with TownBuildings.tsx.
-const TREES: Point[] = [
-  { x: 880, y: 330 }, { x: 960, y: 395 }, { x: 1040, y: 320 }, { x: 1150, y: 390 }, { x: 1120, y: 290 },
-  { x: 810, y: 260 }, { x: 810, y: 460 }, { x: 310, y: 250 },
-]
+// Existing ground props of TownGround (trees, lamp posts, bench, park), as boxes. Read from layout.ts, the values TownGround draws.
 const GROUND_PROPS: [string, Box][] = [
-  ...TREES.map((t, i): [string, Box] => [`tree${i}`, { x: t.x - 16, y: t.y - 20, w: 32, h: 38 }]),
-  ...[100, 330, 560, 790, 1010].map((x, i): [string, Box] => [`old lamp${i}`, { x: x - 5, y: 617, w: 10, h: 38 }]),
-  ['bench', { x: 990, y: 395, w: 70, h: 14 }],
-  ['park', { x: 850, y: 250, w: 330, h: 190 }],
+  ...TREES.map((t, i): [string, Box] => [`tree${i}`, treeBox(t)]),
+  ...LAMPS.map((l, i): [string, Box] => [`old lamp${i}`, groundLampBox(l)]),
+  ['bench', GROUND_BENCH],
+  ['park', GROUND_PARK],
 ]
 // The On air sign above the station roof.
-const ON_AIR_SIGN: Box = { x: 585, y: 190, w: 230, h: 34 }
-const towerBox: Box = { x: TOWER.x - 10, y: TOWER.topY, w: 20, h: TOWER.baseY - TOWER.topY }
 
 const all = sceneryBoxes()
 const solid = (id: string) => !id.startsWith('crosswalk')
@@ -53,7 +47,7 @@ describe('town scenery', () => {
     for (let i = 0; i < CROSSWALKS.length; i++) for (let j = i + 1; j < CROSSWALKS.length; j++) expect(overlap(CROSSWALKS[i].box, CROSSWALKS[j].box)).toBe(false)
   })
   it('keeps solid props off the streets, the buildings, the houses, the residential area and the sky', () => {
-    const blocks: [string, Box][] = [...Object.entries(BUILDING_BOX), ...Object.entries(HOUSE_BOX), ['residential', RESIDENTIAL_BOX], ['sky', SKY_BOX], ['tower', towerBox], ['on air sign', ON_AIR_SIGN]]
+    const blocks: [string, Box][] = [...Object.entries(BUILDING_BOX), ...Object.entries(HOUSE_BOX), ['residential', RESIDENTIAL_BOX], ['sky', SKY_BOX], ['tower', TOWER_BOX], ['on air sign', SIGN_BOX]]
     for (const { id, box } of all.filter((p) => solid(p.id))) {
       for (const [bid, b] of blocks) expect(overlap(box, b), `${id} / ${bid}`).toBe(false)
       for (const s of STREETS) expect(overlap(box, s.box), `${id} / ${s.id}`).toBe(false)

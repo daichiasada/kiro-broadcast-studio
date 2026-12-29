@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  BREAK_CORNER, BUILDING_BOX, CM_SHELF, DELIVERY, DOORS, FLOOR_BOX, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, MASTER_ROOM, PROGRAM_SHELF, TOWER, VISIT_SPOT,
-  type Box, type HouseId, type Point, type TownBuildingId,
-} from './layout'
+import { BREAK_CORNER, BUILDING_BOX, CM_SHELF, DELIVERY, DOORS, FLOOR_BOX, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, MASTER_ROOM, PROGRAM_SHELF, VISIT_SPOT, type Box, type HouseId, type Point, type TownBuildingId, SIGN_BOX, TOWER_BOX } from './layout'
 import { FACADES, facadeItems, houseAwning } from './facades'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
 import { PALETTE } from './palette'
@@ -16,10 +13,9 @@ const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < 
 const pointIn = (p: Point, b: Box) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
 const hitBox = (p: Point): Box => ({ x: p.x - KIRO_HIT / 2, y: p.y - KIRO_HIT / 2, w: KIRO_HIT, h: KIRO_HIT })
 
-// The On air sign (TownBuildings.tsx SIGN_BOX) and the station name text in the roof band (centered, bold, MAP_FONT).
-const SIGN: Box = { x: 585, y: 190, w: 230, h: 34 }
+// The On air sign (layout.ts SIGN_BOX) and the station name text in the roof band (centered, bold, MAP_FONT).
 const STATION_NAME: Box = { x: 440, y: 232, w: 240, h: 26 }
-const tower: Box = { x: TOWER.x - 14, y: TOWER.topY, w: 28, h: TOWER.baseY - TOWER.topY }
+const tower = TOWER_BOX
 // The cutaway label cards (TownBuildings.tsx CutawayLabels).
 const labelCards: Box[] = [
   ...Object.values(FLOOR_BOX).map((b) => ({ x: b.x + 12, y: b.y + 10, w: 260, h: 46 })),
@@ -53,7 +49,7 @@ describe('facade details', () => {
   it('keeps every item off the radio tower, the On air sign and the station name', () => {
     for (const { id, box } of items) {
       expect(overlap(box, tower), `${id} / tower`).toBe(false)
-      expect(overlap(box, SIGN), `${id} / sign`).toBe(false)
+      expect(overlap(box, SIGN_BOX), `${id} / sign`).toBe(false)
       expect(overlap(box, STATION_NAME), `${id} / name`).toBe(false)
     }
   })

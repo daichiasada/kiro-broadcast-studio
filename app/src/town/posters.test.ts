@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUILDING_BOX, DELIVERY, DOORS, CM_SHELF, PROGRAM_SHELF, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, type Box, type Point } from './layout'
+import { BUILDING_BOX, DELIVERY, DOORS, CM_SHELF, PROGRAM_SHELF, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, RESIDENTIAL_BOX, SKY_BOX, STREETS, VIEW, VISIT_SPOT, type Box, type Point, GROUND_BENCH, SIGN_BOX, TOWER_BOX, TREES, treeBox } from './layout'
 import { facadeItems } from './facades'
 import { groundBoxes } from './ground'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
@@ -18,16 +18,10 @@ const inside = (inner: Box, outer: Box) =>
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 const hitBox = (p: Point): Box => ({ x: p.x - KIRO_HIT / 2, y: p.y - KIRO_HIT / 2, w: KIRO_HIT, h: KIRO_HIT })
 
-// Geometry drawn elsewhere, copied here so this module stays clear of it (keep in step with TownBuildings.tsx).
-const SIGN: Box = { x: 585, y: 190, w: 230, h: 34 }
-const TOWER_BOX: Box = { x: TOWER.x - 14, y: TOWER.topY, w: 28, h: TOWER.baseY - TOWER.topY }
-const TREES: Point[] = [
-  { x: 880, y: 330 }, { x: 960, y: 395 }, { x: 1040, y: 320 }, { x: 1150, y: 390 }, { x: 1120, y: 290 },
-  { x: 810, y: 260 }, { x: 810, y: 460 }, { x: 310, y: 250 },
-]
+// Existing trees and bench, taken from the geometry TownGround draws (layout.ts).
 const GROUND_PROPS: [string, Box][] = [
-  ...TREES.map((t, i): [string, Box] => [`tree${i}`, { x: t.x - 16, y: t.y - 20, w: 32, h: 38 }]),
-  ['bench', { x: 990, y: 395, w: 70, h: 14 }],
+  ...TREES.map((t, i): [string, Box] => [`tree${i}`, treeBox(t)]),
+  ['bench', GROUND_BENCH],
 ]
 
 const all = posterBoxes()
@@ -48,7 +42,7 @@ describe('wall posters', () => {
   it('stays off the buildings, the houses, the streets, the tower, the sign and the Homes sign', () => {
     const blocks: [string, Box][] = [
       ...Object.entries(BUILDING_BOX), ...Object.entries(HOUSE_BOX),
-      ['residential', RESIDENTIAL_BOX], ['sky', SKY_BOX], ['tower', TOWER_BOX], ['on air sign', SIGN], ['homes sign', HOMES_SIGN.box],
+      ['residential', RESIDENTIAL_BOX], ['sky', SKY_BOX], ['tower', TOWER_BOX], ['on air sign', SIGN_BOX], ['homes sign', HOMES_SIGN.box],
       ...STREETS.map((s): [string, Box] => [s.id, s.box]),
     ]
     for (const { id, box } of all) for (const [bid, b] of blocks) {

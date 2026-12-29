@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUILDING_BOX, FLOOR_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, SKY_BOX, TOWER, VIEW, type Box, type Point } from './layout'
+import { BUILDING_BOX, FLOOR_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, SKY_BOX, VIEW, type Box, type Point, SIGN_BOX, TOWER_BOX } from './layout'
 import { facadeItems } from './facades'
 import { groundBoxes } from './ground'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
@@ -15,9 +15,7 @@ const inside = (inner: Box, outer: Box) =>
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 const hitBox = (p: Point): Box => ({ x: p.x - KIRO_HIT / 2, y: p.y - KIRO_HIT / 2, w: KIRO_HIT, h: KIRO_HIT })
 
-// Geometry drawn elsewhere, copied here so this module stays clear of it (keep in step with TownBuildings.tsx).
-const SIGN: Box = { x: 585, y: 190, w: 230, h: 34 }
-const TOWER_BOX: Box = { x: TOWER.x - 14, y: TOWER.topY, w: 28, h: TOWER.baseY - TOWER.topY }
+// Geometry drawn elsewhere: the sign and tower come from layout.ts.
 // The station name text in the roof band (bold 18 units, centered at the building middle).
 const NAME_TEXT: Box = { x: 455, y: 234, w: 210, h: 26 }
 const STATION = BUILDING_BOX.station
@@ -52,7 +50,7 @@ describe('station signage', () => {
       expect(overlap(box, BUILDING_BOX.production), `${id} / production`).toBe(false)
       for (const [h, hb] of Object.entries(HOUSE_BOX)) expect(overlap(box, hb), `${id} / ${h}`).toBe(false)
       expect(overlap(box, TOWER_BOX), `${id} / tower`).toBe(false)
-      expect(overlap(box, SIGN), `${id} / sign`).toBe(false)
+      expect(overlap(box, SIGN_BOX), `${id} / sign`).toBe(false)
       expect(overlap(box, NAME_TEXT), `${id} / name text`).toBe(false)
     }
   })

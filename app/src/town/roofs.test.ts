@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ANTENNAS, BUILDING_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, SKY_BOX, TOWER, type Box, type HouseId, type Point, type TownBuildingId } from './layout'
+import { ANTENNAS, BUILDING_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, SKY_BOX, type Box, type HouseId, type Point, type TownBuildingId, SIGN_BOX, TOWER_BOX } from './layout'
 import { PALETTE } from './palette'
 import { BIRDS, ROOF_PROPS, SKY_CLOUDS, SUN, chimneyBox, roofBoxes, skyBoxes } from './roofs'
 
@@ -12,7 +12,7 @@ const ids = ['agency', 'production', 'station'] as const satisfies readonly Town
 const houses = Object.keys(HOUSE_BOX) as HouseId[]
 
 // Geometry that other changes add or already draw, copied here so this module stays clear of it.
-// The flower beds and street lamps of the ambient scenery (#86), the On air sign (TownBuildings.tsx SIGN_BOX),
+// The flower beds and street lamps of the ambient scenery (#86), (the On air sign comes from layout.ts),
 // the sky title text and the three clouds of TownSky.tsx.
 const FLOWER_BEDS: Box[] = [
   { x: 40, y: 205, w: 90, h: 20 }, { x: 150, y: 205, w: 90, h: 20 },
@@ -21,7 +21,6 @@ const FLOWER_BEDS: Box[] = [
 ]
 const SCENERY_LAMPS: Box[] = [{ x: 274, y: 302, w: 12, h: 38 }, { x: 274, y: 542, w: 12, h: 38 },
   { x: 774, y: 302, w: 12, h: 38 }, { x: 774, y: 542, w: 12, h: 38 }]
-const SIGN: Box = { x: 585, y: 190, w: 230, h: 34 }
 const TITLE: Box = { x: 20, y: 10, w: 470, h: 26 }
 const SKY_CLOUD_BOXES: Box[] = [
   { x: 480, y: 86, w: 240, h: 36 },
@@ -60,10 +59,10 @@ describe('roof details', () => {
     }
   })
   it('keeps props off the radio tower, the On air sign and every Kiro hit box', () => {
-    const tower: Box = { x: TOWER.x - 14, y: TOWER.topY, w: 28, h: TOWER.baseY - TOWER.topY }
+    const tower = TOWER_BOX
     for (const { id, box } of roofBoxes()) {
       expect(overlap(box, tower), `${id} / tower`).toBe(false)
-      expect(overlap(box, SIGN), `${id} / sign`).toBe(false)
+      expect(overlap(box, SIGN_BOX), `${id} / sign`).toBe(false)
       for (const [slug, p] of Object.entries(KIRO_SPOT)) expect(overlap(box, hitBox(p)), `${id} / ${slug}`).toBe(false)
     }
   })
@@ -92,7 +91,7 @@ describe('sky details', () => {
     }
   })
   it('stays off the title, the existing clouds, the Engineer Kiro and the tower', () => {
-    const tower: Box = { x: TOWER.x - 14, y: TOWER.topY, w: 28, h: TOWER.baseY - TOWER.topY }
+    const tower = TOWER_BOX
     for (const { id, box } of skyBoxes()) {
       expect(overlap(box, TITLE), `${id} / title`).toBe(false)
       expect(overlap(box, hitBox(KIRO_SPOT.engineer)), `${id} / engineer`).toBe(false)
