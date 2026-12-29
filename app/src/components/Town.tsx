@@ -30,6 +30,7 @@ import { TownFlags } from './TownFlags'
 import { TownPosters } from './TownPosters'
 import { TownPlants } from './TownPlants'
 import { TownGarden } from './TownGarden'
+import { TownHomeExterior } from './TownHomeExterior'
 import { TownSignDetail } from './TownSignDetail'
 import { TownLines } from './TownLines'
 import { TownSkyExtras } from './TownSkyExtras'
@@ -236,6 +237,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <TownPosters />
       <TownPlants />
       <TownGarden />
+      <TownHomeExterior />
       <TownLines />
       <TownStreetside />
       <TownLobby />
