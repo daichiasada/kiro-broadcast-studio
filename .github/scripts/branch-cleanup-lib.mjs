@@ -37,3 +37,15 @@ export function orphanAmplifyBranches(amplifyBranches, gitBranches) {
     .filter((b) => b.GitBranchName && !AMPLIFY_KEEP.has(b.BranchName) && !gitBranches.has(b.GitBranchName))
     .map((b) => b.BranchName);
 }
+
+/**
+ * Amplify branches that must not be deleted because a deployment uses them: the deployments the environment
+ * alias routes to (routedIds) and any deployment that has not finished yet.
+ * deployments: [{ DeploymentId, BranchName, Status }] from `aws amplifygen3 deployment list --output json`.
+ */
+export function inUseAmplifyBranches(deployments, routedIds) {
+  const done = new Set(['SUCCEEDED', 'FAILED', 'CANCELLED']);
+  return new Set(
+    deployments.filter((d) => d.BranchName && (routedIds.has(d.DeploymentId) || !done.has(d.Status))).map((d) => d.BranchName),
+  );
+}
