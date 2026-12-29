@@ -16,6 +16,7 @@ import { TownScenery } from './TownScenery'
 import { OnAirSign, TownBuilding, TownGround, TownHouses, type TvState } from './TownBuildings'
 import type { Block } from '../useChannel'
 import { TownInteriors } from './TownInteriors'
+import { TownFacades } from './TownFacades'
 
 export { STATION_SIGN } from './TownBuildings'
 
@@ -195,6 +196,9 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       {/* Reports travel back along the same streets */}
       <Traveller pts={reversed(DELIVERY.agency)} at={report ? 1 : 0} ms={REPORT_MS} visible={report}><Envelope color={PALETTE.reportAgency} /></Traveller>
       <Traveller pts={reversed(DELIVERY.production)} at={programReport ? 1 : 0} ms={REPORT_PROGRAM_MS} visible={programReport}><Envelope color={PALETTE.reportProduction} /></Traveller>
+
+      {/* Awnings, doors and windows on the facades, under the Kiros */}
+      <TownFacades openBuilding={openBuilding} />
 
       {KIROS.map((k) => {
         const rt = station[k.slug]
