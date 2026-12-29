@@ -8,6 +8,10 @@ export const PARK_AREA: Box = { x: 850, y: 250, w: 330, h: 190 }
 
 /** The pond is an ellipse filling this box; its lighter rim is a wider stroke of the same ellipse. */
 export const POND: Box = { x: 908, y: 270, w: 104, h: 66 }
+/** Stroke width of the rim. The stroke is centred on the ellipse edge, so it reaches half this width past POND. */
+export const POND_RIM = 5
+/** The pond as drawn: POND grown by half the rim stroke on every side. Overlap checks use this box. */
+export const POND_DRAWN: Box = { x: POND.x - POND_RIM / 2, y: POND.y - POND_RIM / 2, w: POND.w + POND_RIM, h: POND.h + POND_RIM }
 
 /** A wooden bridge across the middle of the pond. It lies inside the pond box, on the water. */
 export const BRIDGE: Box = { x: 912, y: 297, w: 96, h: 12 }
@@ -29,8 +33,8 @@ export const FOUNTAIN: Box = { x: 1062, y: 326, w: 36, h: 36 }
 
 /** Reed clumps on both banks of the pond. */
 export const REEDS: Box[] = [
-  { x: 897, y: 300, w: 9, h: 28 },
-  { x: 1013, y: 312, w: 9, h: 24 },
+  { x: 897, y: 300, w: 8, h: 28 },
+  { x: 1015, y: 312, w: 8, h: 24 },
 ]
 
 /** A second bench below the pond, facing it. */
@@ -39,7 +43,7 @@ export const PARK_BENCH: Box = { x: 904, y: 352, w: 44, h: 14 }
 /** Boxes that stand on the grass. The bridge, pads and ripples lie on the pond and are checked against it separately. */
 export function parkSolidBoxes(): { id: string; box: Box }[] {
   return [
-    { id: 'pond', box: POND },
+    { id: 'pond', box: POND_DRAWN },
     { id: 'fountain', box: FOUNTAIN },
     ...REEDS.map((b, i) => ({ id: `reeds${i}`, box: b })),
     { id: 'bench', box: PARK_BENCH },

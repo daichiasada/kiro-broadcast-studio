@@ -1,4 +1,4 @@
-import { BRIDGE, BRIDGE_PLANKS, FOUNTAIN, LILY_PADS, PARK_BENCH, POND, REEDS, RIPPLES } from '../town/park'
+import { BRIDGE, BRIDGE_PLANKS, FOUNTAIN, LILY_PADS, PARK_BENCH, POND, POND_RIM, REEDS, RIPPLES } from '../town/park'
 import { PALETTE } from '../town/palette'
 import { C, E, L, P, R } from './townShapes'
 
@@ -12,8 +12,8 @@ export function TownPark() {
   const plank = BRIDGE.w / BRIDGE_PLANKS
   return (
     <g aria-hidden="true" pointerEvents="none">
-      {E(pcx, pcy, POND.w / 2, POND.h / 2, c.water, c.rim, 5)}
-      {E(pcx, pcy, POND.w / 2 - 2.5, POND.h / 2 - 2.5, 'none', c.waterDark, 1)}
+      {E(pcx, pcy, POND.w / 2, POND.h / 2, c.water, c.rim, POND_RIM)}
+      {E(pcx, pcy, POND.w / 2 - POND_RIM / 2, POND.h / 2 - POND_RIM / 2, 'none', c.waterDark, 1)}
       {RIPPLES.map((r, i) => P(`M${r.x} ${r.y + r.h / 2} Q${r.x + r.w / 4} ${r.y} ${r.x + r.w / 2} ${r.y + r.h / 2} T${r.x + r.w} ${r.y + r.h / 2}`, 'none', c.jet, 1.5, i))}
       {LILY_PADS.map((p, i) => (
         <g key={i}>

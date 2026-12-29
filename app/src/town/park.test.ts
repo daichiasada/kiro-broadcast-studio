@@ -4,7 +4,7 @@ import { facadeItems } from './facades'
 import { groundBoxes } from './ground'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
 import { PALETTE } from './palette'
-import { BRIDGE, FOUNTAIN, LILY_PADS, PARK_AREA, PARK_BENCH, POND, REEDS, RIPPLES, parkBoxes, parkSolidBoxes } from './park'
+import { BRIDGE, FOUNTAIN, LILY_PADS, PARK_AREA, PARK_BENCH, POND, POND_DRAWN, POND_RIM, REEDS, RIPPLES, parkBoxes, parkSolidBoxes } from './park'
 import { roofBoxes, skyBoxes } from './roofs'
 import { HOMES_SIGN, sceneryBoxes } from './scenery'
 import { signageBoxes } from './signage'
@@ -69,6 +69,13 @@ describe('park details', () => {
       ...(['agency', 'production'] as const).flatMap((k) => [{ id: `${k}-window`, box: interiorWindow(k) }, ...INTERIOR_PROPS[k].map((p, i) => ({ id: `${k}-prop${i}`, box: p.box }))]),
     ]
     for (const { id, box } of all) for (const o of others) expect(overlap(box, o.box), `${id} / ${o.id}`).toBe(false)
+  })
+  it('counts the rim stroke in the drawn pond and keeps the reeds clear of it', () => {
+    expect(POND_DRAWN.x).toBe(POND.x - POND_RIM / 2)
+    expect(POND_DRAWN.x + POND_DRAWN.w).toBe(POND.x + POND.w + POND_RIM / 2)
+    expect(POND_DRAWN.y + POND_DRAWN.h).toBe(POND.y + POND.h + POND_RIM / 2)
+    expect(solid.find((s) => s.id === 'pond')?.box).toEqual(POND_DRAWN)
+    for (const r of REEDS) expect(overlap(POND_DRAWN, r)).toBe(false)
   })
   it('keeps the solid items apart from each other', () => {
     for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) expect(overlap(solid[i].box, solid[j].box), `${solid[i].id}/${solid[j].id}`).toBe(false)
