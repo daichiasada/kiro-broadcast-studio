@@ -19,6 +19,7 @@ import { skyExtraBoxes } from './skyextras'
 import { shopBoxes } from './shops'
 import { signageBoxes } from './signage'
 import { streetBoxes } from './street'
+import { streetsideBoxes } from './streetside'
 import { tilePropBoxes } from './tileprops'
 
 export type NamedBox = { id: string; box: Box }
@@ -46,6 +47,7 @@ export const DECORATION_SOURCES: Record<string, () => NamedBox[]> = {
   sky: skyBoxes,
   skyextras: skyExtraBoxes,
   street: streetBoxes,
+  streetside: streetsideBoxes,
   tileprops: tilePropBoxes,
 }
 
