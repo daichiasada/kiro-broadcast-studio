@@ -1,4 +1,8 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 
@@ -51,12 +55,26 @@ describe('dependencies (R16.29)', () => {
 })
 
 describe('production JS size (R16.29)', () => {
-  const assets = new URL('../../dist/assets/', import.meta.url)
-  // dist/ exists only after `npm run build`; `npm run check` builds after the tests, so this runs on the previous build.
-  it.skipIf(!existsSync(assets))('grows by 15 kB gzip or less over the recorded baseline', () => {
-    const total = readdirSync(assets)
-      .filter((n) => n.endsWith('.js'))
-      .reduce((sum, n) => sum + gzipSync(readFileSync(new URL(n, assets)), { level: 9 }).length, 0)
-    expect(total).toBeLessThanOrEqual(BASELINE_GZIP_BYTES + LIMIT_BYTES)
-  })
+  // `npm run check` builds after the tests, so a fresh CI checkout has no dist/. The test then builds the
+  // app into a temporary folder itself, so the limit is enforced in CI and never skipped. A local dist/ is
+  // not reused, because it can be stale.
+  it('grows by 15 kB gzip or less over the recorded baseline', () => {
+    const root = fileURLToPath(new URL('../../', import.meta.url))
+    const out = mkdtempSync(join(tmpdir(), 'bundle-size-'))
+    try {
+      execFileSync('npx', ['vite', 'build', '--mode', 'production', '--outDir', out, '--emptyOutDir'], {
+        cwd: root,
+        stdio: 'pipe',
+        // vitest sets NODE_ENV=test, which would build development React; measure the production build.
+        env: { ...process.env, NODE_ENV: 'production' },
+      })
+      const dir = join(out, 'assets')
+      const files = readdirSync(dir).filter((n) => n.endsWith('.js'))
+      expect(files.length, 'built JS files').toBeGreaterThan(0)
+      const total = files.reduce((sum, n) => sum + gzipSync(readFileSync(join(dir, n)), { level: 9 }).length, 0)
+      expect(total).toBeLessThanOrEqual(BASELINE_GZIP_BYTES + LIMIT_BYTES)
+    } finally {
+      rmSync(out, { recursive: true, force: true })
+    }
+  }, 180_000)
 })
