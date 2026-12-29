@@ -19,6 +19,7 @@ import { TownInteriors } from './TownInteriors'
 import { TownFacades } from './TownFacades'
 import { TownStreet } from './TownStreet'
 import { TownGroundDetails } from './TownGroundDetails'
+import { TownTileProps } from './TownTileProps'
 
 export { STATION_SIGN } from './TownBuildings'
 
@@ -164,6 +165,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <TownGround />
       <TownScenery />
       <RadioTower signal={signalOf(block)} />
+      <TownTileProps />
       <ServiceTiles tiles={tiles} selected={selected} onSelect={onSelect} />
       <TownSkyDetails />
       {/* Before the buildings in the tab order, so tabbing from the station still reaches its Kiros (R16.11) */}
