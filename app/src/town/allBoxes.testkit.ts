@@ -7,6 +7,7 @@ import { flagBoxes } from './flags'
 import { floorBoxes } from './floors'
 import { gardenBoxes } from './garden'
 import { groundBoxes } from './ground'
+import { homeExteriorBoxes } from './homeexterior'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
 import { libraryBoxes } from './library'
 import { lineBoxes } from './lines'
@@ -42,6 +43,7 @@ export const DECORATION_SOURCES: Record<string, () => NamedBox[]> = {
   floors: floorBoxes,
   garden: gardenBoxes,
   ground: groundBoxes,
+  homeexterior: homeExteriorBoxes,
   interiors: interiorBoxes,
   library: libraryBoxes,
   lines: lineBoxes,

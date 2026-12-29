@@ -30,6 +30,7 @@ export const PALETTE = {
   rooftop: { panel: '#3b6ea8', panelLine: '#bfdbfe', planter: '#c47f4a', leaf: '#4d9a5f', leafLight: '#7cc48a', glass: '#bfdbfe', wood: '#a8723c', bird: '#f87171' },
   streetside: { hydrant: '#dc2626', hydrantCap: '#fca5a5', post: '#6b7280', mail: '#2563eb', bollard: '#e5e7eb', bollardBand: '#dc2626', paw: '#92400e', cover: '#6b7280', coverEdge: '#374151', puddle: '#93c5fd', shine: '#eff6ff', ramp: '#facc15', rampDot: '#a16207' },
   towerSky: { brace: '#6b7280', insulator: '#f3f4f6', lamp: '#ef4444', lampEdge: '#991b1b', hills: '#a9c4a5', skyline: '#9fb3cf' },
+  homeExterior: { smoke: '#f3f4f6', smokeEdge: '#cbd5e1', plate: '#f3f4f6', plateEdge: '#6b7280', dot: '#374151', box: '#a8723c', boxEdge: '#5b3a1e', stem: '#2f6b3d', blooms: ['#f87171', '#fcd34d', '#f472b6'], mat: '#a16207', matEdge: '#78350f', matStripe: '#fcd34d' },
   roadTexture: { crack: '#1f2937', tyre: '#111827', grate: '#1f2937', grateBar: '#9ca3af', paint: '#f9fafb', gutter: '#9ca3af', pavement: '#d6d3d1', joint: '#78716c' },
   lines: { pole: '#8b6a47', wire: '#6b7280', pipe: '#8d96a3' },
   house: '#fff4d6',
