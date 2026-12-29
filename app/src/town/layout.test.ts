@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { KIROS, ROOMS } from '../catalog'
 import {
   ANTENNAS, BUILDING_BOX, CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, MAP_FONT,
-  MASTER_ROOM, MIN_TOWN_PX, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox,
+  BREAK_CORNER, MASTER_ROOM, MIN_TOWN_PX, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox,
   type Box, type Point,
 } from './layout'
 
@@ -167,5 +167,29 @@ describe('master control room', () => {
     expect(overlap(MASTER_ROOM.desk, MASTER_ROOM.monitors)).toBe(false)
     expect(overlap(MASTER_ROOM.lamp, MASTER_ROOM.monitors)).toBe(false)
     expect(MASTER_ROOM.lamp.h).toBeGreaterThanOrEqual(MAP_FONT)
+  })
+})
+
+describe('break corner', () => {
+  const props = Object.entries(BREAK_CORNER) as [string, Box][]
+  const f = FLOOR_BOX.gateway
+  const floorInset: Box = { x: f.x + 8, y: f.y + 6, w: f.w - 16, h: f.h - 12 }
+  it('sits inside the gateway floor', () => {
+    for (const [name, b] of props) expect(inside(b, floorInset), name).toBe(true)
+  })
+  it('does not overlap any Kiro hit box', () => {
+    for (const [name, b] of props)
+      for (const [slug, p] of Object.entries(KIRO_SPOT)) expect(overlap(b, hitBox(p)), `${name} vs ${slug}`).toBe(false)
+  })
+  it('keeps clear of the gateway visit boxes and the floor label card', () => {
+    const label: Box = { x: f.x + 12, y: f.y + 10, w: 260, h: 46 }
+    for (const [name, b] of props) {
+      for (const p of VISIT_SPOT.gateway) expect(overlap(b, hitBox(p)), `${name} vs visit box`).toBe(false)
+      expect(overlap(b, label), `${name} vs label`).toBe(false)
+    }
+  })
+  it('keeps the props apart', () => {
+    for (let i = 0; i < props.length; i++)
+      for (let j = i + 1; j < props.length; j++) expect(overlap(props[i][1], props[j][1]), `${props[i][0]} vs ${props[j][0]}`).toBe(false)
   })
 })

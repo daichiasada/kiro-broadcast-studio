@@ -32,6 +32,7 @@ export const PALETTE = {
   },
   tile: { on: '#16a34a', warn: '#d97706', off: '#6b7280', alert: '#dc2626' },
   masterRoom: { desk: '#6b7280', deskEdge: '#374151', screen: '#1f2937', screenGlow: '#38bdf8', lampOn: '#b91c1c', lampText: '#ffffff' },
+  breakCorner: { sofa: '#7c3aed', sofaDark: '#5b21b6', machine: '#4b5563', machineDark: '#1f2937', cup: '#f9fafb', lamp: '#22c55e', pot: '#b45309', leaf: '#15803d' },
   tape: '#f59e0b',
   tapeEdge: '#92400e',
   reel: '#6366f1',

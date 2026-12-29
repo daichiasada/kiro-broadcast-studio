@@ -58,6 +58,13 @@ export const MASTER_ROOM: { desk: Box; monitors: Box; lamp: Box } = {
   lamp: { x: 692, y: 526, w: 70, h: 28 },
 }
 
+/** Break corner props on the gateway floor (decoration only). They stay clear of the Kiro hit boxes, the visit points and the floor label card. */
+export const BREAK_CORNER: { sofa: Box; coffee: Box; plant: Box } = {
+  sofa: { x: 366, y: 478, w: 48, h: 30 },
+  coffee: { x: 712, y: 456, w: 34, h: 52 },
+  plant: { x: 748, y: 484, w: 12, h: 24 },
+}
+
 /** Windows of each station floor that a visiting Kiro can use (R16.9). */
 export const VISIT_SPOT: Record<FloorId, Point[]> = {
   programming: [{ x: 520, y: 325 }, { x: 640, y: 325 }],
