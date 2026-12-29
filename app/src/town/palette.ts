@@ -21,6 +21,7 @@ export const PALETTE = {
   tileProps: { body: '#9ca3af', slot: '#4b5563', led: '#22c55e', cable: '#374151' },
   signage: { body: '#9ca3af', slot: '#4b5563', dish: '#f3f4f6', lamp: '#fcd34d', beacon: '#ef4444' },
   park: { rim: '#d9efe0', water: '#7cc4e8', waterDark: '#4f9fcc', pad: '#4d9a5f', wood: '#a8723c', woodDark: '#5b3a1e', stone: '#d1d5db', stoneDark: '#9ca3af', jet: '#e0f2fe', reed: '#6fa85a', reedHead: '#78350f' },
+  parkExtra: { path: '#e9d8b4', pathEdge: '#c9b184', paving: '#e5e7eb', pavingEdge: '#b6bcc6', lotus: '#f9a8d4', lotusEdge: '#be185d', blanketA: '#fecaca', blanketB: '#ef4444', stone: '#cbd1d9', stoneEdge: '#7b8492', stump: '#a8723c', stumpTop: '#e0b883', stumpRing: '#7a5230', post: '#7a5230', board: '#e0b883' },
   flags: { pole: '#6b7280', string: '#4b5563', pennants: ['#f87171', '#fcd34d', '#60a5fa', '#6fcf97'], flags: ['#f87171', '#60a5fa', '#fcd34d'], banner: '#a78bfa', bannerTrim: '#fcd34d' },
   posters: { papers: ['#f87171', '#60a5fa', '#fcd34d', '#a78bfa'], bar: '#ffffff', star: '#fef3c7', frame: '#6b7280', cork: '#c08a4f', corkEdge: '#8a5a2b', notes: ['#fef9c3', '#fecaca', '#bfdbfe'], pin: '#e05a5a', clockFace: '#ffffff', clockRim: '#4b5563', hand: '#1f2937' },
   plants: { soil: '#7a5230', soilEdge: '#5b3a1e', hedge: '#4d9a5f', hedgeLight: '#7cc48a', hedgeEdge: '#2f6b3d', shrub: '#5fae6e', shrubLight: '#8fd19b', pot: '#c47f4a', potEdge: '#8a5a2b', stem: '#2f6b3d', blooms: ['#f87171', '#fcd34d', '#f472b6', '#a78bfa', '#ffffff'] },

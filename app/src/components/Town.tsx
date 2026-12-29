@@ -25,6 +25,7 @@ import { TownGroundDetails } from './TownGroundDetails'
 import { TownTileProps } from './TownTileProps'
 import { TownSignage } from './TownSignage'
 import { TownPark } from './TownPark'
+import { TownParkExtra, TownParkGround } from './TownParkExtra'
 import { TownFlags } from './TownFlags'
 import { TownPosters } from './TownPosters'
 import { TownPlants } from './TownPlants'
@@ -177,6 +178,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <g data-camera data-view={openBuilding ?? 'town'} style={{ transform: camera, transformOrigin: '0 0', transition: `transform ${CAMERA_MS}ms ease-in-out` }}>
       <SkyBackdrop />
       <TownGround />
+      <TownParkGround />
       <TownScenery />
       <RadioTower signal={signalOf(block)} />
       <TownTileProps />
@@ -227,6 +229,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <TownSignage />
       <TownSignDetail openBuilding={openBuilding} />
       <TownPark />
+      <TownParkExtra />
       <TownFlags />
       <TownPosters />
       <TownPlants />

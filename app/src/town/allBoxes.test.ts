@@ -3,7 +3,7 @@ import { DECORATION_SOURCES, allDecorationBoxes } from './allBoxes.testkit'
 
 const modules = import.meta.glob(['./*.ts', '!./*.test.ts', '!./*.testkit.ts'], { eager: true }) as Record<string, Record<string, unknown>>
 // Subsets of a module whose full list is already in the helper.
-const SUBSETS = new Set(['parkSolidBoxes'])
+const SUBSETS = new Set(['parkSolidBoxes', 'parkExtraSolidBoxes', 'parkExtraGroundBoxes'])
 
 describe('allDecorationBoxes', () => {
   it('has a source for every exported *Boxes function of the town modules', () => {
