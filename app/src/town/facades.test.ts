@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BREAK_CORNER, BUILDING_BOX, CM_SHELF, DELIVERY, DOORS, FLOOR_BOX, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, MASTER_ROOM, PROGRAM_SHELF, VISIT_SPOT, type Box, type HouseId, type Point, type TownBuildingId, SIGN_BOX, TOWER_BOX } from './layout'
+import { BREAK_CORNER, CM_SHELF, DELIVERY, DOORS, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, KIRO_SPOT, MASTER_ROOM, PROGRAM_SHELF, VISIT_SPOT, type Box, type HouseId, type Point, type TownBuildingId, SIGN_BOX, TOWER_BOX, STATION_NAME_BOX, labelCards, hitBox } from './layout'
 import { FACADES, facadeItems, houseAwning } from './facades'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
 import { PALETTE } from './palette'
@@ -11,16 +11,12 @@ const inside = (inner: Box, outer: Box) =>
   inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 const pointIn = (p: Point, b: Box) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
-const hitBox = (p: Point): Box => ({ x: p.x - KIRO_HIT / 2, y: p.y - KIRO_HIT / 2, w: KIRO_HIT, h: KIRO_HIT })
 
 // The On air sign (layout.ts SIGN_BOX) and the station name text in the roof band (centered, bold, MAP_FONT).
-const STATION_NAME: Box = { x: 440, y: 232, w: 240, h: 26 }
+const STATION_NAME = STATION_NAME_BOX
 const tower = TOWER_BOX
 // The cutaway label cards (TownBuildings.tsx CutawayLabels).
-const labelCards: Box[] = [
-  ...Object.values(FLOOR_BOX).map((b) => ({ x: b.x + 12, y: b.y + 10, w: 260, h: 46 })),
-  ...(['agency', 'production'] as const).map((id) => ({ x: BUILDING_BOX[id].x + 12, y: BUILDING_BOX[id].y + 10, w: 210, h: 46 })),
-]
+const cards = labelCards()
 const houses = Object.keys(HOUSE_BOX) as HouseId[]
 const ids = Object.keys(FACADES) as TownBuildingId[]
 const items = facadeItems()
@@ -76,7 +72,7 @@ describe('facade details', () => {
     for (const { id, box } of items) for (const o of others) expect(overlap(box, o), id).toBe(false)
   })
   it('keeps every item off the cutaway label cards', () => {
-    for (const { id, box } of items) for (const o of labelCards) expect(overlap(box, o), id).toBe(false)
+    for (const { id, box } of items) for (const o of cards) expect(overlap(box, o), id).toBe(false)
   })
   it('keeps every item off the roof props, the chimneys and the antennas (#90)', () => {
     for (const { id, box } of items) {

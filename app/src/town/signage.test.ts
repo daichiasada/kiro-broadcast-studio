@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUILDING_BOX, FLOOR_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, SKY_BOX, VIEW, type Box, type Point, SIGN_BOX, TOWER_BOX } from './layout'
+import { BUILDING_BOX, FLOOR_BOX, HOUSE_BOX, KIRO_SPOT, SKY_BOX, VIEW, type Box, type Point, SIGN_BOX, TOWER_BOX, STATION_NAME_BOX, hitBox } from './layout'
 import { PALETTE } from './palette'
 import { allDecorationBoxes } from './allBoxes.testkit'
 import { BAND_ITEMS, DISH, MAST, POLE_ITEMS, drawnBox, signageBoxes } from './signage'
@@ -7,11 +7,10 @@ import { BAND_ITEMS, DISH, MAST, POLE_ITEMS, drawnBox, signageBoxes } from './si
 const inside = (inner: Box, outer: Box) =>
   inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
-const hitBox = (p: Point): Box => ({ x: p.x - KIRO_HIT / 2, y: p.y - KIRO_HIT / 2, w: KIRO_HIT, h: KIRO_HIT })
 
 // Geometry drawn elsewhere: the sign and tower come from layout.ts.
-// The station name text in the roof band (bold 18 units, centered at the building middle).
-const NAME_TEXT: Box = { x: 455, y: 234, w: 210, h: 26 }
+// The station name text in the roof band (layout.ts).
+const NAME_TEXT = STATION_NAME_BOX
 const STATION = BUILDING_BOX.station
 const ROOF_BAND_BOTTOM = FLOOR_BOX.programming.y
 

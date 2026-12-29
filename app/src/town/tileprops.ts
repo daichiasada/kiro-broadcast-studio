@@ -3,9 +3,8 @@
 // ground, the racks and antennas stand on the tile row top edge, and the mini clouds fill free sky around the big
 // cloud (tileprops.test.ts checks that nothing touches a tile, a label or another decoration).
 import { SERVICES } from '../awsServices'
-import type { Box } from './layout'
-import { SKY_BOX, TOWER } from './layout'
-import type { SkyCloud } from './roofs'
+import { SKY_BOX, TOWER, bx, type Box } from './layout'
+import { cloudBox, type SkyCloud } from './roofs'
 
 /** The service tile row as drawn by TownSky.tsx: one row of equal tiles, centered. */
 export const TILE_W = 168
@@ -40,13 +39,13 @@ export const TILE_STANDS: TileStand[] = SERVICES.map((_, i) => {
 /** Server racks and antennas standing on the top edge of the tile row, clear of the tiles. */
 export interface SkyProp { kind: 'rack' | 'antenna'; box: Box }
 export const SKY_PROPS: SkyProp[] = [
-  { kind: 'rack', box: { x: 60, y: 92, w: 16, h: 22 } },
-  { kind: 'rack', box: { x: 160, y: 92, w: 16, h: 22 } },
-  { kind: 'antenna', box: { x: 250, y: 88, w: 12, h: 26 } },
-  { kind: 'rack', box: { x: 330, y: 92, w: 16, h: 22 } },
-  { kind: 'antenna', box: { x: 400, y: 90, w: 12, h: 24 } },
-  { kind: 'rack', box: { x: 900, y: 92, w: 16, h: 22 } },
-  { kind: 'antenna', box: { x: 1000, y: 88, w: 12, h: 26 } },
+  { kind: 'rack', box: bx(60, 92, 16, 22) },
+  { kind: 'rack', box: bx(160, 92, 16, 22) },
+  { kind: 'antenna', box: bx(250, 88, 12, 26) },
+  { kind: 'rack', box: bx(330, 92, 16, 22) },
+  { kind: 'antenna', box: bx(400, 90, 12, 24) },
+  { kind: 'rack', box: bx(900, 92, 16, 22) },
+  { kind: 'antenna', box: bx(1000, 88, 12, 26) },
 ]
 
 /** Extra mini clouds around the big cloud and over the tile row. */
@@ -56,7 +55,6 @@ export const MINI_CLOUDS: SkyCloud[] = [
   { cx: 750, cy: 104, rx: 18, ry: 6 },
   { cx: 1050, cy: 100, rx: 18, ry: 6 },
 ]
-export const miniCloudBox = (c: SkyCloud): Box => ({ x: c.cx - c.rx, y: c.cy - c.ry, w: c.rx * 2, h: c.ry * 2 })
 
 /** Every box of these props, for overlap checks. */
 export function tilePropBoxes(): { id: string; box: Box }[] {
@@ -67,6 +65,6 @@ export function tilePropBoxes(): { id: string; box: Box }[] {
       ...(s.cable ? [{ id: `tile${s.tile}-cable`, box: s.cable }] : []),
     ]),
     ...SKY_PROPS.map((p, i) => ({ id: `${p.kind}${i}`, box: p.box })),
-    ...MINI_CLOUDS.map((c, i) => ({ id: `mini${i}`, box: miniCloudBox(c) })),
+    ...MINI_CLOUDS.map((c, i) => ({ id: `mini${i}`, box: cloudBox(c) })),
   ]
 }

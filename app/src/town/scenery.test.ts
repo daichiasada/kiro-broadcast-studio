@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { BUILDING_BOX, DELIVERY, DOORS, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, MAP_FONT, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER_BOX, VIEW, VISIT_SPOT, type Box, type Point, GROUND_BENCH, GROUND_PARK, LAMPS, SIGN_BOX, TREES, groundLampBox, treeBox } from './layout'
+import { BUILDING_BOX, DELIVERY, DOORS, HOUSE_BOX, KIRO_SPOT, MAP_FONT, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER_BOX, VIEW, VISIT_SPOT, type Box, type Point, GROUND_BENCH, GROUND_PARK, LAMPS, SIGN_BOX, TREES, groundLampBox, treeBox, hitBox } from './layout'
 import { BED_FLOWERS, CROSSWALKS, FLOWER_BEDS, HOMES_SIGN, SCENERY_LAMPS, lampBox, sceneryBoxes } from './scenery'
 
 const inside = (inner: Box, outer: Box) =>
   inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 const pointIn = (p: Point, b: Box) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
-const hitBox = (p: Point): Box => ({ x: p.x - KIRO_HIT / 2, y: p.y - KIRO_HIT / 2, w: KIRO_HIT, h: KIRO_HIT })
 const around = (p: Point, r: number): Box => ({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r })
 
 // Existing ground props of TownGround (trees, lamp posts, bench, park), as boxes. Read from layout.ts, the values TownGround draws.

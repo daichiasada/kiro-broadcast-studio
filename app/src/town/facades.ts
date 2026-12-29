@@ -2,8 +2,7 @@
 // Pure data in SVG units of the town view box: entrance awnings, doors and windows of different shapes.
 // Every item sits inside its own building, outside the glass area drawn inside it, and clear of the tower,
 // the On air sign, the Kiro hit boxes, the interior props, the roof props and the scenery (facades.test.ts checks it).
-import type { Box, HouseId, TownBuildingId } from './layout'
-import { BUILDING_BOX, HOUSE_BOX } from './layout'
+import { BUILDING_BOX, HOUSE_BOX, bx, type Box, type HouseId, type TownBuildingId } from './layout'
 
 export type WindowKind = 'round' | 'arch' | 'shutter' | 'square'
 export interface FacadeWindow { kind: WindowKind; box: Box }
@@ -17,35 +16,35 @@ export interface BuildingFacade { awnings: Awning[]; doors: Box[]; windows: Faca
  */
 export const FACADES: Record<TownBuildingId, BuildingFacade> = {
   agency: {
-    awnings: [{ box: { x: 242, y: 386, w: 28, h: 10 }, stripes: 4 }],
-    doors: [{ x: 246, y: 396, w: 20, h: 44 }],
+    awnings: [{ box: bx(242, 386, 28, 10), stripes: 4 }],
+    doors: [bx(246, 396, 20, 44)],
     windows: [
-      { kind: 'round', box: { x: 36, y: 312, w: 18, h: 18 } },
-      { kind: 'arch', box: { x: 36, y: 340, w: 18, h: 26 } },
-      { kind: 'shutter', box: { x: 36, y: 378, w: 18, h: 24 } },
-      { kind: 'arch', box: { x: 247, y: 312, w: 18, h: 26 } },
-      { kind: 'square', box: { x: 247, y: 350, w: 18, h: 18 } },
+      { kind: 'round', box: bx(36, 312, 18, 18) },
+      { kind: 'arch', box: bx(36, 340, 18, 26) },
+      { kind: 'shutter', box: bx(36, 378, 18, 24) },
+      { kind: 'arch', box: bx(247, 312, 18, 26) },
+      { kind: 'square', box: bx(247, 350, 18, 18) },
     ],
   },
   production: {
-    awnings: [{ box: { x: 242, y: 596, w: 28, h: 10 }, stripes: 4 }],
-    doors: [{ x: 246, y: 606, w: 20, h: 44 }],
+    awnings: [{ box: bx(242, 596, 28, 10), stripes: 4 }],
+    doors: [bx(246, 606, 20, 44)],
     windows: [
-      { kind: 'square', box: { x: 36, y: 532, w: 18, h: 18 } },
-      { kind: 'shutter', box: { x: 36, y: 560, w: 18, h: 24 } },
-      { kind: 'round', box: { x: 36, y: 596, w: 18, h: 18 } },
-      { kind: 'round', box: { x: 247, y: 532, w: 18, h: 18 } },
-      { kind: 'arch', box: { x: 247, y: 562, w: 18, h: 26 } },
+      { kind: 'square', box: bx(36, 532, 18, 18) },
+      { kind: 'shutter', box: bx(36, 560, 18, 24) },
+      { kind: 'round', box: bx(36, 596, 18, 18) },
+      { kind: 'round', box: bx(247, 532, 18, 18) },
+      { kind: 'arch', box: bx(247, 562, 18, 26) },
     ],
   },
   station: {
-    awnings: [{ box: { x: 356, y: 590, w: 34, h: 10 }, stripes: 5 }],
-    doors: [{ x: 360, y: 600, w: 26, h: 44 }],
+    awnings: [{ box: bx(356, 590, 34, 10), stripes: 5 }],
+    doors: [bx(360, 600, 26, 44)],
     windows: [
-      { kind: 'round', box: { x: 362, y: 238, w: 14, h: 14 } },
-      { kind: 'round', box: { x: 384, y: 238, w: 14, h: 14 } },
-      { kind: 'round', box: { x: 722, y: 238, w: 14, h: 14 } },
-      { kind: 'round', box: { x: 744, y: 238, w: 14, h: 14 } },
+      { kind: 'round', box: bx(362, 238, 14, 14) },
+      { kind: 'round', box: bx(384, 238, 14, 14) },
+      { kind: 'round', box: bx(722, 238, 14, 14) },
+      { kind: 'round', box: bx(744, 238, 14, 14) },
     ],
   },
 }

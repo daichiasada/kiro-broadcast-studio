@@ -1,5 +1,5 @@
 import { PALETTE } from '../town/palette'
-import { C, E, G, L, P, R } from './townShapes'
+import { C, E, G, L, P, R, RB } from './townShapes'
 import { BIRDS, ROOF_PROPS, SKY_CLOUDS, SUN, chimneyBox, type RoofProp } from '../town/roofs'
 import { HOUSE_BOX, type HouseId } from '../town/layout'
 
@@ -56,7 +56,7 @@ export function TownRoofDetails() {
         const b = chimneyBox(id)
         return (
           <g key={id}>
-            {R(b.x, b.y, b.w, b.h, PALETTE.roofSky.chimney, undefined, PALETTE.outline, 1)}
+            {RB(b, PALETTE.roofSky.chimney, undefined, PALETTE.outline, 1)}
             {R(b.x - 2, b.y - 3, b.w + 4, 4, PALETTE.roofSky.unitDark, 1, PALETTE.outline, 1)}
           </g>
         )

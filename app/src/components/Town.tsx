@@ -6,7 +6,7 @@ import type { Tile } from '../awsServices'
 import { KiroCharacter } from './KiroCharacter'
 import { bubbleFor, type AmbientBubble } from '../ambient'
 import type { HabitPlay } from '../useAlive'
-import { CM_SHELF, CUTAWAY_VIEW, DELIVERY, DOORS, KIRO_SPOT, MIN_TOWN_PX, PROGRAM_SHELF, VIEW, VISIT_SPOT, roomBox, shelfSlot, type FloorId, type Point, type Shelf, type TownBuildingId } from '../town/layout'
+import { CM_SHELF, CUTAWAY_VIEW, DELIVERY, DOORS, FEET, KIRO_SPOT, SKY_BUBBLE, MIN_TOWN_PX, PROGRAM_SHELF, VIEW, VISIT_SPOT, roomBox, shelfSlot, type FloorId, type Point, type Shelf, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
 import { C, P, R } from './townShapes'
 import { TownRoofDetails, TownSkyDetails } from './TownRoofs'
@@ -40,8 +40,6 @@ export { STATION_SIGN } from './TownBuildings'
 /** The camera zoom takes 350 ms (R16.11: 400 ms or less). */
 const CAMERA_MS = 350
 const KIRO_SCALE = 0.6
-/** Distance from a spot (the center of the hit box) down to the feet. */
-const FEET = 27
 /** A shelf rack drawn behind the items of one shelf. Decoration only. */
 function Rack({ shelf }: { shelf: Shelf }) {
   const { x, y, w, h } = shelf.rack
@@ -56,7 +54,7 @@ function Rack({ shelf }: { shelf: Shelf }) {
 function Tape() {
   return (
     <g transform="translate(-14 -9)">
-      <rect width="28" height="18" rx="3" fill={PALETTE.tape} stroke={PALETTE.tapeEdge} />
+      {R(undefined, undefined, 28, 18, PALETTE.tape, 3, PALETTE.tapeEdge)}
       {C(9, 9, 3.5, PALETTE.cardFill)}
       {C(19, 9, 3.5, PALETTE.cardFill)}
     </g>
@@ -77,7 +75,7 @@ function Reel() {
 function Envelope({ color }: { color: string }) {
   return (
     <g transform="translate(-13 -9)">
-      <rect width="26" height="18" rx="2" fill={PALETTE.cardFill} stroke={color} strokeWidth="2" />
+      {R(undefined, undefined, 26, 18, PALETTE.cardFill, 2, color, 2)}
       {P('M0 0 L13 10 L26 0', 'none', color, 2)}
     </g>
   )
@@ -253,7 +251,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
               />
             </g>
             {bubble && (
-              <foreignObject x={inSky ? 40 : -bw / 2} y={inSky ? -115 : -160} width={bw} height="90">
+              <foreignObject x={inSky ? SKY_BUBBLE.dx : -bw / 2} y={inSky ? SKY_BUBBLE.dy : -160} width={bw} height={SKY_BUBBLE.h}>
                 <div className="bubble-wrap">
                   {bubble.ambient ? (
                     <div className="bubble" data-ambient="true" aria-live="off">{bubble.text}</div>

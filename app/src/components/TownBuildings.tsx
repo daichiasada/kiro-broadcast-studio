@@ -1,7 +1,7 @@
-import { BUILDINGS, ROOMS, type RoomId } from '../catalog'
-import { ANTENNAS, GROUND_BENCH, GROUND_PARK, LAMP, LAMPS, SIGN_BOX, TREE, TREES, type Box, BREAK_CORNER, BUILDING_BOX, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, MAP_FONT, MASTER_ROOM, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
+import { BUILDINGS, ROOMS } from '../catalog'
+import { ANTENNAS, GROUND_BENCH, GROUND_PARK, LAMP, LAMPS, SIGN_BOX, TREE, TREES, type Box, BREAK_CORNER, BUILDING_BOX, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, MAP_FONT, MASTER_ROOM, labelCard, type LabelRoom, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
-import { C, G, L, R } from './townShapes'
+import { C, G, L, R, RB } from './townShapes'
 import { signText } from '../town/status'
 
 /** The words on the signboard of the Broadcast Station (R16.1, Q1). Plain text only. */
@@ -24,15 +24,11 @@ export function TownGround() {
     <g aria-hidden="true">
       {R(0, 180, 1200, 540, PALETTE.ground)}
       <rect x={GROUND_PARK.x} y={GROUND_PARK.y} width={GROUND_PARK.w} height={GROUND_PARK.h} rx="14" fill={PALETTE.tree} fillOpacity="0.35" />
-      {R(GROUND_BENCH.x, GROUND_BENCH.y, GROUND_BENCH.w, GROUND_BENCH.h, PALETTE.bench, 3)}
+      {RB(GROUND_BENCH, PALETTE.bench, 3)}
       {STREETS.map((s) => (
         <g key={s.id} data-street={s.id}>
-          {R(s.box.x, s.box.y, s.box.w, s.box.h, PALETTE.street)}
-          {s.box.w > s.box.h ? (
-            <line x1={s.box.x} y1={s.box.y + s.box.h / 2} x2={s.box.x + s.box.w} y2={s.box.y + s.box.h / 2} stroke={PALETTE.streetMark} strokeWidth="3" strokeDasharray="24 20" />
-          ) : (
-            <line x1={s.box.x + s.box.w / 2} y1={s.box.y} x2={s.box.x + s.box.w / 2} y2={s.box.y + s.box.h} stroke={PALETTE.streetMark} strokeWidth="3" strokeDasharray="24 20" />
-          )}
+          {RB(s.box, PALETTE.street)}
+          <StreetMark b={s.box} />
         </g>
       ))}
       {TREES.map((t, i) => (
@@ -49,6 +45,14 @@ export function TownGround() {
       ))}
     </g>
   )
+}
+
+/** The dashed middle line of a street, along its long side. */
+function StreetMark({ b }: { b: Box }) {
+  const across = b.w > b.h
+  const cx = b.x + b.w / 2
+  const cy = b.y + b.h / 2
+  return <line x1={across ? b.x : cx} y1={across ? cy : b.y} x2={across ? b.x + b.w : cx} y2={across ? cy : b.y + b.h} stroke={PALETTE.streetMark} strokeWidth="3" strokeDasharray="24 20" />
 }
 
 interface BuildingProps {
@@ -94,17 +98,17 @@ export function TownBuilding({ id, selected, open = false, onSelect }: BuildingP
             const r = FLOOR_BOX[f]
             const room = ROOMS.find((x) => x.id === f)
             const g = FLOOR_INSET(r)
-            return R(g.x, g.y, g.w, g.h, room?.color, 6, PALETTE.outline, 1, f)
+            return RB(g, room?.color, 6, PALETTE.outline, 1, f)
           })}
           <g aria-hidden="true">
-            {Object.entries(FLOOR_SLAB).map(([k, s]) => R(s.x, s.y, s.w, s.h, PALETTE.roof, undefined, PALETTE.outline, 1, k))}
+            {Object.entries(FLOOR_SLAB).map(([k, s]) => RB(s, PALETTE.roof, undefined, PALETTE.outline, 1, k))}
           </g>
           <g aria-hidden="true">
             {FLOORS.map((f) => {
               const { box, text } = FLOOR_PLATE[f]
               return (
                 <g key={f}>
-                  {R(box.x, box.y, box.w, box.h, PALETTE.cardFill, 4, PALETTE.outline, 1)}
+                  {RB(box, PALETTE.cardFill, 4, PALETTE.outline, 1)}
                   <text x={box.x + box.w / 2} y={box.y + 21} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{text}</text>
                 </g>
               )
@@ -126,18 +130,18 @@ export function TownBuilding({ id, selected, open = false, onSelect }: BuildingP
 
 /** Floor and room labels with their IT layer. They exist only while the building is open (R16.10). */
 function CutawayLabels({ id }: { id: TownBuildingId }) {
-  const rooms: { room: RoomId; box: Box }[] =
-    id === 'station' ? FLOORS.map((f) => ({ room: f, box: FLOOR_BOX[f] })) : [{ room: id, box: BUILDING_BOX[id] }]
+  const rooms: LabelRoom[] = id === 'station' ? FLOORS : [id]
   return (
     <g data-cutaway={id} aria-hidden="false">
-      {rooms.map(({ room, box }) => {
+      {rooms.map((room) => {
         const r = ROOMS.find((x) => x.id === room)
         if (!r) return null
+        const card = labelCard(room)
         return (
           <g key={room} data-floor={room}>
-            <rect x={box.x + 12} y={box.y + 10} width={id === 'station' ? 260 : 210} height="46" rx="6" fill={PALETTE.cardFill} fillOpacity="0.9" stroke={PALETTE.outline} strokeWidth="1" />
-            <text x={box.x + 20} y={box.y + 30} fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{r.name}</text>
-            <text x={box.x + 20} y={box.y + 50} fontSize={MAP_FONT} fill={PALETTE.text}>{`Layer: ${r.layer}`}</text>
+            <rect x={card.x} y={card.y} width={card.w} height={card.h} rx="6" fill={PALETTE.cardFill} fillOpacity="0.9" stroke={PALETTE.outline} strokeWidth="1" />
+            <text x={card.x + 8} y={card.y + 17} fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{r.name}</text>
+            <text x={card.x + 8} y={card.y + 35} fontSize={MAP_FONT} fill={PALETTE.text}>{`Layer: ${r.layer}`}</text>
           </g>
         )
       })}
@@ -203,11 +207,11 @@ function MasterRoom() {
   const screenH = (monitors.h - 8) / 3
   return (
     <g aria-hidden="true">
-      {R(monitors.x, monitors.y, monitors.w, monitors.h, c.deskEdge, 4)}
+      {RB(monitors, c.deskEdge, 4)}
       {[0, 1, 2].map((i) => R(monitors.x + 4, monitors.y + 4 + i * screenH, monitors.w - 8, screenH - 4, c.screen, 2, c.screenGlow, 1, i))}
-      {R(desk.x, desk.y, desk.w, desk.h, c.desk, 4, c.deskEdge, 2)}
+      {RB(desk, c.desk, 4, c.deskEdge, 2)}
       {[0, 1, 2, 3, 4].map((i) => R(desk.x + 8 + i * 16, desk.y + 8, 10, 6, c.deskEdge, 1, undefined, undefined, i))}
-      {R(lamp.x, lamp.y, lamp.w, lamp.h, c.lampOn, 6, c.deskEdge, 2)}
+      {RB(lamp, c.lampOn, 6, c.deskEdge, 2)}
       <text x={lamp.x + lamp.w / 2} y={lamp.y + 20} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={c.lampText}>ON AIR</text>
     </g>
   )
@@ -222,7 +226,7 @@ function BreakCorner() {
       {R(sofa.x, sofa.y, sofa.w, 12, c.sofaDark, 4)}
       {R(sofa.x, sofa.y + 10, sofa.w, sofa.h - 10, c.sofa, 4, c.sofaDark, 1)}
       {R(sofa.x - 2, sofa.y + 6, 8, sofa.h - 6, c.sofaDark, 3)}
-      {R(coffee.x, coffee.y, coffee.w, coffee.h, c.machine, 4, c.machineDark, 2)}
+      {RB(coffee, c.machine, 4, c.machineDark, 2)}
       {R(coffee.x + 6, coffee.y + 8, 22, 14, c.machineDark, 2)}
       {C(coffee.x + 24, coffee.y + 30, 3, c.lamp)}
       {R(coffee.x + 8, coffee.y + coffee.h - 14, 10, 9, c.cup, 2, c.machineDark, 1)}

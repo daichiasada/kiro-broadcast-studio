@@ -1,5 +1,5 @@
 import { PALETTE } from '../town/palette'
-import { C, E, P, R } from './townShapes'
+import { C, E, P, RB } from './townShapes'
 import { FOOTPATHS, GRAVEL, KERBS, PEBBLES, PEBBLE_R, SPECKLES, TUFTS } from '../town/ground'
 
 // Blades and dots are merged into one path each, so the whole layer stays a few dozen elements.
@@ -15,7 +15,7 @@ export function TownGroundDetails() {
       {P(speckPath, c.speck)}
       {FOOTPATHS.map((p) => (
         <g key={p.id}>
-          {p.slabs.map((s, i) => R(s.x, s.y, s.w, s.h, c.slab, 2, c.slabEdge, 1, i))}
+          {p.slabs.map((s, i) => RB(s, c.slab, 2, c.slabEdge, 1, i))}
         </g>
       ))}
       {GRAVEL.map((g, i) => (
@@ -24,7 +24,7 @@ export function TownGroundDetails() {
           {PEBBLES.map(([fx, fy], n) => C(g.x + g.w * fx, g.y + g.h * fy, PEBBLE_R, c.pebble, undefined, undefined, n))}
         </g>
       ))}
-      {KERBS.map((k, i) => R(k.x, k.y, k.w, k.h, c.kerb, undefined, undefined, undefined, i))}
+      {KERBS.map((k, i) => RB(k, c.kerb, undefined, undefined, undefined, i))}
     </g>
   )
 }

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { SERVICES } from '../awsServices'
-import { BUILDING_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, SKY_BOX, VIEW, type Box, type Point, SIGN_BOX, TOWER_BOX } from './layout'
+import { BUILDING_BOX, HOUSE_BOX, KIRO_SPOT, SKY_BOX, VIEW, type Box, type Point, SIGN_BOX, TOWER_BOX, TITLE_BOX, skyBubbleBox, hitBox } from './layout'
 import { facadeItems } from './facades'
 import { groundBoxes } from './ground'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
 import { PALETTE } from './palette'
-import { roofBoxes, skyBoxes } from './roofs'
+import { cloudBox, roofBoxes, skyBoxes } from './roofs'
+import { MAIN_CLOUDS } from './skyextras'
 import { sceneryBoxes } from './scenery'
 import { streetBoxes } from './street'
 import { MINI_CLOUDS, SKY_PROPS, TILE_STANDS, tileBox, tilePropBoxes } from './tileprops'
@@ -13,18 +14,18 @@ import { MINI_CLOUDS, SKY_PROPS, TILE_STANDS, tileBox, tilePropBoxes } from './t
 const inside = (inner: Box, outer: Box) =>
   inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
-const hitBox = (p: Point): Box => ({ x: p.x - KIRO_HIT / 2, y: p.y - KIRO_HIT / 2, w: KIRO_HIT, h: KIRO_HIT })
 
-// Geometry drawn elsewhere, the sign and tower come from layout.ts; the rest is copied here (keep in step with TownSky.tsx).
-const TITLE: Box = { x: 20, y: 10, w: 470, h: 26 }
-// The big cloud (ellipses at 600/545/665) as one box, and the two other clouds of TownSky.tsx.
+// Geometry drawn elsewhere, read from the modules that draw it: the sign, tower, title and the Engineer speech bubble
+// (layout.ts), and the clouds of TownSky.tsx (skyextras.ts MAIN_CLOUDS). The three ellipses of the big cloud count as one box.
+const TITLE = TITLE_BOX
 const CLOUDS: Box[] = [
-  { x: 480, y: 74, w: 242, h: 48 },
-  { x: 930, y: 29, w: 160, h: 30 },
-  { x: 114, y: 45, w: 152, h: 30 },
+  MAIN_CLOUDS.slice(0, 3).map(cloudBox).reduce((a, b) => {
+    const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y)
+    return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y }
+  }),
+  ...MAIN_CLOUDS.slice(3).map(cloudBox),
 ]
-// The Engineer speech bubble, shown above and right of the cloud Kiro.
-const BUBBLE: Box = { x: 640, y: 0, w: 260, h: 82 }
+const BUBBLE = skyBubbleBox(KIRO_SPOT.engineer)
 const GROUND_Y = 180
 
 const all = tilePropBoxes()

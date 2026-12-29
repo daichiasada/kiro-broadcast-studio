@@ -1,7 +1,7 @@
 import { FLOOR_TILES, FRAME, LOBBY_CLOCK, LOBBY_HANDS, LOBBY_PLANT, LOBBY_STROKE, MAT, RECEPTION, TILE, TRIM_H } from '../town/lobby'
 import { PALETTE } from '../town/palette'
 import { center, clockRadius, handEnd } from '../town/posters'
-import { C, L, R } from './townShapes'
+import { C, L, R, RB } from './townShapes'
 
 const h = LOBBY_STROKE / 2
 
@@ -15,7 +15,7 @@ export function TownLobby() {
   const { x: px, y: py, w: pw, h: ph } = LOBBY_PLANT
   return (
     <g aria-hidden="true" pointerEvents="none">
-      {R(f.x, f.y, f.w, f.h, c.tileLight)}
+      {RB(f, c.tileLight)}
       {Array.from({ length: f.w / TILE / 2 }, (_, i) => R(f.x + i * TILE * 2, f.y, TILE, f.h, c.tileDark, undefined, undefined, undefined, i))}
       {R(MAT.x + h, MAT.y + h, MAT.w - 1, MAT.h - 1, c.mat, 2, c.matEdge, LOBBY_STROKE)}
       {R(RECEPTION.x + h, RECEPTION.y + h, RECEPTION.w - 1, RECEPTION.h - 1, c.desk, 2, PALETTE.outline, LOBBY_STROKE)}

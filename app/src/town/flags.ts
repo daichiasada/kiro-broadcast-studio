@@ -1,7 +1,7 @@
 // Static flags, bunting and a banner pole (decoration only, no behaviour, no timers, no waving).
 // Pure data in SVG units of the town view box. Every item lies on free ground, clear of the buildings, streets,
 // Kiro hit boxes and the other enrichments (flags.test.ts checks it).
-import type { Box, Point } from './layout'
+import { bx, type Box, type Point } from './layout'
 
 /** A string of small triangular pennants. The string sags by SAG between two end posts, pennants hang below it. */
 export interface Bunting { box: Box; pennants: number }
@@ -11,7 +11,7 @@ export const PENNANT_W = 8
 export const PENNANT_H = 10
 
 /** Bunting strung over the plaza above the park, between the east street and the bus stop. */
-export const BUNTING: Bunting[] = [{ box: { x: 850, y: 230, w: 240, h: 20 }, pennants: 18 }]
+export const BUNTING: Bunting[] = [{ box: bx(850, 230, 240, 20), pennants: 18 }]
 
 /** A flag pole with a small flag at the top. The flag points right and fills the top of the box. */
 export interface FlagPole { box: Box; flagW: number; flagH: number }
@@ -21,13 +21,13 @@ export const FLAG_H = 8
 
 /** Poles beside the agency, beside the production company and at the west edge of the station entrance. */
 export const FLAG_POLES: FlagPole[] = [
-  { box: { x: 272, y: 394, w: 14, h: 42 }, flagW: FLAG_W, flagH: FLAG_H },
-  { box: { x: 272, y: 454, w: 14, h: 44 }, flagW: FLAG_W, flagH: FLAG_H },
-  { box: { x: 334, y: 556, w: 14, h: 46 }, flagW: FLAG_W, flagH: FLAG_H },
+  { box: bx(272, 394, 14, 42), flagW: FLAG_W, flagH: FLAG_H },
+  { box: bx(272, 454, 14, 44), flagW: FLAG_W, flagH: FLAG_H },
+  { box: bx(334, 556, 14, 46), flagW: FLAG_W, flagH: FLAG_H },
 ]
 
 /** A taller pole with a hanging banner on the grass of the park, left of the pond. */
-export const BANNER_POLE: Box = { x: 862, y: 360, w: 20, h: 64 }
+export const BANNER_POLE: Box = bx(862, 360, 20, 64)
 /** Size of the banner cloth that hangs from the top bar of the banner pole. */
 export const BANNER = { w: 14, h: 30 }
 

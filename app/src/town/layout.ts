@@ -3,26 +3,32 @@ import type { RoomId } from '../catalog'
 
 export interface Box { x: number; y: number; w: number; h: number }
 export interface Point { x: number; y: number }
+/** A box from its corner and size (short form for the data tables). */
+export const bx = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h })
+/** The box grown by `d` on every side. */
+export const grow = (b: Box, d: number): Box => ({ x: b.x - d, y: b.y - d, w: b.w + 2 * d, h: b.h + 2 * d })
+/** The hit rectangle of a Kiro standing at `p`. */
+export const hitBox = (p: Point): Box => ({ x: p.x - KIRO_HIT / 2, y: p.y - KIRO_HIT / 2, w: KIRO_HIT, h: KIRO_HIT })
 
-export const VIEW: Box = { x: 0, y: 0, w: 1200, h: 720 }
+export const VIEW: Box = bx(0, 0, 1200, 720)
 
-export const SKY_BOX: Box = { x: 0, y: 0, w: 1200, h: 180 }
+export const SKY_BOX: Box = bx(0, 0, 1200, 180)
 
 export type TownBuildingId = 'agency' | 'production' | 'station'
 export type FloorId = 'programming' | 'gateway' | 'infra'
 export type HouseId = 'home1' | 'home2' | 'home3'
 
 export const BUILDING_BOX: Record<TownBuildingId, Box> = {
-  agency: { x: 30, y: 250, w: 240, h: 190 },
-  production: { x: 30, y: 470, w: 240, h: 180 },
-  station: { x: 350, y: 230, w: 420, h: 420 },
+  agency: bx(30, 250, 240, 190),
+  production: bx(30, 470, 240, 180),
+  station: bx(350, 230, 420, 420),
 }
 
 // Three glass floors of 130 under a 30-unit roof band (sign and tower base).
 export const FLOOR_BOX: Record<FloorId, Box> = {
-  programming: { x: 350, y: 260, w: 420, h: 130 },
-  gateway: { x: 350, y: 390, w: 420, h: 130 },
-  infra: { x: 350, y: 520, w: 420, h: 130 },
+  programming: bx(350, 260, 420, 130),
+  gateway: bx(350, 390, 420, 130),
+  infra: bx(350, 520, 420, 130),
 }
 
 /** The drawn glass of a floor: the floor box inset by 8 on the sides and 6 above and below. */
@@ -49,22 +55,22 @@ export const FLOOR_PLATE: Record<FloorId, { box: Box; text: string }> = {
 }
 
 export const HOUSE_BOX: Record<HouseId, Box> = {
-  home1: { x: 860, y: 500, w: 100, h: 150 },
-  home2: { x: 970, y: 500, w: 100, h: 150 },
-  home3: { x: 1080, y: 500, w: 100, h: 150 },
+  home1: bx(860, 500, 100, 150),
+  home2: bx(970, 500, 100, 150),
+  home3: bx(1080, 500, 100, 150),
 }
 
 /** Residential area that holds the three houses and their antennas. */
-export const RESIDENTIAL_BOX: Box = { x: 850, y: 470, w: 330, h: 180 }
+export const RESIDENTIAL_BOX: Box = bx(850, 470, 330, 180)
 
 /** Size of the hit rectangle around a Kiro spot (R16.23: 40 units is 26 CSS px at the phone scale). */
 export const KIRO_HIT = 40
 
 /** Where each Kiro stands, as the center of its hit rectangle. Keyed by the stable slugs of `catalog.ts`. */
 export const KIRO_SPOT: Record<string, Point> = {
-  producer: { x: 420, y: 325 },
-  gateway: { x: 560, y: 455 },
-  ops: { x: 420, y: 585 },
+  producer: { x: 420, y: 334 },
+  gateway: { x: 600, y: 455 },
+  ops: { x: 420, y: 594 },
   master_control: { x: 700, y: 585 },
   engineer: { x: 600, y: 80 },
   cm_creator: { x: 150, y: 345 },
@@ -76,16 +82,16 @@ export const KIRO_SPOT: Record<string, Point> = {
 
 /** Master control room props on the infra floor (decoration only). They stay clear of every Kiro hit box, the visit points and the floor label card. */
 export const MASTER_ROOM: { desk: Box; monitors: Box; lamp: Box } = {
-  desk: { x: 630, y: 612, w: 90, h: 30 },
-  monitors: { x: 722, y: 560, w: 38, h: 82 },
-  lamp: { x: 692, y: 526, w: 70, h: 28 },
+  desk: bx(630, 612, 90, 30),
+  monitors: bx(722, 560, 38, 82),
+  lamp: bx(692, 526, 70, 28),
 }
 
 /** Break corner props on the gateway floor (decoration only). They stay clear of the Kiro hit boxes, the visit points and the floor label card. */
 export const BREAK_CORNER: { sofa: Box; coffee: Box; plant: Box } = {
-  sofa: { x: 366, y: 478, w: 48, h: 30 },
-  coffee: { x: 712, y: 456, w: 34, h: 52 },
-  plant: { x: 748, y: 484, w: 12, h: 24 },
+  sofa: bx(366, 478, 48, 30),
+  coffee: bx(712, 456, 34, 52),
+  plant: bx(748, 484, 12, 24),
 }
 
 /**
@@ -94,17 +100,17 @@ export const BREAK_CORNER: { sofa: Box; coffee: Box; plant: Box } = {
  */
 export interface Shelf { x0: number; step: number; y: number; count: number; rack: Box }
 export const SHELF_Y = FLOOR_BOX.programming.y + 113
-export const CM_SHELF: Shelf = { x0: 380, step: 34, y: SHELF_Y, count: 5, rack: { x: 362, y: 356, w: 172, h: 32 } }
-export const PROGRAM_SHELF: Shelf = { x0: 602, step: 30, y: SHELF_Y, count: 6, rack: { x: 586, y: 356, w: 182, h: 32 } }
+export const CM_SHELF: Shelf = { x0: 380, step: 34, y: SHELF_Y, count: 5, rack: bx(362, 356, 172, 32) }
+export const PROGRAM_SHELF: Shelf = { x0: 602, step: 30, y: SHELF_Y, count: 6, rack: bx(586, 356, 182, 32) }
 
 /** Center of slot `i` of a shelf. Slot `count` is the next free place, where a delivery ends. */
 export const shelfSlot = (s: Shelf, i: number): Point => ({ x: s.x0 + i * s.step, y: s.y })
 
 /** Windows of each station floor that a visiting Kiro can use (R16.9). */
 export const VISIT_SPOT: Record<FloorId, Point[]> = {
-  programming: [{ x: 520, y: 325 }, { x: 640, y: 325 }],
-  gateway: [{ x: 440, y: 455 }, { x: 680, y: 455 }],
-  infra: [{ x: 520, y: 585 }, { x: 610, y: 585 }],
+  programming: [{ x: 520, y: 334 }, { x: 640, y: 334 }],
+  gateway: [{ x: 440, y: 476 }, { x: 680, y: 455 }],
+  infra: [{ x: 520, y: 594 }, { x: 610, y: 594 }],
 }
 
 export type DoorId = 'agency' | 'production' | 'station'
@@ -123,9 +129,9 @@ export interface Street {
 }
 
 export const STREETS: Street[] = [
-  { id: 'west', box: { x: 290, y: 230, w: 40, h: 470 } },
-  { id: 'east', box: { x: 790, y: 230, w: 40, h: 470 } },
-  { id: 'main', box: { x: 0, y: 660, w: 1200, h: 40 } },
+  { id: 'west', box: bx(290, 230, 40, 470) },
+  { id: 'east', box: bx(790, 230, 40, 470) },
+  { id: 'main', box: bx(0, 660, 1200, 40) },
 ]
 
 /**
@@ -145,7 +151,7 @@ export const TOWER_HALF_W = 14
 export const TOWER_BOX: Box = { x: TOWER.x - TOWER_HALF_W, y: TOWER.topY, w: 2 * TOWER_HALF_W, h: TOWER.baseY - TOWER.topY }
 
 /** Where the "On air" sign hangs: above the station roof, right of the tower base. TownBuildings draws it from this box. */
-export const SIGN_BOX: Box = { x: 585, y: 190, w: 230, h: 34 }
+export const SIGN_BOX: Box = bx(585, 190, 230, 34)
 
 /** Ground props drawn by TownGround. TownBuildings draws them from these values and the overlap tests read the same ones. */
 export const TREES: Point[] = [
@@ -164,8 +170,8 @@ export const LAMPS: Point[] = [{ x: 330, y: 655 }, { x: 560, y: 655 }, { x: 790,
 export const LAMP = { poleH: 30, headDy: -33, headR: 5 }
 export const groundLampBox = (l: Point): Box => ({ x: l.x - LAMP.headR, y: l.y + LAMP.headDy - LAMP.headR, w: 2 * LAMP.headR, h: -(LAMP.headDy - LAMP.headR) })
 /** The wooded park area and the bench inside it. */
-export const GROUND_PARK: Box = { x: 850, y: 250, w: 330, h: 190 }
-export const GROUND_BENCH: Box = { x: 990, y: 395, w: 70, h: 14 }
+export const GROUND_PARK: Box = bx(850, 250, 330, 190)
+export const GROUND_BENCH: Box = bx(990, 395, 70, 14)
 
 /** Roof antenna tips of the three houses. */
 export const ANTENNAS: Record<HouseId, Point> = {
@@ -176,10 +182,33 @@ export const ANTENNAS: Record<HouseId, Point> = {
 
 /** Camera targets of a cutaway, in the same 5:3 shape as VIEW. */
 export const CUTAWAY_VIEW: Record<TownBuildingId, Box> = {
-  agency: { x: 0, y: 225, w: 400, h: 240 },
-  production: { x: 0, y: 440, w: 400, h: 240 },
-  station: { x: 210, y: 230, w: 700, h: 420 },
+  agency: bx(0, 225, 400, 240),
+  production: bx(0, 440, 400, 240),
+  station: bx(210, 230, 700, 420),
 }
+
+/**
+ * The cutaway label card of a room: name and IT layer on two lines at MAP_FONT. It sits in the top 44 units of the
+ * floor or building, above the hit box of every Kiro spot in that room, and each card is only as wide as its text,
+ * so no Kiro stands over it (layout.test.ts checks both). TownBuildings draws the card and its text from this box.
+ */
+export const LABEL_W = { programming: 260, gateway: 200, infra: 246, agency: 210, production: 210 }
+export type LabelRoom = keyof typeof LABEL_W
+export const labelCard = (room: LabelRoom): Box => {
+  const b = room === 'agency' || room === 'production' ? BUILDING_BOX[room] : FLOOR_BOX[room]
+  return { x: b.x + 12, y: b.y + 4, w: LABEL_W[room], h: 40 }
+}
+export const labelCards = (): Box[] => (Object.keys(LABEL_W) as LabelRoom[]).map(labelCard)
+
+/** The sky title text (drawn at 18 from x 20), the row of service tiles under it, and the station name in the roof band. */
+export const TITLE_BOX: Box = bx(20, 10, 470, 26)
+export const TILE_ROW: Box = bx(0, 116, 1200, 56)
+export const STATION_NAME_BOX: Box = bx(476, 232, 168, 26)
+
+/** The speech bubble of a Kiro in the sky, relative to its spot, and the distance from a spot down to the feet. */
+export const FEET = 27
+export const SKY_BUBBLE = { dx: 40, dy: -115, w: 260, h: 90 }
+export const skyBubbleBox = (p: Point): Box => ({ x: p.x + SKY_BUBBLE.dx, y: p.y + FEET + SKY_BUBBLE.dy, w: SKY_BUBBLE.w, h: SKY_BUBBLE.h })
 
 /** Text size on the map in SVG units, and the smallest town width in CSS px (R16.22). */
 export const MAP_FONT = 18

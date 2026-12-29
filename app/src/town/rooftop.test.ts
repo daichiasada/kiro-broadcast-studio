@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { BUILDING_BOX, KIRO_HIT, KIRO_SPOT, SIGN_BOX, TOWER_BOX, type Box, type Point } from './layout'
+import { BUILDING_BOX, KIRO_SPOT, SIGN_BOX, TOWER_BOX, type Box, hitBox } from './layout'
 import { PALETTE } from './palette'
 import { allDecorationBoxes } from './allBoxes.testkit'
 import { ROOFTOP_ITEMS, rooftopBoxes } from './rooftop'
 
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
-const hitBox = (p: Point): Box => ({ x: p.x - KIRO_HIT / 2, y: p.y - KIRO_HIT / 2, w: KIRO_HIT, h: KIRO_HIT })
 const all = rooftopBoxes()
 
 describe('rooftop extras', () => {

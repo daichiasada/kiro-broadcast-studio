@@ -1,8 +1,7 @@
 // Roof details and sky details (decoration only, no behaviour, no timers).
 // Pure data in SVG units of the town view box. Roof props sit on top of a roof edge, the sky props sit in free
 // sky between the title, the service tiles, the clouds of TownSky.tsx and the Engineer Kiro (roofs.test.ts checks it).
-import type { Box, HouseId, TownBuildingId } from './layout'
-import { HOUSE_BOX } from './layout'
+import { HOUSE_BOX, bx, type Box, type HouseId, type TownBuildingId } from './layout'
 
 export type RoofKind = 'ac' | 'vent' | 'tank' | 'dish'
 export interface RoofProp { kind: RoofKind; box: Box }
@@ -14,20 +13,20 @@ export interface RoofProp { kind: RoofKind; box: Box }
  */
 export const ROOF_PROPS: Record<TownBuildingId, RoofProp[]> = {
   agency: [
-    { kind: 'ac', box: { x: 40, y: 232, w: 36, h: 18 } },
-    { kind: 'vent', box: { x: 90, y: 236, w: 10, h: 14 } },
-    { kind: 'vent', box: { x: 108, y: 236, w: 10, h: 14 } },
-    { kind: 'tank', box: { x: 196, y: 226, w: 34, h: 24 } },
+    { kind: 'ac', box: bx(40, 232, 36, 18) },
+    { kind: 'vent', box: bx(90, 236, 10, 14) },
+    { kind: 'vent', box: bx(108, 236, 10, 14) },
+    { kind: 'tank', box: bx(196, 226, 34, 24) },
   ],
   production: [
-    { kind: 'vent', box: { x: 234, y: 458, w: 8, h: 12 } },
-    { kind: 'ac', box: { x: 246, y: 454, w: 22, h: 16 } },
+    { kind: 'vent', box: bx(234, 458, 8, 12) },
+    { kind: 'ac', box: bx(246, 454, 22, 16) },
   ],
   station: [
-    { kind: 'tank', box: { x: 380, y: 204, w: 34, h: 26 } },
-    { kind: 'ac', box: { x: 430, y: 212, w: 36, h: 18 } },
-    { kind: 'vent', box: { x: 480, y: 214, w: 10, h: 16 } },
-    { kind: 'dish', box: { x: 498, y: 206, w: 26, h: 24 } },
+    { kind: 'tank', box: bx(380, 204, 34, 26) },
+    { kind: 'ac', box: bx(430, 212, 36, 18) },
+    { kind: 'vent', box: bx(480, 214, 10, 16) },
+    { kind: 'dish', box: bx(498, 206, 26, 24) },
   ],
 }
 

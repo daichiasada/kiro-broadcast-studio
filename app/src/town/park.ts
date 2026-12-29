@@ -1,40 +1,40 @@
 // Pond corner of the park right of the station (decoration only, no behaviour, no timers, no flowing water).
 // Pure data in SVG units of the town view box. Everything lies on free grass inside the park area, clear of the
 // existing trees and bench, the Homes sign, the houses and the other enrichments (park.test.ts checks it).
-import type { Box } from './layout'
+import { bx, type Box } from './layout'
 
 /** The light green park area drawn by TownGround. */
-export const PARK_AREA: Box = { x: 850, y: 250, w: 330, h: 190 }
+export const PARK_AREA: Box = bx(850, 250, 330, 190)
 
 /** The pond is an ellipse filling this box; its lighter rim is a wider stroke of the same ellipse. */
-export const POND: Box = { x: 908, y: 270, w: 104, h: 66 }
+export const POND: Box = bx(908, 270, 104, 66)
 /** Stroke width of the rim. The stroke is centred on the ellipse edge, so it reaches half this width past POND. */
 export const POND_RIM = 5
 /** The pond as drawn: POND grown by half the rim stroke on every side. Overlap checks use this box. */
 export const POND_DRAWN: Box = { x: POND.x - POND_RIM / 2, y: POND.y - POND_RIM / 2, w: POND.w + POND_RIM, h: POND.h + POND_RIM }
 
 /** A wooden bridge across the middle of the pond. It lies inside the pond box, on the water. */
-export const BRIDGE: Box = { x: 912, y: 297, w: 96, h: 12 }
+export const BRIDGE: Box = bx(912, 297, 96, 12)
 export const BRIDGE_PLANKS = 12
 
 /** Lily pads and ripple strokes on the water, clear of the bridge. */
 export const LILY_PADS: Box[] = [
-  { x: 934, y: 278, w: 12, h: 8 },
-  { x: 978, y: 316, w: 14, h: 8 },
-  { x: 928, y: 314, w: 10, h: 7 },
+  bx(934, 278, 12, 8),
+  bx(978, 316, 14, 8),
+  bx(928, 314, 10, 7),
 ]
 export const RIPPLES: Box[] = [
-  { x: 962, y: 280, w: 20, h: 6 },
-  { x: 948, y: 322, w: 18, h: 5 },
+  bx(962, 280, 20, 6),
+  bx(948, 322, 18, 5),
 ]
 
 /** A round fountain basin with a static spout and water jets. */
-export const FOUNTAIN: Box = { x: 1062, y: 326, w: 36, h: 36 }
+export const FOUNTAIN: Box = bx(1062, 326, 36, 36)
 
 /** Reed clumps on both banks of the pond. */
 export const REEDS: Box[] = [
-  { x: 897, y: 300, w: 8, h: 28 },
-  { x: 1015, y: 312, w: 8, h: 24 },
+  bx(897, 300, 8, 28),
+  bx(1015, 312, 8, 24),
 ]
 
 /** Each clump has three stalks at these fractions of its width. Stalk n tops out 6 units lower than stalk n-1 (REED_STEP) and carries a head. */
@@ -52,7 +52,7 @@ export function reedParts(r: Box): { heads: Box[]; stalks: Box[] } {
 }
 
 /** A second bench below the pond, facing it. */
-export const PARK_BENCH: Box = { x: 904, y: 352, w: 44, h: 14 }
+export const PARK_BENCH: Box = bx(904, 352, 44, 14)
 
 /** Boxes that stand on the grass. The bridge, pads and ripples lie on the pond and are checked against it separately. */
 export function parkSolidBoxes(): { id: string; box: Box }[] {
