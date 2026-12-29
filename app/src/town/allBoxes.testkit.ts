@@ -22,6 +22,7 @@ import { signageBoxes } from './signage'
 import { streetBoxes } from './street'
 import { streetsideBoxes } from './streetside'
 import { tilePropBoxes } from './tileprops'
+import { textureBoxes } from './texture'
 
 export type NamedBox = { id: string; box: Box }
 
@@ -51,6 +52,7 @@ export const DECORATION_SOURCES: Record<string, () => NamedBox[]> = {
   street: streetBoxes,
   streetside: streetsideBoxes,
   tileprops: tilePropBoxes,
+  texture: textureBoxes,
 }
 
 /** All decoration boxes with ids prefixed by their source. Pass the source names to leave out (normally the module under test). */

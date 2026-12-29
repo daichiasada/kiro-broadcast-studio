@@ -18,6 +18,7 @@ import { OnAirSign, TownBuilding, TownGround, TownHouses, type TvState } from '.
 import type { Block } from '../useChannel'
 import { TownInteriors } from './TownInteriors'
 import { TownFacades } from './TownFacades'
+import { TownTexture } from './TownTexture'
 import { TownShops } from './TownShops'
 import { TownStreet } from './TownStreet'
 import { TownGroundDetails } from './TownGroundDetails'
@@ -215,6 +216,8 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
 
       {/* Awnings, doors and windows on the facades, under the Kiros */}
       <TownFacades openBuilding={openBuilding} />
+      {/* Glass streaks, brick rows and roof shading on the buildings and houses, low opacity, under the Kiros */}
+      <TownTexture openBuilding={openBuilding} />
       <TownShops openBuilding={openBuilding} />
       <TownStreet />
       <TownGroundDetails />
