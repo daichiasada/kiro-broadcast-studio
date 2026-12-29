@@ -30,3 +30,7 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## S3 storage (server side)
+
+The Hono server can store generated CM scripts in S3 (`scripts/cm/<ids>.json`). It is off unless `S3_BUCKET_NAME` is set. Region comes from `S3_REGION`, then `AWS_REGION`, then `ap-northeast-1`. Writes are best effort and never fail an API response. No route lets a guest pick a key or upload bytes. `server/storage.mjs` also has `putScreenshot` and `presignScreenshotGet`, which are not wired to any route yet. The bucket template and owner steps are in `infra/`. The variable name that the Amplify s3 integration injects is unverified, so map it to `S3_BUCKET_NAME`.

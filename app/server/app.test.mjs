@@ -48,6 +48,31 @@ describe('POST /api/react', () => {
   })
 })
 
+describe('POST /api/cm storage', () => {
+  const ok = async () => true
+  const post = (app) =>
+    app.request('/api/cm', { method: 'POST', body: JSON.stringify({ updateIds: ['kiro-cli-kmux', 'kiro-crew-0-16'] }), headers: { authorization: 'Bearer t' } })
+  const gen = async (list) => JSON.stringify({ items: list.map((u) => ({ id: u.id, headline: 'H', line: 'L' })) })
+
+  it('stores the script via injected storage', async () => {
+    const stored = []
+    const storage = { putScript: async (ids, items) => { stored.push([ids, items]) } }
+    const res = await post(createApp({ verifyUser: ok, generateCm: gen, storage }))
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(stored).toHaveLength(1)
+    expect(stored[0][0]).toEqual(['kiro-cli-kmux', 'kiro-crew-0-16'])
+    expect(stored[0][1]).toEqual(body.items)
+  })
+  it('still returns 200 when storage throws', async () => {
+    const storage = { putScript: async () => { throw new Error('boom') } }
+    expect((await post(createApp({ verifyUser: ok, generateCm: gen, storage }))).status).toBe(200)
+  })
+  it('still returns 200 without storage', async () => {
+    expect((await post(createApp({ verifyUser: ok, generateCm: gen, storage: null }))).status).toBe(200)
+  })
+})
+
 describe('buildPrompt', () => {
   it('mentions the aired update only when given', () => {
     expect(buildPrompt('add_cm_slot').user).not.toContain('The commercial on air announces')
