@@ -15,7 +15,7 @@
 <!-- Write "none" if everything was verified. / すべて検証済みなら none -->
 
 ## スクリーンショット / Screenshots (#33)
-<!-- Attach screenshots for UI changes, or write "N/A" / UI変更なら添付、なければ N/A -->
+<!-- Attach screenshots for UI changes, or write "N/A". Images uploaded to GitHub are copied into the report on the Issue after merge / UI変更なら添付、なければ N/A。GitHubにアップロードした画像はマージ後にIssueの報告へコピーされます -->
 
 ## 戻し方 / How to revert
 <!-- e.g. open a `git revert` PR for this PR's merge commit / 例: このPRのマージコミットを `git revert` するPR -->

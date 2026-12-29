@@ -38,3 +38,10 @@ Keyword matching over-reports on purpose. If an issue is flagged but is harmless
   `autonomy.md` のパスゲートは変更なし。ゲート対象パスに触れるPRはオーナーがマージする。
 - Merging to `main` stays under `autonomy.md` and `factory.md`. This policy only decides when work may start.
   `main` へのマージは従来どおり。このポリシーは着手の可否だけを決める。
+
+## Per-feature report / 機能ごとの報告
+When a PR is merged, the `feature-report` workflow posts one comment on each linked Issue: what was added (the "Change" section of the PR), the PR link, and up to 3 screenshots from the PR's Screenshots section. Logic: `.github/scripts/feature-report-lib.mjs`.
+PRがマージされると `feature-report` が、リンクされた各Issueに1件コメントを書く。内容は追加したこと(PRの「変更内容」)、PRリンク、PRのスクリーンショット欄の画像(最大3枚)。
+- A PR with `Closes #N` (or a `factory/N-...` branch) gets "Feature merged"; a PR with only `Refs #N` gets "Spec PR merged" and does not close the Issue. / `Closes #N` は「機能を追加しました」、`Refs #N` のみは「仕様PRがマージされました」。
+- Idempotent: a hidden marker `<!-- feature-report:pr-N -->` per PR. Runs on `pull_request_target` closed and every 15 minutes, because merges by `automerge` use `github.token` and fire no event. Variable `REPORT_LOOKBACK_HOURS` (default 48) sets the scan window. / PRごとの隠しマーカーで1回だけ。automerge のマージはイベントを起こさないため15分ごとにも走る。
+- Only `github.com` and `*.githubusercontent.com` images are embedded, `@` mentions are neutralized, and PR text never reaches a shell. / 画像は GitHub のホストだけ、`@` は通知されないよう無効化、PR本文はシェルに渡さない。
