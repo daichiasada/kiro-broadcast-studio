@@ -33,6 +33,7 @@ export const PALETTE = {
   },
   tile: { on: '#16a34a', warn: '#d97706', off: '#6b7280', alert: '#dc2626' },
   masterRoom: { desk: '#6b7280', deskEdge: '#374151', screen: '#1f2937', screenGlow: '#38bdf8', lampOn: '#b91c1c', lampText: '#ffffff' },
+  breakCorner: { sofa: '#7c3aed', sofaDark: '#5b21b6', machine: '#4b5563', machineDark: '#1f2937', cup: '#f9fafb', lamp: '#22c55e', pot: '#b45309', leaf: '#15803d' },
   tape: '#f59e0b',
   tapeEdge: '#92400e',
   reel: '#6366f1',
@@ -44,11 +45,13 @@ export const PALETTE = {
   emergency: '#dc2626',
   cardFill: '#ffffff',
   bench: '#a16207',
+  interior: { desk: '#d6b98c', screen: '#1f2937', screenGlow: '#38bdf8', board: '#fde68a', note: '#fca5a5', noteAlt: '#93c5fd', pot: '#b45309', leaf: '#4ade80', camera: '#9ca3af', clapper: '#e5e7eb', clapperTop: '#374151' },
   text: '#111827',
   outline: '#4b5563',
   focus: '#1d4ed8',
   // Focus colour of the service tiles and the Kiro glow. The same hex is in src/index.css (palette.test.ts checks they match).
   focusAlt: '#7c3aed',
+  scenery: { crosswalk: '#f9fafb', bedSoil: '#92400e', flowers: ['#f472b6', '#fbbf24', '#c084fc'], leaf: '#4d9a5b', lampPost: '#4b5563', lampGlow: '#fde68a', signBoard: '#ffffff' },
 } as const
 
 export type PairKind = 'text' | 'outline' | 'focus' | 'tv'
@@ -76,6 +79,7 @@ export const TEXT_PAIRS: TextPair[] = [
   text('agency', PALETTE.building.agency),
   text('production', PALETTE.building.production),
   text('station', PALETTE.building.station),
+  text('floor plate', PALETTE.cardFill),
   text('house', PALETTE.house),
   text('window', PALETTE.window),
   { name: 'sign text on street', kind: 'text', fg: PALETTE.streetMark, bg: PALETTE.street, min: 4.5 },
@@ -109,6 +113,7 @@ export const TEXT_PAIRS: TextPair[] = [
   { name: 'signal on vs sky', kind: 'outline', fg: PALETTE.signal.on, bg: PALETTE.sky, min: 3 },
   { name: 'signal news vs sky', kind: 'outline', fg: PALETTE.signal.news, bg: PALETTE.sky, min: 3 },
   { name: 'signal off vs sky', kind: 'outline', fg: PALETTE.signal.off, bg: PALETTE.sky, min: 3 },
+  { name: 'signpost text on sign board', kind: 'text', fg: PALETTE.text, bg: PALETTE.scenery.signBoard, min: 4.5 },
 ]
 
 function channel(v: number): number {
