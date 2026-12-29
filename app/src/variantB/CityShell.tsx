@@ -1,15 +1,25 @@
+import { useState } from 'react'
 import { InfoSheet } from '../components/InfoSheet'
 import { OnAir } from '../components/OnAir'
 import { OnAirDock } from '../components/OnAirDock'
 import { Town } from '../components/Town'
 import { BuildMenu } from './BuildMenu'
+import { NewsTicker } from './NewsTicker'
+import { SelectionCard } from './SelectionCard'
 import { TopHud } from './TopHud'
+import { ZoomPan } from './ZoomPan'
+import { tickerItems } from './ticker'
+import { selectionSummary } from './tooltip'
 import { themeVars } from './theme'
 import type { CityProps } from './types'
 import './city.css'
 
 /** Variant B entry (lazy chunk). City-sim chrome around the existing town, dock and sheet. Same data and handlers as A. */
 export default function CityShell(p: CityProps) {
+  const [hidden, setHidden] = useState<string | null>(null)
+  const log = p.sheet.station.log
+  const events = p.sheet.health?.events ?? []
+  const items = tickerItems({ lines: p.lines, log, health: events })
   return (
     <div className="city" style={themeVars()} data-variant="b">
       <TopHud hud={p.hud} />
@@ -27,21 +37,16 @@ export default function CityShell(p: CityProps) {
           <p>{p.lines[2]}</p>
           <button type="button" className="city-link city-watch" onClick={p.onWatch}>Watch</button>
         </section>
+        <NewsTicker items={items} />
         <div className="city-grid">
           <section className="city-world" aria-label="Town">
             {p.openBuilding && (
               <button type="button" data-back-to-town className="city-back" onClick={p.onBack}>Back to town</button>
             )}
-            <div
-              ref={p.panRef}
-              onScroll={p.onPanScroll}
-              data-town-pan
-              tabIndex={0}
-              aria-label="Town map. Scroll sideways to see the rest of the town."
-              className={`city-pan ${p.openBuilding ? 'overflow-x-hidden' : 'overflow-x-auto'}`}
-            >
+            <ZoomPan panRef={p.panRef} onPanScroll={p.onPanScroll} openBuilding={p.openBuilding} station={p.town.station}>
               <Town {...p.town} />
-            </div>
+            </ZoomPan>
+            <SelectionCard tip={hidden === p.town.selected ? null : selectionSummary(p.town.selected, p.town.station)} onClear={() => setHidden(p.town.selected)} />
           </section>
           <div className="city-dock">
             <OnAirDock>
