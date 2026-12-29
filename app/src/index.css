@@ -46,6 +46,13 @@
   .emergency-frame, .beacon-alert { animation: none; }
 }
 
+/* Master control room lamp glow: one slow pulse every 3 s, far below the 3 flashes per second limit. Static in reduced motion. */
+.master-lamp-glow { animation: master-glow 3s ease-in-out infinite; }
+@keyframes master-glow { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) {
+  .master-lamp-glow { animation: none; }
+}
+
 .svc-tile { cursor: pointer; outline: none; }
 .svc-tile:focus-visible rect { stroke: #7c3aed; stroke-width: 4; }
 .svc-tile:hover rect { filter: drop-shadow(0 1px 3px #0003); }

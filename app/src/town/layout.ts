@@ -25,6 +25,16 @@ export const FLOOR_BOX: Record<FloorId, Box> = {
   infra: { x: 350, y: 520, w: 420, h: 130 },
 }
 
+/**
+ * Decorative master control room on the infra floor: control desk, monitor wall and "ON AIR" lamp.
+ * Pure art, no behaviour. The boxes stay clear of every Kiro hit rectangle and of the floor label of the cutaway.
+ */
+export const MASTER_ROOM: Record<'desk' | 'monitorWall' | 'onAirLamp', Box> = {
+  monitorWall: { x: 640, y: 530, w: 112, h: 32 },
+  desk: { x: 470, y: 612, w: 180, h: 26 },
+  onAirLamp: { x: 662, y: 612, w: 90, h: 26 },
+}
+
 export const HOUSE_BOX: Record<HouseId, Box> = {
   home1: { x: 860, y: 500, w: 100, h: 150 },
   home2: { x: 970, y: 500, w: 100, h: 150 },

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { KIROS, ROOMS } from '../catalog'
 import {
   ANTENNAS, BUILDING_BOX, CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, HOUSE_BOX, KIRO_HIT, KIRO_SPOT, MAP_FONT,
-  MIN_TOWN_PX, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox,
+  MASTER_ROOM, MIN_TOWN_PX, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox,
   type Box, type Point,
 } from './layout'
 
@@ -143,5 +143,34 @@ describe('tower and antennas', () => {
 describe('map text size (R16.22)', () => {
   it('is 11 CSS px or more at the smallest town width', () => {
     expect((MAP_FONT * MIN_TOWN_PX) / VIEW.w).toBeGreaterThanOrEqual(11)
+  })
+})
+
+describe('master control room art', () => {
+  const parts = Object.entries(MASTER_ROOM)
+  const labelBox: Box = { x: FLOOR_BOX.infra.x + 12, y: FLOOR_BOX.infra.y + 10, w: 260, h: 46 }
+  const hits: [string, Box][] = [
+    ...Object.entries(KIRO_SPOT).map(([id, p]): [string, Box] => [id, hitBox(p)]),
+    ...VISIT_SPOT.infra.map((p, i): [string, Box] => [`visit ${i}`, hitBox(p)]),
+  ]
+  it('lies inside the infra floor', () => {
+    for (const [id, b] of parts) expect(inside(b, FLOOR_BOX.infra), id).toBe(true)
+  })
+  it('keeps clear of every Kiro hit box and of the floor label', () => {
+    for (const [id, b] of parts) {
+      expect(overlap(b, labelBox), `${id} / label`).toBe(false)
+      for (const [hid, h] of hits) expect(overlap(b, h), `${id} / ${hid}`).toBe(false)
+    }
+  })
+  it('has parts that do not overlap each other', () => {
+    for (let i = 0; i < parts.length; i++) {
+      for (let j = i + 1; j < parts.length; j++) expect(overlap(parts[i][1], parts[j][1]), `${parts[i][0]} / ${parts[j][0]}`).toBe(false)
+    }
+  })
+  it('fits the "ON AIR" text in the lamp at the map font size', () => {
+    const lamp = MASTER_ROOM.onAirLamp
+    const textWidth = 'ON AIR'.length * MAP_FONT * 0.7
+    expect(textWidth).toBeLessThanOrEqual(lamp.w - 8)
+    expect(MAP_FONT + 4).toBeLessThanOrEqual(lamp.h)
   })
 })
