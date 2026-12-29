@@ -44,6 +44,7 @@ export const PALETTE = {
   emergency: '#dc2626',
   cardFill: '#ffffff',
   bench: '#a16207',
+  interior: { desk: '#d6b98c', screen: '#1f2937', screenGlow: '#38bdf8', board: '#fde68a', note: '#fca5a5', noteAlt: '#93c5fd', pot: '#b45309', leaf: '#4ade80', camera: '#9ca3af', clapper: '#e5e7eb', clapperTop: '#374151' },
   text: '#111827',
   outline: '#4b5563',
   focus: '#1d4ed8',

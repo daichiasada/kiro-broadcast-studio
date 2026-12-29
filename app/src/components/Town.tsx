@@ -14,6 +14,7 @@ import { RadioTower } from './RadioTower'
 import { TownScenery } from './TownScenery'
 import { OnAirSign, TownBuilding, TownGround, TownHouses, type TvState } from './TownBuildings'
 import type { Block } from '../useChannel'
+import { TownInteriors } from './TownInteriors'
 
 export { STATION_SIGN } from './TownBuildings'
 
@@ -166,6 +167,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <TownBuilding id="production" open={openBuilding === 'production'} selected={selected} onSelect={onSelect} />
       <TownBuilding id="station" open={openBuilding === 'station'} selected={selected} onSelect={onSelect} />
       <TownHouses tv={tv} />
+      <TownInteriors />
 
       {/* CM tapes and program reels waiting on the station's shelves */}
       <g aria-hidden="true">
