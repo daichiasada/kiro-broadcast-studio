@@ -31,6 +31,7 @@ export const PALETTE = {
     off: '#6b7280',
   },
   tile: { on: '#16a34a', warn: '#d97706', off: '#6b7280', alert: '#dc2626' },
+  masterRoom: { desk: '#6b7280', deskEdge: '#374151', screen: '#1f2937', screenGlow: '#38bdf8', lampOn: '#b91c1c', lampText: '#ffffff' },
   tape: '#f59e0b',
   tapeEdge: '#92400e',
   reel: '#6366f1',
@@ -64,6 +65,7 @@ const focus = (name: string, bg: string): TextPair => ({ name: `focus ring on ${
 const tv = (name: string, bg: string): TextPair => ({ name: `TV state text on ${name}`, kind: 'tv', fg: PALETTE.text, bg, min: 3 })
 
 export const TEXT_PAIRS: TextPair[] = [
+  { name: 'on air lamp', kind: 'text', fg: PALETTE.masterRoom.lampText, bg: PALETTE.masterRoom.lampOn, min: 4.5 },
   text('sky', PALETTE.sky),
   text('cloud', PALETTE.cloud),
   text('ground', PALETTE.ground),
