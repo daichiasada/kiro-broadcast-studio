@@ -55,6 +55,7 @@ export const PALETTE = {
   emergency: '#dc2626',
   cardFill: '#ffffff',
   bench: '#a8723c',
+  floors: { cooler: '#bae6fd', coolerBody: '#e5e7eb', bin: '#6b7280', lampShade: '#fde68a', mat: '#0f766e', matEdge: '#134e4a', board: '#d6b98c', note: '#fca5a5', noteAlt: '#fde68a', strip: '#fffbeb', cable: '#374151', artBg: '#bfdbfe', artHill: '#7cc48a' },
   interior: { desk: '#d6b98c', screen: '#1f2937', screenGlow: '#38bdf8', board: '#fde68a', note: '#fca5a5', noteAlt: '#93c5fd', pot: '#c47f4a', leaf: '#7cc48a', camera: '#9ca3af', clapper: '#e5e7eb', clapperTop: '#374151' },
   text: '#111827',
   outline: '#4b5563',

@@ -4,6 +4,7 @@
 import type { Box } from './layout'
 import { facadeItems } from './facades'
 import { flagBoxes } from './flags'
+import { floorBoxes } from './floors'
 import { groundBoxes } from './ground'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
 import { lineBoxes } from './lines'
@@ -28,6 +29,7 @@ const interiorBoxes = (): NamedBox[] =>
 export const DECORATION_SOURCES: Record<string, () => NamedBox[]> = {
   facades: () => facadeItems().map((f) => ({ id: f.id, box: f.box })),
   flags: flagBoxes,
+  floors: floorBoxes,
   ground: groundBoxes,
   interiors: interiorBoxes,
   lines: lineBoxes,
