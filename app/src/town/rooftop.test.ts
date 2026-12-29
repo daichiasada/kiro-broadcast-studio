@@ -8,8 +8,8 @@ const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < 
 const all = rooftopBoxes()
 
 describe('rooftop extras', () => {
-  it('has solar panels, a planter, a skylight and a bird perch', () => {
-    for (const k of ['solar', 'planter', 'skylight', 'perch']) expect(ROOFTOP_ITEMS.some((p) => p.kind === k), k).toBe(true)
+  it('has solar panels, a planter and a skylight', () => {
+    for (const k of ['solar', 'planter', 'skylight']) expect(ROOFTOP_ITEMS.some((p) => p.kind === k), k).toBe(true)
   })
   it('stands on the roof edge of its own building, inside its width', () => {
     for (const p of ROOFTOP_ITEMS) {

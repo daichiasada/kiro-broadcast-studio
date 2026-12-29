@@ -10,7 +10,6 @@ import { posterBoxes } from './posters'
 import { parkBoxes } from './park'
 import { roofBoxes, skyBoxes } from './roofs'
 import { HOMES_SIGN, sceneryBoxes } from './scenery'
-import { signageBoxes } from './signage'
 import { streetBoxes } from './street'
 import { tilePropBoxes } from './tileprops'
 
@@ -73,9 +72,9 @@ describe('plants', () => {
   it('stays off the existing trees and bench', () => {
     for (const { id, box } of all) for (const [k, b] of GROUND_PROPS) expect(overlap(box, b), `${id} / ${k}`).toBe(false)
   })
-  it('stays off the other enrichments, including the posters, the flags, the park and the signage', () => {
+  it('stays off the other enrichments, including the posters, the flags, the park and the signs', () => {
     const others = [
-      ...skyBoxes(), ...roofBoxes(), ...sceneryBoxes(), ...streetBoxes(), ...groundBoxes(), ...tilePropBoxes(), ...signageBoxes(), ...parkBoxes(), ...flagBoxes(), ...posterBoxes(),
+      ...skyBoxes(), ...roofBoxes(), ...sceneryBoxes(), ...streetBoxes(), ...groundBoxes(), ...tilePropBoxes(), ...parkBoxes(), ...flagBoxes(), ...posterBoxes(),
       ...facadeItems().map((f, i) => ({ id: `facade${i}`, box: f.box })),
       ...(['agency', 'production'] as const).flatMap((k) => [{ id: `${k}-window`, box: interiorWindow(k) }, ...INTERIOR_PROPS[k].map((p, i) => ({ id: `${k}-prop${i}`, box: p.box }))]),
     ]

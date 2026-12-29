@@ -1,5 +1,5 @@
 import { BUILDINGS, ROOMS } from '../catalog'
-import { ANTENNAS, GROUND_BENCH, GROUND_PARK, LAMP, LAMPS, SIGN_BOX, TREE, TREES, type Box, BREAK_CORNER, BUILDING_BOX, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, MAP_FONT, MASTER_ROOM, labelCard, type LabelRoom, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
+import { ANTENNAS, GROUND_BENCH, GROUND_PARK, LAMP, LAMPS, SIGN_BOX, TREE, TREES, type Box, BUILDING_BOX, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, MAP_FONT, labelCard, type LabelRoom, RESIDENTIAL_BOX, STREETS, type FloorId, type HouseId, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
 import { C, G, L, R, RB } from './townShapes'
 import { signText } from '../town/status'
@@ -13,6 +13,8 @@ const BUILDING_LABEL: Record<TownBuildingId, string> = {
   station: 'Broadcast Station',
 }
 const ROOF_H = 30
+/** The station name sits on a plain title plate in the roof band. */
+const NAME_PLATE_W = 230
 const FLOORS: FloorId[] = ['programming', 'gateway', 'infra']
 const HOUSES: HouseId[] = ['home1', 'home2', 'home3']
 const TV_TEXT = { show: 'SHOW', cm: 'CM', standby: 'STANDBY', news: 'NEWS' } as const
@@ -92,6 +94,7 @@ export function TownBuilding({ id, selected, open = false, onSelect }: BuildingP
         <>
           <g data-facade={id} style={facadeStyle}>
             {R(b.x, b.y, b.w, ROOF_H, PALETTE.roof, 10, PALETTE.outline, 2)}
+            {R(b.x + b.w / 2 - NAME_PLATE_W / 2, b.y + 3, NAME_PLATE_W, ROOF_H - 6, PALETTE.cardFill, 4, PALETTE.outline, 2)}
             <text data-station-sign x={b.x + b.w / 2} y={b.y + 22} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{STATION_SIGN}</text>
           </g>
           {FLOORS.map((f) => {
@@ -114,8 +117,6 @@ export function TownBuilding({ id, selected, open = false, onSelect }: BuildingP
               )
             })}
           </g>
-          <MasterRoom />
-          <BreakCorner />
         </>
       ) : (
         <>
@@ -196,44 +197,6 @@ export function OnAirSign({ line, onWatch }: { line: string; onWatch: () => void
     >
       {R(x, y, w, h, PALETTE.cardFill, 6, PALETTE.outline, 2)}
       <text x={x + w / 2} y={y + 23} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={PALETTE.text}>{signText(line)}</text>
-    </g>
-  )
-}
-
-/** Master control room on the infra floor: control desk, monitor wall, ON AIR lamp. Static decoration. */
-function MasterRoom() {
-  const { desk, monitors, lamp } = MASTER_ROOM
-  const c = PALETTE.masterRoom
-  const screenH = (monitors.h - 8) / 3
-  return (
-    <g aria-hidden="true">
-      {RB(monitors, c.deskEdge, 4)}
-      {[0, 1, 2].map((i) => R(monitors.x + 4, monitors.y + 4 + i * screenH, monitors.w - 8, screenH - 4, c.screen, 2, c.screenGlow, 1, i))}
-      {RB(desk, c.desk, 4, c.deskEdge, 2)}
-      {[0, 1, 2, 3, 4].map((i) => R(desk.x + 8 + i * 16, desk.y + 8, 10, 6, c.deskEdge, 1, undefined, undefined, i))}
-      {RB(lamp, c.lampOn, 6, c.deskEdge, 2)}
-      <text x={lamp.x + lamp.w / 2} y={lamp.y + 20} textAnchor="middle" fontSize={MAP_FONT} fontWeight="700" fill={c.lampText}>ON AIR</text>
-    </g>
-  )
-}
-
-/** Break corner on the gateway floor: sofa, coffee machine, plant. Static decoration. */
-function BreakCorner() {
-  const { sofa, coffee, plant } = BREAK_CORNER
-  const c = PALETTE.breakCorner
-  return (
-    <g aria-hidden="true">
-      {R(sofa.x, sofa.y, sofa.w, 12, c.sofaDark, 4)}
-      {R(sofa.x, sofa.y + 10, sofa.w, sofa.h - 10, c.sofa, 4, c.sofaDark, 1)}
-      {R(sofa.x - 2, sofa.y + 6, 8, sofa.h - 6, c.sofaDark, 3)}
-      {RB(coffee, c.machine, 4, c.machineDark, 2)}
-      {R(coffee.x + 6, coffee.y + 8, 22, 14, c.machineDark, 2)}
-      {C(coffee.x + 24, coffee.y + 30, 3, c.lamp)}
-      {R(coffee.x + 8, coffee.y + coffee.h - 14, 10, 9, c.cup, 2, c.machineDark, 1)}
-      {R(plant.x + 1, plant.y + plant.h - 10, plant.w - 2, 10, c.pot, 2)}
-      {C(plant.x + plant.w / 2, plant.y + 6, 6, c.leaf)}
-      {C(plant.x + 2, plant.y + 12, 4, c.leaf)}
-      {C(plant.x + plant.w - 2, plant.y + 12, 4, c.leaf)}
     </g>
   )
 }

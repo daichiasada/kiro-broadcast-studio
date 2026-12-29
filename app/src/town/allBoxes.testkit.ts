@@ -9,7 +9,6 @@ import { gardenBoxes } from './garden'
 import { groundBoxes } from './ground'
 import { homeExteriorBoxes } from './homeexterior'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
-import { libraryBoxes } from './library'
 import { lineBoxes } from './lines'
 import { lobbyBoxes } from './lobby'
 import { parkBoxes } from './park'
@@ -23,7 +22,6 @@ import { rooftopBoxes } from './rooftop'
 import { sceneryBoxes } from './scenery'
 import { skyExtraBoxes } from './skyextras'
 import { shopBoxes } from './shops'
-import { signageBoxes } from './signage'
 import { signDetailBoxes } from './signdetail'
 import { streetBoxes } from './street'
 import { streetsideBoxes } from './streetside'
@@ -45,7 +43,6 @@ export const DECORATION_SOURCES: Record<string, () => NamedBox[]> = {
   ground: groundBoxes,
   homeexterior: homeExteriorBoxes,
   interiors: interiorBoxes,
-  library: libraryBoxes,
   lines: lineBoxes,
   lobby: lobbyBoxes,
   park: parkBoxes,
@@ -58,7 +55,6 @@ export const DECORATION_SOURCES: Record<string, () => NamedBox[]> = {
   rooftop: rooftopBoxes,
   scenery: sceneryBoxes,
   shops: shopBoxes,
-  signage: signageBoxes,
   signdetail: signDetailBoxes,
   sky: skyBoxes,
   skyextras: skyExtraBoxes,

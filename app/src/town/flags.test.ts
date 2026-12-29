@@ -8,7 +8,6 @@ import { BANNER, BANNER_POLE, BUNTING, FLAG_H, FLAG_POLES, FLAG_W, PENNANT_H, PE
 import { PARK_AREA, parkBoxes } from './park'
 import { roofBoxes, skyBoxes } from './roofs'
 import { HOMES_SIGN, sceneryBoxes } from './scenery'
-import { signageBoxes } from './signage'
 import { streetBoxes } from './street'
 import { tilePropBoxes } from './tileprops'
 
@@ -27,7 +26,7 @@ const all = flagBoxes()
 describe('flags and bunting', () => {
   it('has bunting, flag poles beside the buildings and a banner pole', () => {
     expect(BUNTING.length).toBeGreaterThanOrEqual(1)
-    expect(FLAG_POLES.length).toBeGreaterThanOrEqual(3)
+    expect(FLAG_POLES.length).toBeGreaterThanOrEqual(2)
     expect(BANNER_POLE.h).toBeGreaterThan(0)
   })
   it('keeps every item inside the view box', () => {
@@ -61,9 +60,9 @@ describe('flags and bunting', () => {
   it('stays off the existing trees and bench', () => {
     for (const { id, box } of all) for (const [k, b] of GROUND_PROPS) expect(overlap(box, b), `${id} / ${k}`).toBe(false)
   })
-  it('stays off the other enrichments, including the park and the signage', () => {
+  it('stays off the other enrichments, including the park', () => {
     const others = [
-      ...skyBoxes(), ...roofBoxes(), ...sceneryBoxes(), ...streetBoxes(), ...groundBoxes(), ...tilePropBoxes(), ...signageBoxes(), ...parkBoxes(),
+      ...skyBoxes(), ...roofBoxes(), ...sceneryBoxes(), ...streetBoxes(), ...groundBoxes(), ...tilePropBoxes(), ...parkBoxes(),
       { id: 'park-area', box: PARK_AREA },
       ...facadeItems().map((f, i) => ({ id: `facade${i}`, box: f.box })),
       ...(['agency', 'production'] as const).flatMap((k) => [{ id: `${k}-window`, box: interiorWindow(k) }, ...INTERIOR_PROPS[k].map((p, i) => ({ id: `${k}-prop${i}`, box: p.box }))]),

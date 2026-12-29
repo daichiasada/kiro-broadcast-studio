@@ -23,7 +23,7 @@ describe('allDecorationBoxes', () => {
     for (const { id, box } of all) for (const n of [box.x, box.y, box.w, box.h]) expect(Number.isFinite(n), id).toBe(true)
   })
   it('leaves out the named sources', () => {
-    expect(allDecorationBoxes(['signage']).some((b) => b.id.startsWith('signage:'))).toBe(false)
-    expect(allDecorationBoxes().some((b) => b.id.startsWith('signage:'))).toBe(true)
+    expect(allDecorationBoxes(['signdetail']).some((b) => b.id.startsWith('signdetail:'))).toBe(false)
+    expect(allDecorationBoxes().some((b) => b.id.startsWith('signdetail:'))).toBe(true)
   })
 })

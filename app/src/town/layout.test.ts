@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { KIROS, ROOMS } from '../catalog'
 import {
-  ANTENNAS, BREAK_CORNER, BUILDING_BOX, CM_SHELF, CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX,
+  ANTENNAS, FLOOR_BAND_H, PLANNING_BOARD, floorBand, type FloorId, BREAK_CORNER, BUILDING_BOX, CM_SHELF, CUTAWAY_VIEW, DELIVERY, DOORS, FLOOR_BOX, FLOOR_INSET, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX,
   KIRO_SPOT, MAP_FONT, MASTER_ROOM, MIN_TOWN_PX, PROGRAM_SHELF, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER, VIEW, VISIT_SPOT, roomBox, shelfSlot,
   type Box, type Point, labelCard, hitBox } from './layout'
 
@@ -163,6 +163,8 @@ describe('master control room', () => {
   it('keeps the props apart and the lamp text legible', () => {
     expect(overlap(MASTER_ROOM.desk, MASTER_ROOM.monitors)).toBe(false)
     expect(overlap(MASTER_ROOM.lamp, MASTER_ROOM.monitors)).toBe(false)
+    expect(overlap(MASTER_ROOM.hook, MASTER_ROOM.rack)).toBe(false)
+    expect(overlap(MASTER_ROOM.desk, MASTER_ROOM.rack)).toBe(false)
     expect(MASTER_ROOM.lamp.h).toBeGreaterThanOrEqual(MAP_FONT)
   })
 })
@@ -193,6 +195,35 @@ describe('break corner', () => {
 describe('master room inside the drawn infra floor', () => {
   it('keeps every prop inside the inset rect', () => {
     for (const [name, b] of Object.entries(MASTER_ROOM)) expect(inside(b, FLOOR_INSET(FLOOR_BOX.infra)), name).toBe(true)
+  })
+})
+
+describe('station room props stand on the floor band or hang on the wall', () => {
+  const band = (f: FloorId) => floorBand(f)
+  const stands = (b: Box, f: FloorId) => inside(b, band(f)) || (b.y < band(f).y && b.y + b.h <= band(f).y + band(f).h && b.y + b.h > band(f).y)
+  it('puts the floor bands at the bottom of the drawn glass', () => {
+    for (const f of ['programming', 'gateway', 'infra'] as const) {
+      const g = FLOOR_INSET(FLOOR_BOX[f])
+      expect(band(f).y + band(f).h).toBe(g.y + g.h)
+      expect(band(f).h).toBe(FLOOR_BAND_H)
+    }
+  })
+  it('stands the console desk, rack, sofa, table and coffee machine on their floor band', () => {
+    for (const k of ['desk', 'rack'] as const) expect(stands(MASTER_ROOM[k], 'infra'), k).toBe(true)
+    for (const k of ['sofa', 'table', 'coffee'] as const) expect(stands(BREAK_CORNER[k], 'gateway'), k).toBe(true)
+  })
+  it('hangs the monitor row, headset hook, ON AIR lamp and planning board on the wall above the band', () => {
+    for (const k of ['monitors', 'hook', 'lamp'] as const) expect(MASTER_ROOM[k].y + MASTER_ROOM[k].h, k).toBeLessThanOrEqual(band('infra').y)
+    expect(PLANNING_BOARD.y + PLANNING_BOARD.h).toBeLessThanOrEqual(band('programming').y)
+  })
+  it('keeps the planning board inside the programming floor, above the CM shelf, off every Kiro hit box, the label card and the plate', () => {
+    expect(inside(PLANNING_BOARD, FLOOR_INSET(FLOOR_BOX.programming))).toBe(true)
+    expect(PLANNING_BOARD.y + PLANNING_BOARD.h).toBeLessThanOrEqual(CM_SHELF.rack.y)
+    expect(PLANNING_BOARD.x).toBeGreaterThanOrEqual(CM_SHELF.rack.x)
+    expect(PLANNING_BOARD.x + PLANNING_BOARD.w).toBeLessThanOrEqual(CM_SHELF.rack.x + CM_SHELF.rack.w)
+    for (const p of [...Object.values(KIRO_SPOT), ...VISIT_SPOT.programming]) expect(overlap(PLANNING_BOARD, hitBox(p))).toBe(false)
+    expect(overlap(PLANNING_BOARD, labelCard('programming'))).toBe(false)
+    expect(overlap(PLANNING_BOARD, FLOOR_PLATE.programming.box)).toBe(false)
   })
 })
 
@@ -278,6 +309,7 @@ describe('shelf racks', () => {
 
 describe('station decorations do not overlap each other', () => {
   const decor: [string, Box][] = [
+    ['planning board', PLANNING_BOARD],
     ['CM rack', CM_SHELF.rack],
     ['program rack', PROGRAM_SHELF.rack],
     ...Object.entries(FLOOR_SLAB).map(([k, b]): [string, Box] => [`slab ${k}`, b]),

@@ -9,7 +9,7 @@ export interface RoofProp { kind: RoofKind; box: Box }
 /**
  * Props standing on the top edge of each building roof. The agency props stand at y 228 to 250, clear of the
  * flower bed row above it. The production props stand at the right end of the roof, clear of the flower beds
- * at its left. The station props stand left of the radio tower and clear of the On air sign.
+ * at its left. The station keeps one dish, left of the radio tower.
  */
 export const ROOF_PROPS: Record<TownBuildingId, RoofProp[]> = {
   agency: [
@@ -23,9 +23,6 @@ export const ROOF_PROPS: Record<TownBuildingId, RoofProp[]> = {
     { kind: 'ac', box: bx(246, 454, 22, 16) },
   ],
   station: [
-    { kind: 'tank', box: bx(380, 204, 34, 26) },
-    { kind: 'ac', box: bx(430, 212, 36, 18) },
-    { kind: 'vent', box: bx(480, 214, 10, 16) },
     { kind: 'dish', box: bx(498, 206, 26, 24) },
   ],
 }

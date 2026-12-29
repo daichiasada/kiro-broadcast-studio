@@ -20,7 +20,7 @@ const SKY_CLOUD_BOXES: Box[] = MAIN_CLOUDS.map(cloudBox)
 
 describe('roof details', () => {
   it('has props on every roof and a chimney on every house', () => {
-    for (const id of ids) expect(ROOF_PROPS[id].length, id).toBeGreaterThanOrEqual(2)
+    for (const id of ids) expect(ROOF_PROPS[id].length, id).toBeGreaterThanOrEqual(id === 'station' ? 1 : 2)
     expect(roofBoxes().filter((b) => b.id.endsWith('chimney'))).toHaveLength(3)
   })
   for (const id of ids) {

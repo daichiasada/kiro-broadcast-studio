@@ -1,5 +1,5 @@
 // Shop front details (decoration only, no behaviour, no timers): flower window boxes under the facade windows of the
-// company buildings and small A-frame sidewalk signs on the grass strips beside the production door and the station. Pure data in SVG units
+// company buildings and small A-frame sidewalk signs on the grass strips beside the production door. Pure data in SVG units
 // of the town view box. Each box is the full drawn extent, strokes included (shapes are drawn inset by half the stroke).
 // Every item is clear of the windows, doors and awnings, the Kiro hit boxes, the streets and the other enrichments (shops.test.ts checks it).
 import { FACADES } from './facades'
@@ -27,7 +27,7 @@ export const WINDOW_BOXES: WindowBox[] = (['agency', 'production'] as const).fla
 /** An A-frame sign on the sidewalk strip: a triangle of width `w` and height `h` with a plate in it. */
 export const SIGN_W = 10
 export const SIGN_H = 8
-export const STREET_SIGNS: Box[] = [{ x: 270, y: 636, w: SIGN_W, h: SIGN_H }, { x: 774, y: 636, w: SIGN_W, h: SIGN_H }]
+export const STREET_SIGNS: Box[] = [{ x: 270, y: 636, w: SIGN_W, h: SIGN_H }]
 
 /** Every box of the shop front items, for overlap checks. */
 export function shopBoxes(): { id: string; box: Box }[] {

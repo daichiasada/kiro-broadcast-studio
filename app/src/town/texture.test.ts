@@ -20,10 +20,11 @@ const windows = Object.values(FACADES).flatMap((f) => f.windows.map((w) => w.box
 const cards = labelCards()
 
 describe('texture', () => {
-  it('has glass streaks, brick rows, sills, roof shading and tile joints', () => {
+  it('has glass streaks, brick rows, sills and roof shading', () => {
     const kinds = new Set(items.map((t) => t.kind))
-    expect([...kinds].sort()).toEqual(['brick', 'roof', 'sill', 'streak', 'tiles'])
-    for (const id of Object.keys(BUILDING_BOX)) expect(items.filter((t) => t.id.startsWith(`${id}-`) && t.kind === 'streak').length, id).toBeGreaterThanOrEqual(3)
+    expect([...kinds].sort()).toEqual(['brick', 'roof', 'sill', 'streak'])
+    // The station carries no wall texture (art-direction.md section 8); the companies and homes keep it.
+    for (const id of Object.keys(BUILDING_BOX).filter((b) => b !== 'station')) expect(items.filter((t) => t.id.startsWith(`${id}-`) && t.kind === 'streak').length, id).toBeGreaterThanOrEqual(3)
     for (const id of Object.keys(HOUSE_BOX)) expect(items.filter((t) => t.id.startsWith(`${id}-`)).length, id).toBeGreaterThanOrEqual(5)
   })
   it('keeps every item inside its own building or house with a positive size', () => {
@@ -33,7 +34,7 @@ describe('texture', () => {
     }
   })
   it('puts every facade window streak inside its window', () => {
-    expect(panes.length).toBeGreaterThan(10)
+    expect(panes.length).toBeGreaterThanOrEqual(10)
     for (const t of panes) expect(windows.some((w) => inside(t.box, w)), t.id).toBe(true)
   })
   it('keeps every other item off the facade windows, doors and awnings', () => {
@@ -103,7 +104,6 @@ describe('texture colours', () => {
     brick: [PALETTE.texture.brick, [PALETTE.building.agency, PALETTE.building.production, PALETTE.building.station, PALETTE.house]],
     sill: [PALETTE.texture.sill, [PALETTE.building.agency, PALETTE.building.production, PALETTE.building.station, PALETTE.house]],
     roof: [PALETTE.texture.shade, [PALETTE.roof]],
-    tiles: [PALETTE.texture.shade, [PALETTE.roof, PALETTE.building.station]],
   }
   for (const [kind, [fg, bgs]] of Object.entries(over)) {
     it(`${kind} texture keeps the text 4.5:1 or more on its backgrounds`, () => {

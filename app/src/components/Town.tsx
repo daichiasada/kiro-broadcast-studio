@@ -23,7 +23,6 @@ import { TownShops } from './TownShops'
 import { TownStreet } from './TownStreet'
 import { TownGroundDetails } from './TownGroundDetails'
 import { TownTileProps } from './TownTileProps'
-import { TownSignage } from './TownSignage'
 import { TownPark } from './TownPark'
 import { TownParkExtra, TownParkGround } from './TownParkExtra'
 import { TownFlags } from './TownFlags'
@@ -38,9 +37,10 @@ import { TownRooftop } from './TownRooftop'
 import { TownRoadTexture } from './TownRoadTexture'
 import { TownStreetside } from './TownStreetside'
 import { TownFloors } from './TownFloors'
-import { TownLibrary } from './TownLibrary'
 import { TownRoomDetail } from './TownRoomDetail'
 import { TownLobby } from './TownLobby'
+import { TownStation } from './TownStation'
+import { SLOT_RADIUS, STROKE, RADIUS } from '../town/style'
 
 export { STATION_SIGN } from './TownBuildings'
 
@@ -48,13 +48,15 @@ export { STATION_SIGN } from './TownBuildings'
 /** The camera zoom takes 350 ms (R16.11: 400 ms or less). */
 const CAMERA_MS = 350
 const KIRO_SCALE = 0.6
-/** A shelf rack drawn behind the items of one shelf. Decoration only. */
+/** A shelving unit behind the items of one shelf: a frame, one slot per item and a bottom board. Decoration only. */
 function Rack({ shelf }: { shelf: Shelf }) {
   const { x, y, w, h } = shelf.rack
+  const sw = shelf.step - 4
   return (
     <g aria-hidden="true">
-      {R(x, y, w, h, PALETTE.rackFill, 3, PALETTE.rackEdge, 2)}
-      {R(x, y + h - 5, w, 5, PALETTE.rackEdge)}
+      {R(x + 1, y + 1, w - 2, h - 2, PALETTE.rackFill, RADIUS, PALETTE.rackEdge, STROKE)}
+      {Array.from({ length: shelf.count }, (_, i) => R(shelf.x0 + i * shelf.step - sw / 2, y + 4, sw, h - 9, PALETTE.interior.rack, SLOT_RADIUS, undefined, undefined, i))}
+      {R(x + 1, y + h - 5, w - 2, 4, PALETTE.rackEdge)}
     </g>
   )
 }
@@ -195,6 +197,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <TownBuilding id="station" open={openBuilding === 'station'} selected={selected} onSelect={onSelect} />
       <TownHouses tv={tv} />
       <TownInteriors />
+      <TownStation />
 
       {/* CM tapes and program reels waiting on the station's shelves */}
       <g aria-hidden="true">
@@ -229,7 +232,6 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <TownShops openBuilding={openBuilding} />
       <TownStreet />
       <TownGroundDetails />
-      <TownSignage />
       <TownSignDetail openBuilding={openBuilding} />
       <TownPark />
       <TownParkExtra />
@@ -242,7 +244,6 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <TownStreetside />
       <TownLobby />
       <TownFloors />
-      <TownLibrary />
       <TownRoomDetail />
 
       {KIROS.map((k) => {

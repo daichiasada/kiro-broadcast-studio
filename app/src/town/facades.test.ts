@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { BREAK_CORNER, CM_SHELF, DELIVERY, DOORS, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, KIRO_SPOT, MASTER_ROOM, PROGRAM_SHELF, VISIT_SPOT, type Box, type HouseId, type Point, type TownBuildingId, SIGN_BOX, TOWER_BOX, STATION_NAME_BOX, labelCards, hitBox } from './layout'
+import { BUILDING_BOX, PLANNING_BOARD, STREETS, BREAK_CORNER, CM_SHELF, DELIVERY, DOORS, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, KIRO_SPOT, MASTER_ROOM, PROGRAM_SHELF, VISIT_SPOT, type Box, type HouseId, type Point, type TownBuildingId, SIGN_BOX, TOWER_BOX, STATION_NAME_BOX, labelCards, hitBox } from './layout'
 import { FACADES, facadeItems, houseAwning } from './facades'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
+import { lobbyBoxes } from './lobby'
 import { PALETTE } from './palette'
 import { roofBoxes } from './roofs'
 import { ANTENNAS } from './layout'
@@ -26,7 +27,8 @@ describe('facade details', () => {
     for (const id of ids) {
       expect(FACADES[id].awnings.length, id).toBeGreaterThanOrEqual(1)
       expect(FACADES[id].doors.length, id).toBeGreaterThanOrEqual(1)
-      expect(FACADES[id].windows.length, id).toBeGreaterThanOrEqual(3)
+      // The station keeps its wall plain (art-direction.md section 8): door and awning only.
+      if (id !== 'station') expect(FACADES[id].windows.length, id).toBeGreaterThanOrEqual(3)
     }
     const kinds = new Set(ids.flatMap((id) => FACADES[id].windows.map((w) => w.kind)))
     expect([...kinds].sort()).toEqual(['arch', 'round', 'shutter', 'square'])
@@ -34,6 +36,14 @@ describe('facade details', () => {
   })
   it('keeps every item inside its own building or house', () => {
     for (const { id, owner, box } of items) expect(inside(box, owner), id).toBe(true)
+  })
+  it('puts the station door and awning outside the wall, touching it, off the west street', () => {
+    const wall = BUILDING_BOX.station
+    for (const b of [...FACADES.station.doors, ...FACADES.station.awnings.map((a) => a.box)]) {
+      expect(b.x + b.w, 'touches the wall').toBe(wall.x)
+      expect(overlap(b, STREETS[0].box), 'west street').toBe(false)
+    }
+    expect(FACADES.station.windows).toEqual([])
   })
   it('puts every awning right above a door of the same building, touching it', () => {
     for (const id of ids) for (const a of FACADES[id].awnings) {
@@ -66,7 +76,7 @@ describe('facade details', () => {
   })
   it('keeps every item off the station props, floor plates, slabs and shelf racks', () => {
     const others: Box[] = [
-      MASTER_ROOM.desk, MASTER_ROOM.monitors, MASTER_ROOM.lamp, ...Object.values(BREAK_CORNER),
+      ...Object.values(MASTER_ROOM), ...Object.values(BREAK_CORNER), ...lobbyBoxes().map((b) => b.box), PLANNING_BOARD,
       ...Object.values(FLOOR_PLATE).map((p) => p.box), ...Object.values(FLOOR_SLAB), CM_SHELF.rack, PROGRAM_SHELF.rack,
     ]
     for (const { id, box } of items) for (const o of others) expect(overlap(box, o), id).toBe(false)

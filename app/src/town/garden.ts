@@ -10,7 +10,7 @@ export type GardenKind = 'ivy' | Plant['kind']
 export interface GardenItem { kind: GardenKind; box: Box; tone?: number }
 
 export const GARDEN: GardenItem[] = [
-  // Ivy on the outer wall edges: agency, production company, station and the houses.
+  // Ivy on the outer wall edges: agency, production company and the houses.
   { kind: 'ivy', box: bx(26, 310, 8, 88) },
   { kind: 'ivy', box: bx(22, 478, 8, 40) },
   { kind: 'ivy', box: bx(26, 556, 8, 32) },
@@ -18,10 +18,6 @@ export const GARDEN: GardenItem[] = [
   { kind: 'ivy', box: bx(266, 342, 8, 24) },
   { kind: 'ivy', box: bx(266, 530, 8, 18) },
   { kind: 'ivy', box: bx(266, 554, 8, 32) },
-  { kind: 'ivy', box: bx(342, 368, 8, 50) },
-  { kind: 'ivy', box: bx(770, 376, 8, 22) },
-  { kind: 'ivy', box: bx(770, 410, 8, 28) },
-  { kind: 'ivy', box: bx(770, 582, 8, 36) },
   { kind: 'ivy', box: bx(852, 502, 8, 42) },
   { kind: 'ivy', box: bx(960, 504, 8, 60) },
   { kind: 'ivy', box: bx(1070, 504, 8, 60) },
@@ -29,7 +25,6 @@ export const GARDEN: GardenItem[] = [
   // Planters beside the doors.
   { kind: 'planter', box: bx(252, 441, 10, 12), tone: 1 },
   { kind: 'planter', box: bx(281, 636, 9, 14), tone: 3 },
-  { kind: 'planter', box: bx(338, 636, 10, 14), tone: 0 },
   // Front gardens of the three homes.
   { kind: 'bed', box: bx(866, 650, 36, 7), tone: 0 },
   { kind: 'bed', box: bx(978, 650, 84, 7), tone: 2 },

@@ -9,7 +9,6 @@ import { CLOCK_HANDS, WALL_ITEMS, handEnd, posterBoxes, posterStar } from './pos
 import { PARK_AREA, parkBoxes } from './park'
 import { roofBoxes, skyBoxes } from './roofs'
 import { HOMES_SIGN, sceneryBoxes } from './scenery'
-import { signageBoxes } from './signage'
 import { streetBoxes } from './street'
 import { tilePropBoxes } from './tileprops'
 
@@ -27,7 +26,9 @@ const all = posterBoxes()
 
 describe('wall posters', () => {
   it('has posters, notice boards and clocks', () => {
-    for (const k of ['poster', 'board', 'clock']) expect(WALL_ITEMS.filter((w) => w.kind === k).length, k).toBeGreaterThanOrEqual(2)
+    // The station walls carry no posters, boards or clocks any more (art-direction.md section 8).
+    expect(WALL_ITEMS.filter((w) => w.kind === 'poster').length).toBeGreaterThanOrEqual(2)
+    expect(WALL_ITEMS.filter((w) => w.kind === 'clock').length).toBeGreaterThanOrEqual(1)
   })
   it('keeps every item inside the view box', () => {
     for (const { id, box } of all) expect(inside(box, VIEW), id).toBe(true)
@@ -79,9 +80,9 @@ describe('wall posters', () => {
   it('stays off the existing trees and bench', () => {
     for (const { id, box } of all) for (const [k, b] of GROUND_PROPS) expect(overlap(box, b), `${id} / ${k}`).toBe(false)
   })
-  it('stays off the other enrichments, including the flags, the park and the signage', () => {
+  it('stays off the other enrichments, including the flags, the park and the signs', () => {
     const others = [
-      ...skyBoxes(), ...roofBoxes(), ...sceneryBoxes(), ...streetBoxes(), ...groundBoxes(), ...tilePropBoxes(), ...signageBoxes(), ...parkBoxes(), ...flagBoxes(),
+      ...skyBoxes(), ...roofBoxes(), ...sceneryBoxes(), ...streetBoxes(), ...groundBoxes(), ...tilePropBoxes(), ...parkBoxes(), ...flagBoxes(),
       { id: 'park-area', box: PARK_AREA },
       ...facadeItems().map((f, i) => ({ id: `facade${i}`, box: f.box })),
       ...(['agency', 'production'] as const).flatMap((k) => [{ id: `${k}-window`, box: interiorWindow(k) }, ...INTERIOR_PROPS[k].map((p, i) => ({ id: `${k}-prop${i}`, box: p.box }))]),

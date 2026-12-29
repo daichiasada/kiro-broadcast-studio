@@ -25,8 +25,7 @@ export const PLANTS: Plant[] = [
   { kind: 'shrub', box: bx(1150, 282, 22, 18) },
   { kind: 'hedge', box: bx(1104, 420, 64, 12) },
   { kind: 'bed', box: bx(890, 420, 50, 12), tone: 3 },
-  // West end of the top band, and the top left corner.
-  { kind: 'hedge', box: bx(352, 208, 24, 14) },
+  // Top left corner.
   { kind: 'shrub', box: bx(6, 208, 24, 22) },
   // Left edge below the production company.
   { kind: 'hedge', box: bx(4, 636, 24, 14) },
