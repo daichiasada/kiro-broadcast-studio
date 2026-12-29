@@ -1,17 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { ANTENNAS, BUILDING_BOX, DELIVERY, DOORS, CM_SHELF, PROGRAM_SHELF, HOUSE_BOX, KIRO_SPOT, SKY_BOX, STREETS, VIEW, VISIT_SPOT, type Box, type Point, GROUND_BENCH, SIGN_BOX, TOWER_BOX, TREES, treeBox, hitBox } from './layout'
 import { facadeItems } from './facades'
-import { groundBoxes } from './ground'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
 import { PALETTE } from './palette'
-import { flagBoxes } from './flags'
-import { BED_DOTS, BLOOM_R, PLANTS, SHRUB_BLOBS, bedDots, plantBoxes, potHeight, shrubBlob } from './plants'
-import { posterBoxes } from './posters'
+import { PLANTS, plantBoxes, potHeight } from './plants'
+import { SIZE } from './style'
 import { parkBoxes } from './park'
 import { roofBoxes, skyBoxes } from './roofs'
 import { HOMES_SIGN, sceneryBoxes } from './scenery'
 import { streetBoxes } from './street'
-import { tilePropBoxes } from './tileprops'
 
 const inside = (inner: Box, outer: Box) =>
   inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h
@@ -26,24 +23,17 @@ const GROUND_PROPS: [string, Box][] = [
 const all = plantBoxes()
 
 describe('plants', () => {
-  it('has beds, hedges, planters and shrubs', () => {
-    for (const k of ['bed', 'hedge', 'planter', 'shrub']) expect(PLANTS.filter((p) => p.kind === k).length, k).toBeGreaterThanOrEqual(2)
+  it('has one pot beside the door of each company building', () => {
+    expect(PLANTS).toHaveLength(2)
+    for (const p of PLANTS) expect([p.box.w, p.box.h]).toEqual([SIZE.plant.w, SIZE.plant.h])
+    const doors = [DOORS.agency, DOORS.production]
+    doors.forEach((d, i) => expect(Math.abs(PLANTS[i].box.y + PLANTS[i].box.h / 2 - d.y), `door${i}`).toBeLessThanOrEqual(30))
   })
   it('keeps every item inside the view box', () => {
     for (const { id, box } of all) expect(inside(box, VIEW), id).toBe(true)
   })
-  it('keeps blooms, pots and shrub blobs inside their box', () => {
-    for (const p of PLANTS) {
-      if (p.kind === 'bed') {
-        expect(bedDots(p.box)).toHaveLength(BED_DOTS)
-        for (const d of bedDots(p.box)) expect(inside({ x: d.x - BLOOM_R, y: d.y - BLOOM_R, w: BLOOM_R * 2, h: BLOOM_R * 2 }, p.box)).toBe(true)
-      }
-      if (p.kind === 'planter') expect(potHeight(p.box)).toBeLessThan(p.box.h)
-      if (p.kind === 'shrub') for (const b of SHRUB_BLOBS) {
-        const s = shrubBlob(p.box, b)
-        expect(inside({ x: s.cx - s.r, y: s.cy - s.r, w: s.r * 2, h: s.r * 2 }, p.box)).toBe(true)
-      }
-    }
+  it('has a clay pot lower than its box', () => {
+    for (const p of PLANTS) expect(potHeight(p.box)).toBeLessThan(p.box.h)
   })
   it('stays off the buildings, the houses, the streets, the tower, the sign and the Homes sign', () => {
     const blocks: [string, Box][] = [
@@ -72,9 +62,9 @@ describe('plants', () => {
   it('stays off the existing trees and bench', () => {
     for (const { id, box } of all) for (const [k, b] of GROUND_PROPS) expect(overlap(box, b), `${id} / ${k}`).toBe(false)
   })
-  it('stays off the other enrichments, including the posters, the flags, the park and the signs', () => {
+  it('stays off the other enrichments, including the park and the signs', () => {
     const others = [
-      ...skyBoxes(), ...roofBoxes(), ...sceneryBoxes(), ...streetBoxes(), ...groundBoxes(), ...tilePropBoxes(), ...parkBoxes(), ...flagBoxes(), ...posterBoxes(),
+      ...skyBoxes(), ...roofBoxes(), ...sceneryBoxes(), ...streetBoxes(), ...parkBoxes(),
       ...facadeItems().map((f, i) => ({ id: `facade${i}`, box: f.box })),
       ...(['agency', 'production'] as const).flatMap((k) => [{ id: `${k}-window`, box: interiorWindow(k) }, ...INTERIOR_PROPS[k].map((p, i) => ({ id: `${k}-prop${i}`, box: p.box }))]),
     ]
@@ -88,6 +78,6 @@ describe('plants', () => {
 describe('plant colours', () => {
   it('are palette hex colours', () => {
     const f = PALETTE.plants
-    for (const c of [f.soil, f.soilEdge, f.hedge, f.hedgeLight, f.hedgeEdge, f.shrub, f.shrubLight, f.pot, f.potEdge, f.stem, ...f.blooms]) expect(c).toMatch(/^#[0-9a-f]{6}$/i)
+    for (const c of [f.shrub, f.pot]) expect(c).toMatch(/^#[0-9a-f]{6}$/i)
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DELIVERY, DOORS, KIRO_SPOT, VISIT_SPOT, hitBox, labelCard, labelCards, type Box, type Point } from './layout'
+import { DELIVERY, DOORS, KIRO_SPOT, VISIT_SPOT, hitBox, labelCards, type Box, type Point } from './layout'
 import { allDecorationBoxes } from './allBoxes.testkit'
 import { PALETTE } from './palette'
 import { ROOM_ITEMS, houseTv, roomArea, roomDetailBoxes, type RoomSet } from './roomdetail'
@@ -10,12 +10,11 @@ const pointIn = (p: Point, b: Box) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b
 const sets = Object.keys(ROOM_ITEMS) as RoomSet[]
 const all = roomDetailBoxes()
 
-describe('room details of the homes and the companies', () => {
+describe('room details of the homes', () => {
   it('has the planned kinds with unique ids', () => {
     const kinds = (k: RoomSet) => ROOM_ITEMS[k].map((p) => p.kind)
     for (const k of ['home1', 'home2', 'home3'] as const) for (const w of ['shelf', 'frame']) expect(kinds(k), k).toContain(w)
-    for (const k of ['agency', 'production'] as const) for (const w of ['whiteboard', 'case', 'coffee', 'cable']) expect(kinds(k), k).toContain(w)
-    expect(kinds('agency')).toContain('mood')
+    expect(sets).toEqual(['home1', 'home2', 'home3'])
     expect(new Set(all.map((a) => a.id)).size).toBe(all.length)
   })
   it('keeps every item on the glass of its room and off the label cards', () => {
@@ -23,7 +22,6 @@ describe('room details of the homes and the companies', () => {
       expect(inside(p.box, roomArea(k)), `${k}${i}`).toBe(true)
       for (const c of labelCards()) expect(overlap(p.box, c), `${k}${i} / card`).toBe(false)
     })
-    expect(overlap(ROOM_ITEMS.agency[0].box, labelCard('agency'))).toBe(false)
   })
   it('stays off the TV of every home', () => {
     for (const k of ['home1', 'home2', 'home3'] as const) ROOM_ITEMS[k].forEach((p, i) => expect(overlap(p.box, houseTv(k)), `${k}${i}`).toBe(false))

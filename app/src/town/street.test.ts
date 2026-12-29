@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { ANTENNAS, BREAK_CORNER, BUILDING_BOX, CM_SHELF, DELIVERY, DOORS, FLOOR_PLATE, FLOOR_SLAB, HOUSE_BOX, KIRO_SPOT, MASTER_ROOM, PROGRAM_SHELF, RESIDENTIAL_BOX, SKY_BOX, STREETS, VIEW, VISIT_SPOT, type Box, type Point, GROUND_BENCH, GROUND_PARK, LAMPS, SIGN_BOX, TOWER_BOX, TREES, groundLampBox, treeBox, STATION_NAME_BOX, labelCards, TILE_ROW, hitBox } from './layout'
 import { facadeItems } from './facades'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
-import { PALETTE } from './palette'
 import { roofBoxes } from './roofs'
 import { sceneryBoxes } from './scenery'
-import { BUS_STOP, FENCES, STREET_BENCHES, STREET_TREES, TRASH_CANS, streetBoxes } from './street'
+import { STREET_TREES, streetBoxes } from './street'
 
 const inside = (inner: Box, outer: Box) =>
   inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h
@@ -28,14 +27,9 @@ const TILES_AND_TITLE: Box = { x: 0, y: 0, w: VIEW.w, h: TILE_ROW.y + TILE_ROW.h
 const all = streetBoxes()
 
 describe('street details', () => {
-  it('has a bus stop, benches, trash cans, fences and street trees', () => {
-    expect(BUS_STOP.shelter.w).toBeGreaterThan(0)
-    expect(BUS_STOP.signPlate.w).toBeGreaterThan(0)
-    expect(STREET_BENCHES.length).toBeGreaterThanOrEqual(3)
-    expect(TRASH_CANS.length).toBeGreaterThanOrEqual(3)
-    expect(FENCES.length).toBeGreaterThanOrEqual(2)
-    expect(STREET_TREES.length).toBeGreaterThanOrEqual(3)
-    for (const f of FENCES) expect(f.posts).toBeGreaterThanOrEqual(2)
+  it('has two street trees, one beside each company building, and no bus stop, benches, bins or fences', () => {
+    expect(STREET_TREES).toHaveLength(2)
+    expect(all.map((b) => b.id)).toEqual(['tree0', 'tree1'])
   })
   it('lies inside the view and below the sky, the service tiles and the title', () => {
     for (const { id, box } of all) {
@@ -43,12 +37,6 @@ describe('street details', () => {
       expect(overlap(box, SKY_BOX), `${id} / sky`).toBe(false)
       expect(overlap(box, TILES_AND_TITLE), `${id} / tiles`).toBe(false)
     }
-  })
-  it('keeps the bus stop parts together', () => {
-    const { shelter, roof, bench, sign, signPlate } = BUS_STOP
-    expect(inside(roof, shelter)).toBe(true)
-    expect(inside(bench, shelter)).toBe(true)
-    expect(inside(signPlate, { x: sign.x - 4, y: sign.y, w: sign.w + 8, h: sign.h })).toBe(true)
   })
   it('keeps every prop off the buildings, the houses, the residential area, the streets, the tower, the sign and the station name', () => {
     const blocks: [string, Box][] = [
@@ -77,7 +65,7 @@ describe('street details', () => {
       for (const a of Object.values(ANTENNAS)) expect(pointIn(a, box), `${id} / antenna`).toBe(false)
     }
   })
-  it('keeps every prop off the scenery: crosswalks, beds, lamps and the signpost', () => {
+  it('keeps every prop off the scenery: crosswalks, lamps and the signpost', () => {
     for (const { id, box } of all) for (const s of sceneryBoxes()) expect(overlap(box, s.box), `${id} / ${s.id}`).toBe(false)
   })
   it('keeps every prop off the existing trees, old lamps, bench and park', () => {
@@ -85,11 +73,5 @@ describe('street details', () => {
   })
   it('keeps props apart from each other', () => {
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(overlap(all[i].box, all[j].box), `${all[i].id} / ${all[j].id}`).toBe(false)
-  })
-})
-
-describe('street colours', () => {
-  it('are palette hex colours', () => {
-    for (const c of Object.values(PALETTE.streetProps)) expect(c).toMatch(/^#[0-9a-f]{6}$/i)
   })
 })

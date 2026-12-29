@@ -1,41 +1,28 @@
 // Facade details of the buildings and houses (decoration only, no behaviour, no timers).
-// Pure data in SVG units of the town view box: entrance awnings, doors and windows of different shapes.
+// Pure data in SVG units of the town view box: entrance awnings, doors and one style of window (square, four panes).
 // Every item sits inside its own building, outside the glass area drawn inside it, and clear of the tower,
 // the On air sign, the Kiro hit boxes, the interior props, the roof props and the scenery (facades.test.ts checks it).
 import { BUILDING_BOX, HOUSE_BOX, bx, type Box, type HouseId, type TownBuildingId } from './layout'
 
-export type WindowKind = 'round' | 'arch' | 'shutter' | 'square'
-export interface FacadeWindow { kind: WindowKind; box: Box }
+export interface FacadeWindow { box: Box }
 export interface Awning { box: Box; stripes: number }
 export interface BuildingFacade { awnings: Awning[]; doors: Box[]; windows: FacadeWindow[] }
 
 /**
- * The company buildings keep their glass area (x + 30, y + 40) and put the entrance in the right strip next to it,
- * with small windows of other shapes in the side strips. The station puts its door and awning outside the shell,
+ * The company buildings keep their glass area (x + 30, y + 40), put the entrance in the right strip next to it
+ * and a ribbon of three square windows in the left strip. The station puts its door and awning outside the shell,
  * on the strip between the west street and the wall, and has no extra windows.
  */
 export const FACADES: Record<TownBuildingId, BuildingFacade> = {
   agency: {
     awnings: [{ box: bx(242, 386, 28, 10), stripes: 4 }],
     doors: [bx(246, 396, 20, 44)],
-    windows: [
-      { kind: 'round', box: bx(36, 312, 18, 18) },
-      { kind: 'arch', box: bx(36, 340, 18, 26) },
-      { kind: 'shutter', box: bx(36, 378, 18, 24) },
-      { kind: 'arch', box: bx(247, 312, 18, 26) },
-      { kind: 'square', box: bx(247, 350, 18, 18) },
-    ],
+    windows: [bx(36, 302, 18, 18), bx(36, 332, 18, 18), bx(36, 362, 18, 18)].map((box) => ({ box })),
   },
   production: {
     awnings: [{ box: bx(242, 596, 28, 10), stripes: 4 }],
     doors: [bx(246, 606, 20, 44)],
-    windows: [
-      { kind: 'square', box: bx(36, 532, 18, 18) },
-      { kind: 'shutter', box: bx(36, 560, 18, 24) },
-      { kind: 'round', box: bx(36, 596, 18, 18) },
-      { kind: 'round', box: bx(247, 532, 18, 18) },
-      { kind: 'arch', box: bx(247, 562, 18, 26) },
-    ],
+    windows: [bx(36, 520, 18, 18), bx(36, 550, 18, 18), bx(36, 580, 18, 18)].map((box) => ({ box })),
   },
   station: {
     awnings: [{ box: bx(330, 594, 20, 8), stripes: 4 }],
@@ -63,7 +50,7 @@ export function facadeItems(): { id: string; owner: Box; box: Box }[] {
       return [
         ...f.awnings.map((a, i) => ({ id: `${id}-awning${i}`, box: a.box })),
         ...f.doors.map((d, i) => ({ id: `${id}-door${i}`, box: d })),
-        ...f.windows.map((w, i) => ({ id: `${id}-${w.kind}${i}`, box: w.box })),
+        ...f.windows.map((w, i) => ({ id: `${id}-window${i}`, box: w.box })),
       ].map((x) => ({ ...x, owner: facadeOwner(id) }))
     }),
     ...houses.map((id) => ({ id: `${id}-awning`, owner: HOUSE_BOX[id], box: houseAwning(id).box })),

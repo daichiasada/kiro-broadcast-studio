@@ -3,32 +3,16 @@
 // exports a `*Boxes` function is missing from DECORATION_SOURCES.
 import type { Box } from './layout'
 import { facadeItems } from './facades'
-import { flagBoxes } from './flags'
-import { floorBoxes } from './floors'
-import { gardenBoxes } from './garden'
-import { groundBoxes } from './ground'
-import { homeExteriorBoxes } from './homeexterior'
 import { homeBoxes } from './homes'
 import { INTERIOR_PROPS, interiorWindow } from './interiors'
-import { lineBoxes } from './lines'
 import { lobbyBoxes } from './lobby'
 import { parkBoxes } from './park'
-import { parkExtraBoxes } from './parkextra'
 import { plantBoxes } from './plants'
-import { posterBoxes } from './posters'
-import { roadTextureBoxes } from './roadtexture'
 import { roomDetailBoxes } from './roomdetail'
 import { roofBoxes, skyBoxes } from './roofs'
-import { rooftopBoxes } from './rooftop'
 import { sceneryBoxes } from './scenery'
-import { skyExtraBoxes } from './skyextras'
-import { shopBoxes } from './shops'
-import { signDetailBoxes } from './signdetail'
 import { streetBoxes } from './street'
-import { streetsideBoxes } from './streetside'
 import { towerSkyBoxes } from './towersky'
-import { tilePropBoxes } from './tileprops'
-import { textureBoxes } from './texture'
 
 export type NamedBox = { id: string; box: Box }
 
@@ -38,32 +22,16 @@ const interiorBoxes = (): NamedBox[] =>
 /** Source name to box list. Keys match the module that owns the boxes. */
 export const DECORATION_SOURCES: Record<string, () => NamedBox[]> = {
   facades: () => facadeItems().map((f) => ({ id: f.id, box: f.box })),
-  flags: flagBoxes,
-  floors: floorBoxes,
-  garden: gardenBoxes,
-  ground: groundBoxes,
-  homeexterior: homeExteriorBoxes,
   homes: homeBoxes,
   interiors: interiorBoxes,
-  lines: lineBoxes,
   lobby: lobbyBoxes,
   park: parkBoxes,
-  parkextra: parkExtraBoxes,
   plants: plantBoxes,
-  posters: posterBoxes,
   roofs: roofBoxes,
-  roadtexture: roadTextureBoxes,
   roomdetail: roomDetailBoxes,
-  rooftop: rooftopBoxes,
   scenery: sceneryBoxes,
-  shops: shopBoxes,
-  signdetail: signDetailBoxes,
   sky: skyBoxes,
-  skyextras: skyExtraBoxes,
   street: streetBoxes,
-  streetside: streetsideBoxes,
-  tileprops: tilePropBoxes,
-  texture: textureBoxes,
   towersky: towerSkyBoxes,
 }
 

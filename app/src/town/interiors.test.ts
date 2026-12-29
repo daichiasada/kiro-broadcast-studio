@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { BUILDING_BOX, DELIVERY, DOORS, KIRO_SPOT, MASTER_ROOM, VISIT_SPOT, type Box, type Point, labelCard, hitBox } from './layout'
-import { AGENCY_PROPS, INTERIOR_PROPS, PRODUCTION_PROPS, interiorWindow } from './interiors'
+import { BUILDING_BOX, DELIVERY, DOORS, FEET, KIRO_SPOT, MASTER_ROOM, VISIT_SPOT, type Box, type Point, labelCard, hitBox } from './layout'
+import { AGENCY_PROPS, INTERIOR_PROPS, PRODUCTION_PROPS, interiorFloor, interiorWindow, type PropKind } from './interiors'
+import { MAX_PROPS_PER_ROOM, MIN_PROP } from './style'
 import { PALETTE } from './palette'
 
 const inside = (inner: Box, outer: Box) =>
@@ -11,10 +12,47 @@ const card = (id: 'agency' | 'production'): Box => labelCard(id)
 
 const ids = ['agency', 'production'] as const
 
+const kinds = (id: 'agency' | 'production'): PropKind[] => INTERIOR_PROPS[id].map((p) => p.kind)
+const WALL_KINDS: PropKind[] = ['moodBoard', 'sketchRack', 'tapeRack', 'reelRack']
+
 describe('interior props', () => {
-  it('has props in both buildings', () => {
-    expect(AGENCY_PROPS.length).toBeGreaterThanOrEqual(3)
-    expect(PRODUCTION_PROPS.length).toBeGreaterThanOrEqual(3)
+  it('makes the agency a studio and the production company an editing bay', () => {
+    for (const k of ['moodBoard', 'drafting', 'camera', 'monitor', 'sketchRack'] as const) expect(kinds('agency'), k).toContain(k)
+    for (const k of ['monitor', 'desk', 'camera', 'tapeRack', 'reelRack', 'clapper'] as const) expect(kinds('production'), k).toContain(k)
+    expect(AGENCY_PROPS.filter((p) => p.kind === 'monitor')).toHaveLength(2)
+    expect(PRODUCTION_PROPS.filter((p) => p.kind === 'monitor')).toHaveLength(2)
+  })
+  it('gives the two rooms different furniture and no coolers, bins or lamps', () => {
+    const a = new Set(kinds('agency'))
+    const p = new Set(kinds('production'))
+    expect([...a].filter((k) => !p.has(k)).length).toBeGreaterThanOrEqual(3)
+    expect([...p].filter((k) => !a.has(k)).length).toBeGreaterThanOrEqual(3)
+    for (const k of [...a, ...p]) expect(k).not.toMatch(/cooler|bin|lamp/)
+  })
+  it('keeps each room small and every prop readable', () => {
+    for (const id of ids) {
+      expect(INTERIOR_PROPS[id].length).toBeLessThanOrEqual(MAX_PROPS_PER_ROOM)
+      for (const p of INTERIOR_PROPS[id]) {
+        expect(p.box.w, `${id} ${p.kind}`).toBeGreaterThanOrEqual(MIN_PROP)
+        expect(p.box.h, `${id} ${p.kind}`).toBeGreaterThanOrEqual(MIN_PROP)
+      }
+    }
+  })
+  it('hangs wall items above the floor band and stands the other props in it', () => {
+    for (const id of ids) {
+      const floor = interiorFloor(id)
+      expect(inside(floor, interiorWindow(id)), `${id} floor`).toBe(true)
+      expect(floor.y + floor.h, `${id} floor bottom`).toBe(interiorWindow(id).y + interiorWindow(id).h)
+      for (const p of INTERIOR_PROPS[id]) {
+        const bottom = p.box.y + p.box.h
+        if (WALL_KINDS.includes(p.kind)) expect(bottom, `${id} ${p.kind}`).toBeLessThanOrEqual(floor.y)
+        else expect(bottom, `${id} ${p.kind}`).toBeGreaterThan(floor.y)
+      }
+    }
+  })
+  it("puts a Kiro's feet in the floor band", () => {
+    expect(KIRO_SPOT.cm_creator.y + FEET).toBeGreaterThan(interiorFloor('agency').y)
+    expect(KIRO_SPOT.program_creator.y + FEET).toBeGreaterThan(interiorFloor('production').y)
   })
   for (const id of ids) {
     const props = INTERIOR_PROPS[id]

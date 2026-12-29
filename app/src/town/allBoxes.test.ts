@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DECORATION_SOURCES, allDecorationBoxes } from './allBoxes.testkit'
+import { TILE_ROW } from './layout'
 
 const modules = import.meta.glob(['./*.ts', '!./*.test.ts', '!./*.testkit.ts'], { eager: true }) as Record<string, Record<string, unknown>>
 // Subsets of a module whose full list is already in the helper.
@@ -18,12 +19,16 @@ describe('allDecorationBoxes', () => {
   })
   it('returns unique ids and finite boxes', () => {
     const all = allDecorationBoxes()
-    expect(all.length).toBeGreaterThan(100)
+    expect(all.length).toBeGreaterThan(60)
     expect(new Set(all.map((b) => b.id)).size).toBe(all.length)
     for (const { id, box } of all) for (const n of [box.x, box.y, box.w, box.h]) expect(Number.isFinite(n), id).toBe(true)
   })
   it('leaves out the named sources', () => {
-    expect(allDecorationBoxes(['signdetail']).some((b) => b.id.startsWith('signdetail:'))).toBe(false)
-    expect(allDecorationBoxes().some((b) => b.id.startsWith('signdetail:'))).toBe(true)
+    expect(allDecorationBoxes(['roofs']).some((b) => b.id.startsWith('roofs:'))).toBe(false)
+    expect(allDecorationBoxes().some((b) => b.id.startsWith('roofs:'))).toBe(true)
+  })
+  it('keeps every decoration box off the service tile row', () => {
+    const t = TILE_ROW
+    for (const { id, box } of allDecorationBoxes()) expect(box.x < t.x + t.w && t.x < box.x + box.w && box.y < t.y + t.h && t.y < box.y + box.h, id).toBe(false)
   })
 })

@@ -1,5 +1,5 @@
 import { PALETTE } from '../town/palette'
-import { ARM, HILLS, HORIZON_OPACITY, INSULATOR, INSULATOR_YS, LATTICE_RUNS, LATTICE_W, LAMP_R, MAST_LAMP, SKYLINE, hillPath, insulatorRects, latticePath, skylineRects } from '../town/towersky'
+import { ARM, HILLS, HORIZON_OPACITY, INSULATOR, INSULATOR_YS, LATTICE_RUNS, LATTICE_W, LAMP_R, MAST_LAMP, hillPath, insulatorRects, latticePath } from '../town/towersky'
 import { TOWER } from '../town/layout'
 import { C, L, P, R } from './townShapes'
 
@@ -20,12 +20,11 @@ export function TowerDetails() {
   )
 }
 
-/** A faint distant hill line and skyline at the horizon above the service tiles. */
+/** A faint distant hill line at the horizon above the service tiles. */
 export function Horizon() {
   return (
     <g aria-hidden="true" pointerEvents="none" opacity={HORIZON_OPACITY}>
       {HILLS.map((b, i) => P(hillPath(b), c.hills, undefined, undefined, i))}
-      {SKYLINE.flatMap(skylineRects).map((b, i) => R(b.x, b.y, b.w, b.h, c.skyline, undefined, undefined, undefined, i))}
     </g>
   )
 }

@@ -182,7 +182,7 @@ export const treeBox = (t: Point): Box => {
   const top = t.y + TREE.crownDy - TREE.crownR
   return { x: t.x - TREE.crownR, y: top, w: 2 * TREE.crownR, h: t.y + TREE.trunkH - top }
 }
-export const LAMPS: Point[] = [{ x: 330, y: 655 }, { x: 560, y: 655 }, { x: 790, y: 655 }, { x: 1010, y: 655 }, { x: 100, y: 655 }]
+export const LAMPS: Point[] = [{ x: 100, y: 655 }, { x: 560, y: 655 }, { x: 1010, y: 655 }]
 /** Lamp post: pole height, and the lamp head radius at the top. */
 export const LAMP = { poleH: 30, headDy: -33, headR: 5 }
 export const groundLampBox = (l: Point): Box => ({ x: l.x - LAMP.headR, y: l.y + LAMP.headDy - LAMP.headR, w: 2 * LAMP.headR, h: -(LAMP.headDy - LAMP.headR) })

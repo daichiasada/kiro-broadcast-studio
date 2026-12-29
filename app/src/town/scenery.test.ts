@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BUILDING_BOX, DELIVERY, DOORS, HOUSE_BOX, KIRO_SPOT, MAP_FONT, RESIDENTIAL_BOX, SKY_BOX, STREETS, TOWER_BOX, VIEW, VISIT_SPOT, type Box, type Point, GROUND_BENCH, GROUND_PARK, LAMPS, SIGN_BOX, TREES, groundLampBox, treeBox, hitBox } from './layout'
-import { BED_FLOWERS, CROSSWALKS, FLOWER_BEDS, HOMES_SIGN, SCENERY_LAMPS, lampBox, sceneryBoxes } from './scenery'
+import { CROSSWALKS, HOMES_SIGN, SCENERY_LAMPS, lampBox, sceneryBoxes } from './scenery'
 
 const inside = (inner: Box, outer: Box) =>
   inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h
@@ -21,12 +21,11 @@ const all = sceneryBoxes()
 const solid = (id: string) => !id.startsWith('crosswalk')
 
 describe('town scenery', () => {
-  it('has crosswalks, flower beds, lamps and a sign', () => {
-    expect(CROSSWALKS.length).toBeGreaterThanOrEqual(3)
-    expect(FLOWER_BEDS.length).toBeGreaterThanOrEqual(4)
+  it('has two crosswalks, lamps and a sign, and no flower beds', () => {
+    expect(CROSSWALKS).toHaveLength(2)
     expect(SCENERY_LAMPS.length).toBeGreaterThanOrEqual(2)
     expect(HOMES_SIGN.text.length).toBeGreaterThan(0)
-    expect(BED_FLOWERS).toBeGreaterThan(0)
+    expect(all.some((b) => b.id.startsWith('bed'))).toBe(false)
   })
   it('lies inside the view', () => {
     for (const { id, box } of all) expect(inside(box, VIEW), id).toBe(true)
@@ -64,9 +63,8 @@ describe('town scenery', () => {
     const s = all.filter((p) => solid(p.id))
     for (let i = 0; i < s.length; i++) for (let j = i + 1; j < s.length; j++) expect(overlap(s[i].box, s[j].box), `${s[i].id} / ${s[j].id}`).toBe(false)
   })
-  it('keeps lamps next to a street and flower beds wider than they are tall', () => {
+  it('keeps lamps next to a street', () => {
     for (const l of SCENERY_LAMPS) expect(STREETS.some((s) => Math.abs(l.x - (s.box.x + s.box.w / 2)) <= 40 && l.y >= s.box.y && l.y <= s.box.y + s.box.h), `${l.x},${l.y}`).toBe(true)
-    for (const b of FLOWER_BEDS) expect(b.w).toBeGreaterThan(b.h)
     expect(lampBox({ x: 100, y: 100 }).y).toBeLessThan(100)
   })
   it('fits the sign text at the map font size', () => {

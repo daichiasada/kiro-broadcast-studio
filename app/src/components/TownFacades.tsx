@@ -1,7 +1,8 @@
 import { FACADES, houseAwning, type Awning, type FacadeWindow } from '../town/facades'
 import { HOUSE_BOX, type HouseId, type TownBuildingId } from '../town/layout'
 import { PALETTE } from '../town/palette'
-import { C, L, P, R, RB } from './townShapes'
+import { STROKE } from '../town/style'
+import { C, L, R, RB } from './townShapes'
 
 const HOUSE_IDS = Object.keys(HOUSE_BOX) as HouseId[]
 const BUILDING_IDS = Object.keys(FACADES) as TownBuildingId[]
@@ -12,50 +13,24 @@ function AwningShape({ a }: { a: Awning }) {
   return (
     <g>
       {Array.from({ length: a.stripes }, (_, i) => R(x + i * sw, y, sw, h, i % 2 === 0 ? PALETTE.facade.awning : PALETTE.facade.awningAlt, undefined, undefined, undefined, i))}
-      {R(x, y, w, h, 'none', undefined, PALETTE.outline, 1)}
+      {R(x, y, w, h, 'none', undefined, PALETTE.outline, STROKE)}
     </g>
   )
 }
 
 function WindowShape({ win }: { win: FacadeWindow }) {
   const { x, y, w, h } = win.box
-  const c = PALETTE.facade
-  switch (win.kind) {
-    case 'round':
-      return (
-        <g>
-          {C(x + w / 2, y + h / 2, Math.min(w, h) / 2, PALETTE.window, c.frame, 2)}
-          {L(x + w / 2, y, x + w / 2, y + h, PALETTE.outline, 1)}
-        </g>
-      )
-    case 'arch':
-      return (
-        <g>
-          {P(`M${x} ${y + h} V${y + w / 2} A${w / 2} ${w / 2} 0 0 1 ${x + w} ${y + w / 2} V${y + h} Z`, PALETTE.window, c.frame, 2)}
-          {L(x + w / 2, y, x + w / 2, y + h, PALETTE.outline, 1)}
-        </g>
-      )
-    case 'shutter':
-      return (
-        <g>
-          {R(x + 4, y, w - 8, h, PALETTE.window, undefined, c.frame, 1)}
-          {R(x, y, 4, h, c.shutter, undefined, PALETTE.outline, 1)}
-          {R(x + w - 4, y, 4, h, c.shutter, undefined, PALETTE.outline, 1)}
-        </g>
-      )
-    case 'square':
-      return (
-        <g>
-          {R(x, y, w, h, PALETTE.window, undefined, c.frame, 2)}
-          {L(x + w / 2, y, x + w / 2, y + h, PALETTE.outline, 1)}
-          {L(x, y + h / 2, x + w, y + h / 2, PALETTE.outline, 1)}
-        </g>
-      )
-  }
+  return (
+    <g>
+      {R(x + 1, y + 1, w - 2, h - 2, PALETTE.window, undefined, PALETTE.facade.frame, STROKE)}
+      {L(x + w / 2, y + 1, x + w / 2, y + h - 1, PALETTE.outline, 1)}
+      {L(x + 1, y + h / 2, x + w - 1, y + h / 2, PALETTE.outline, 1)}
+    </g>
+  )
 }
 
 /**
- * Entrance awnings, doors and windows of other shapes on the building facades, and an awning over each house window.
+ * Entrance awnings, doors and windows on the building facades, and an awning over each house window.
  * Decoration only: static, no state, no events. A building that is open (cutaway) shows none, like its facade text.
  */
 export function TownFacades({ openBuilding = null }: { openBuilding?: TownBuildingId | null }) {
@@ -66,7 +41,7 @@ export function TownFacades({ openBuilding = null }: { openBuilding?: TownBuildi
           {FACADES[id].windows.map((win, i) => <WindowShape key={i} win={win} />)}
           {FACADES[id].doors.map((d, i) => (
             <g key={i}>
-              {RB(d, PALETTE.facade.door, 2, PALETTE.outline, 1)}
+              {RB(d, PALETTE.facade.door, 2, PALETTE.outline, STROKE)}
               {C(d.x + d.w - 5, d.y + d.h / 2, 1.8, PALETTE.facade.knob)}
             </g>
           ))}

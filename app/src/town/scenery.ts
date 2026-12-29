@@ -1,30 +1,16 @@
-// Ambient town scenery (decoration only, no behaviour): crosswalks, flower beds, street lamps and a signpost.
+// Ambient town scenery (decoration only, no behaviour): crosswalks, street lamps and a signpost.
 // Pure data in SVG units of the town view box. Every prop stays clear of the buildings, the houses, the
 // Kiro hit boxes and the existing trees, lamps, bench and park (scenery.test.ts checks it).
 import { bx, type Box } from './layout'
 
-/** Zebra crossings painted on the streets. `across` is the direction a walker crosses in. */
+/** Two zebra crossings on the main street. `across` is the direction a walker crosses in. */
 export interface Crosswalk { box: Box; across: 'x' | 'y' }
 export const CROSSWALKS: Crosswalk[] = [
-  { box: bx(290, 520, 40, 24), across: 'x' },
-  { box: bx(790, 520, 40, 24), across: 'x' },
   { box: bx(440, 660, 36, 40), across: 'y' },
   { box: bx(900, 660, 36, 40), across: 'y' },
 ]
 /** Stripes per crosswalk. */
 export const CROSSWALK_STRIPES = 5
-
-/** Flower beds on free ground: above the agency and between the agency and the production company, and in the top right corner. */
-export const FLOWER_BEDS: Box[] = [
-  bx(40, 205, 90, 20),
-  bx(150, 205, 90, 20),
-  bx(50, 446, 80, 16),
-  bx(150, 446, 80, 16),
-  bx(880, 205, 90, 20),
-  bx(1000, 205, 90, 20),
-]
-/** Flowers drawn in each bed, evenly spaced along its middle line. */
-export const BED_FLOWERS = 6
 
 /** Foot of a street lamp. The lamp is 12 wide and 38 tall above this point. */
 export interface Lamp { x: number; y: number }
@@ -45,7 +31,6 @@ export const HOMES_SIGN: { box: Box; text: string } = { box: bx(860, 442, 76, 26
 export function sceneryBoxes(): { id: string; box: Box }[] {
   return [
     ...CROSSWALKS.map((c, i) => ({ id: `crosswalk${i}`, box: c.box })),
-    ...FLOWER_BEDS.map((b, i) => ({ id: `bed${i}`, box: b })),
     ...SCENERY_LAMPS.map((l, i) => ({ id: `lamp${i}`, box: lampBox(l) })),
     { id: 'sign', box: HOMES_SIGN.box },
   ]

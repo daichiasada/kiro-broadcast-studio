@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { ANTENNAS, BUILDING_BOX, HOUSE_BOX, KIRO_SPOT, SKY_BOX, type Box, type HouseId, type TownBuildingId, SIGN_BOX, TOWER_BOX, TITLE_BOX, TILE_ROW, hitBox } from './layout'
 import { PALETTE } from './palette'
 import { MAIN_CLOUDS } from './skyextras'
-import { FLOWER_BEDS, SCENERY_LAMPS, lampBox } from './scenery'
-import { BIRDS, cloudBox, ROOF_PROPS, SKY_CLOUDS, SUN, chimneyBox, roofBoxes, skyBoxes } from './roofs'
+import { SCENERY_LAMPS, lampBox } from './scenery'
+import { cloudBox, ROOF_PROPS, SKY_CLOUDS, SUN, chimneyBox, roofBoxes, skyBoxes } from './roofs'
 
 const inside = (inner: Box, outer: Box) =>
   inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h
@@ -12,7 +12,7 @@ const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < 
 const ids = ['agency', 'production', 'station'] as const satisfies readonly TownBuildingId[]
 const houses = Object.keys(HOUSE_BOX) as HouseId[]
 
-// Geometry drawn elsewhere, read from the modules that draw it: flower beds and lamps (scenery.ts), the sky title and
+// Geometry drawn elsewhere, read from the modules that draw it: lamps (scenery.ts), the sky title and
 // the service tiles (layout.ts) and the clouds of TownSky.tsx (skyextras.ts MAIN_CLOUDS).
 const SCENERY_LAMP_BOXES = SCENERY_LAMPS.map(lampBox)
 const TITLE = TITLE_BOX
@@ -20,7 +20,7 @@ const SKY_CLOUD_BOXES: Box[] = MAIN_CLOUDS.map(cloudBox)
 
 describe('roof details', () => {
   it('has props on every roof and a chimney on every house', () => {
-    for (const id of ids) expect(ROOF_PROPS[id].length, id).toBeGreaterThanOrEqual(id === 'station' ? 1 : 2)
+    for (const id of ids) expect(ROOF_PROPS[id], id).toHaveLength(1)
     expect(roofBoxes().filter((b) => b.id.endsWith('chimney'))).toHaveLength(3)
   })
   for (const id of ids) {
@@ -55,8 +55,8 @@ describe('roof details', () => {
       for (const [slug, p] of Object.entries(KIRO_SPOT)) expect(overlap(box, hitBox(p)), `${id} / ${slug}`).toBe(false)
     }
   })
-  it('keeps props off the flower beds and lamps that open changes add', () => {
-    for (const { id, box } of roofBoxes()) for (const o of [...FLOWER_BEDS, ...SCENERY_LAMP_BOXES]) expect(overlap(box, o), id).toBe(false)
+  it('keeps props off the street lamps', () => {
+    for (const { id, box } of roofBoxes()) for (const o of SCENERY_LAMP_BOXES) expect(overlap(box, o), id).toBe(false)
   })
   it('keeps props off every building body', () => {
     for (const { id, box } of roofBoxes().filter((b) => !b.id.endsWith('chimney'))) for (const b of Object.values(BUILDING_BOX)) expect(overlap(box, b), id).toBe(false)
@@ -68,10 +68,10 @@ describe('roof details', () => {
 })
 
 describe('sky details', () => {
-  it('has extra clouds, a sun and birds', () => {
-    expect(SKY_CLOUDS.length).toBeGreaterThanOrEqual(2)
+  it('has one extra cloud and a sun, and no birds', () => {
+    expect(SKY_CLOUDS).toHaveLength(1)
     expect(SUN.r).toBeGreaterThan(0)
-    expect(BIRDS.length).toBeGreaterThanOrEqual(2)
+    expect(skyBoxes().some((b) => b.id.startsWith('bird'))).toBe(false)
   })
   it('stays inside the sky band and above the service tiles', () => {
     for (const { id, box } of skyBoxes()) {
