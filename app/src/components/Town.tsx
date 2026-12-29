@@ -34,6 +34,7 @@ import { TownSignDetail } from './TownSignDetail'
 import { TownLines } from './TownLines'
 import { TownSkyExtras } from './TownSkyExtras'
 import { TownRooftop } from './TownRooftop'
+import { TownRoadTexture } from './TownRoadTexture'
 import { TownStreetside } from './TownStreetside'
 import { TownFloors } from './TownFloors'
 import { TownLibrary } from './TownLibrary'
@@ -178,6 +179,7 @@ export function Town({ station, selected, tv, tiles, emergency, tape, shelf, rep
       <g data-camera data-view={openBuilding ?? 'town'} style={{ transform: camera, transformOrigin: '0 0', transition: `transform ${CAMERA_MS}ms ease-in-out` }}>
       <SkyBackdrop />
       <TownGround />
+      <TownRoadTexture />
       <TownParkGround />
       <TownScenery />
       <RadioTower signal={signalOf(block)} />

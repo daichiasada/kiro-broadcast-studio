@@ -29,6 +29,7 @@ export const PALETTE = {
   skyExtras: { shade: '#e6eef9', trail: '#ffffff', balloon: '#f87171', balloonBand: '#fcd34d', basket: '#a8723c', string: '#6b7280' },
   rooftop: { panel: '#3b6ea8', panelLine: '#bfdbfe', planter: '#c47f4a', leaf: '#4d9a5f', leafLight: '#7cc48a', glass: '#bfdbfe', wood: '#a8723c', bird: '#f87171' },
   streetside: { hydrant: '#dc2626', hydrantCap: '#fca5a5', post: '#6b7280', mail: '#2563eb', bollard: '#e5e7eb', bollardBand: '#dc2626', paw: '#92400e', cover: '#6b7280', coverEdge: '#374151', puddle: '#93c5fd', shine: '#eff6ff', ramp: '#facc15', rampDot: '#a16207' },
+  roadTexture: { crack: '#1f2937', tyre: '#111827', grate: '#1f2937', grateBar: '#9ca3af', paint: '#f9fafb', gutter: '#9ca3af', pavement: '#d6d3d1', joint: '#78716c' },
   lines: { pole: '#8b6a47', wire: '#6b7280', pipe: '#8d96a3' },
   house: '#fff4d6',
   window: '#bfdbfe',
