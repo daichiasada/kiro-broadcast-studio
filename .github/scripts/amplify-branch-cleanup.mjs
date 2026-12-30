@@ -5,7 +5,7 @@
 // first; if that lookup fails, nothing is deleted. The CLI's own check only warns when it cannot run.
 import { execFileSync } from 'node:child_process';
 import { api, repo } from './gh.mjs';
-import { orphanAmplifyBranches, inUseAmplifyBranches } from './branch-cleanup-lib.mjs';
+import { orphanAmplifyBranches, inUseAmplifyBranches, findRoutedDeployments } from './branch-cleanup-lib.mjs';
 
 const APP = process.env.AMPLIFY_APP;
 const REGION = process.env.AMPLIFY_REGION;
@@ -17,15 +17,16 @@ const aws = (args) =>
 const awsJson = (args) => JSON.parse(aws([...args, '--output', 'json']));
 
 const deployments = awsJson(['deployment', 'list']).deployments ?? [];
-// The environment alias lists the deployments it routes to; read it from the newest succeeded deployment.
-const latest = deployments.find((d) => d.Status === 'SUCCEEDED');
-const routed = new Set();
-if (latest) {
-  const detail = awsJson(['deployment', 'get', '--id', latest.DeploymentId]);
-  const env = (detail.Aliases ?? []).filter((a) => a.Type === 'ENVIRONMENT');
-  if (env.length === 0) throw new Error(`no environment alias on deployment ${latest.DeploymentId}; refusing to delete`);
-  env.forEach((a) => (a.RoutingConfig ?? []).forEach((r) => routed.add(r.DeploymentId)));
+// The environment alias lists the deployments it routes to; search succeeded deployments newest-first for one.
+const seen = [...new Set(deployments.map((d) => d.Status))];
+const found = findRoutedDeployments(deployments, (id) => awsJson(['deployment', 'get', '--id', id]));
+if (!found.ids) {
+  console.log(`deployment statuses seen: ${seen.join(', ') || 'none'}`);
+  console.log(`structure of ${found.tried.length} deployment(s) checked (key names and alias Type only): ${JSON.stringify(found.tried)}`);
+  throw new Error(`no routed environment alias in ${found.tried.length} succeeded deployment(s); refusing to delete`);
 }
+console.log(`routing read from deployment ${found.from}`);
+const routed = found.ids;
 const inUse = inUseAmplifyBranches(deployments, routed);
 console.log(`in use: ${[...inUse].join(', ') || 'none'}`);
 

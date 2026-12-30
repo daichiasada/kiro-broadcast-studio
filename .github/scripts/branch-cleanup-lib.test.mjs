@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isCleanable, staleBranches, shouldDeleteOnClose, orphanAmplifyBranches, inUseAmplifyBranches } from './branch-cleanup-lib.mjs';
+import { isCleanable, staleBranches, shouldDeleteOnClose, orphanAmplifyBranches, inUseAmplifyBranches, routedDeploymentIds, describeDeployment, findRoutedDeployments } from './branch-cleanup-lib.mjs';
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = Date.parse('2026-01-20T00:00:00Z');
@@ -52,4 +52,38 @@ test('inUseAmplifyBranches: routed deployments and unfinished ones protect their
     { DeploymentId: 'd', BranchName: 'factory-broken', Status: 'FAILED' },
   ];
   assert.deepEqual([...inUseAmplifyBranches(deps, new Set(['a']))].sort(), ['factory-building', 'factory-live']);
+});
+
+test('routedDeploymentIds: tolerates key and value casing', () => {
+  const r = routedDeploymentIds({ aliases: [{ type: 'Environment', routingConfig: [{ deploymentId: 'a' }, { deploymentId: 'b' }] }, { Type: 'BRANCH', RoutingConfig: [{ DeploymentId: 'x' }] }] });
+  assert.equal(r.aliases, 1);
+  assert.deepEqual([...r.ids].sort(), ['a', 'b']);
+  assert.equal(routedDeploymentIds({}).aliases, 0);
+  assert.equal(routedDeploymentIds({ Aliases: 'oops' }).aliases, 0);
+});
+
+test('describeDeployment: only key names and a safe Type value', () => {
+  const d = describeDeployment({ Aliases: [{ Type: 'https://x?token=secret', Url: 'u' }, { Type: 'ENVIRONMENT' }], Secret: 's' });
+  assert.deepEqual(d.keys, ['Aliases', 'Secret']);
+  assert.deepEqual(d.aliases, [{ keys: ['Type', 'Url'], type: 'string' }, { keys: ['Type'], type: 'ENVIRONMENT' }]);
+  assert.ok(!JSON.stringify(d).includes('secret'));
+});
+
+test('findRoutedDeployments: searches back past deployments without routing', () => {
+  const deps = [{ DeploymentId: 'n1', Status: 'SUCCEEDED' }, { DeploymentId: 'p', Status: 'IN_PROGRESS' }, { DeploymentId: 'n2', Status: 'SUCCEEDED' }, { DeploymentId: 'n3', Status: 'SUCCEEDED' }];
+  const details = { n1: { Aliases: [] }, n2: { Aliases: [{ Type: 'ENVIRONMENT', RoutingConfig: [{ DeploymentId: 'n2' }] }] }, n3: {} };
+  const calls = [];
+  const r = findRoutedDeployments(deps, (id) => (calls.push(id), details[id]));
+  assert.equal(r.from, 'n2');
+  assert.deepEqual([...r.ids], ['n2']);
+  assert.deepEqual(calls, ['n1', 'n2']);
+  assert.equal(r.tried.length, 2);
+});
+
+test('findRoutedDeployments: null when nothing routes, and honours the limit', () => {
+  const deps = Array.from({ length: 5 }, (_, i) => ({ DeploymentId: `d${i}`, Status: 'SUCCEEDED' }));
+  const calls = [];
+  const r = findRoutedDeployments(deps, (id) => (calls.push(id), {}), 3);
+  assert.equal(r.ids, null);
+  assert.equal(calls.length, 3);
 });
