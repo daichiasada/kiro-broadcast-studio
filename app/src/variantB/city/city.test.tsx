@@ -256,8 +256,9 @@ describe('Cloud deck (R10, #177)', () => {
   it('keeps the tile symbol at 4.5:1 and the badge, the pod and the deck at 3:1 against what is behind them', () => {
     for (const [state, fill] of Object.entries(PALETTE.tile)) {
       expect(contrastRatio(GLYPH_INK[state as keyof typeof GLYPH_INK], fill), `${state} symbol`).toBeGreaterThanOrEqual(4.5)
-      expect(contrastRatio(fill, CITY.zone.cloud.top), `${state} badge on pod top`).toBeGreaterThanOrEqual(1)
     }
+    // The badge fill alone is below 3:1 on the pod top (1.3 to 2.0), so its dark outline carries the shape.
+    expect(contrastRatio(KIRO.accentDeepest, CITY.zone.cloud.top), 'badge outline on pod top').toBeGreaterThanOrEqual(3)
     expect(contrastRatio(CITY.zone.cloud.left, KIRO.tint)).toBeGreaterThanOrEqual(3)
     expect(contrastRatio(CITY.zone.cloud.right, KIRO.tint)).toBeGreaterThanOrEqual(3)
     expect(contrastRatio(KIRO.accentHi, KIRO.page)).toBeGreaterThanOrEqual(3)

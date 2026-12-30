@@ -7,7 +7,7 @@ import { PALETTE } from '../../town/palette'
 import { CITY, KIRO } from '../kiro'
 import { HIT_R } from './CityActors'
 import { STATION_NAME } from './CityBuildings'
-import { ORIGIN, iso } from './grid'
+import { KIRO_H, ORIGIN, iso } from './grid'
 import { EnvelopeIcon, Furniture, ReelIcon, Shell, TapeIcon, WallItems, pieceDepth } from './room'
 import { CUTAWAY_ZONE, FLOOR_NO, ROOM_KIRO_SCALE, cutawayPlan, roomPoint, roomSpot, type CutawayId, type PlanRoom, type RoomKey } from './rooms'
 
@@ -102,7 +102,7 @@ export function CityCutaway(p: CutawayProps) {
           const habit = p.habit?.slug === k.slug ? p.habit : null
           return (
             <g key={k.slug} className="kiro-pos" style={{ transform: `translate(${pt.x}px, ${pt.y}px)` }}>
-              <circle data-kiro-hit={k.slug} cx={0} cy={-(90 * ROOM_KIRO_SCALE) / 2} r={HIT_R} fill="transparent" className="city-kiro-hit" onClick={() => p.onSelect(k.slug)} />
+              <circle data-kiro-hit={k.slug} cx={0} cy={-(KIRO_H * ROOM_KIRO_SCALE) / 2} r={HIT_R} fill="transparent" className="city-kiro-hit" onClick={() => p.onSelect(k.slug)} />
               <g transform={`scale(${ROOM_KIRO_SCALE})`}>
                 <KiroCharacter name={k.name} slug={k.slug} persona={k.persona} state={p.station[k.slug].state} blinking={!!p.blinking[k.slug]} habit={habit?.id} habitT={habit?.t} selected={p.selected === k.slug} onClick={() => p.onSelect(k.slug)} />
               </g>
@@ -118,7 +118,7 @@ export function CityCutaway(p: CutawayProps) {
           const bw = Math.min(240, plan.w - 20)
           const x = Math.min(plan.w - bw - 6, Math.max(6, pt.x - bw / 2))
           return (
-            <foreignObject key={k.slug} x={x} y={Math.max(2, pt.y - 90 * ROOM_KIRO_SCALE - 94)} width={bw} height={90} style={{ pointerEvents: 'none' }}>
+            <foreignObject key={k.slug} x={x} y={Math.max(2, pt.y - KIRO_H * ROOM_KIRO_SCALE - 94)} width={bw} height={90} style={{ pointerEvents: 'none' }}>
               <div className="bubble-wrap">
                 {bubble.ambient ? <div className="bubble" data-ambient="true" aria-live="off">{bubble.text}</div> : <div className="bubble" role="status">{bubble.text}</div>}
               </div>

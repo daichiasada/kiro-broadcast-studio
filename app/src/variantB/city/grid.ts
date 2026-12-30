@@ -249,8 +249,8 @@ export const POND: Rect = rect(12, 5, 2, 2)
 export const TREES: [number, number][] = [
   [10.6, 4.6], [11.5, 6.4], [10.7, 7.3], [12.2, 4.4], [14.8, 4.6], [15.1, 6.2], [14.6, 7.4], [11.4, 5.5], [13, 7.6], [14.6, 5.4], [10.5, 5.9], [13.4, 4.5],
 ]
-/** Street trees in the residential lots and at the agency, in tile points. */
-export const YARD_TREES: [number, number][] = [[10.05, 11.6], [12, 11.7], [14, 11.7], [15.95, 11.6]]
+/** Street trees in the residential lots and at the agency, in tile points. The residential ones stand on the lot edge (gy 12) so they never cover a home window (occlusion.test.ts). */
+export const YARD_TREES: [number, number][] = [[10.05, 11.6], [12, 12], [14, 12], [15.95, 12]]
 
 /** The TV of each home: a screen on the right face of the house, in map units. Slice 4 draws it. */
 export const HOME_TV: Record<'home1' | 'home2' | 'home3', Pt> = {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { KIROS, ROOMS, type RoomId } from '../../catalog'
 import { initialStation, type StationState } from '../../state/kiroMachine'
 import { CITY_KIRO_SCALE, HIT_R, kiroPoint } from './CityActors'
-import { cutawayKiroPoint } from './CityCutaway'
+import { cutawayKiroPoint, cutawayMinPx } from './CityCutaway'
 import { CITY_VIEW, KIRO_H, MIN_CITY_PX, ROOM_BOUNDS, insidePoly, kiroBox, type Pt } from './grid'
 import { CUTAWAY_ROOMS, ROOM_KIRO_SCALE, cutawayPlan, roomExtent, roomPoint, type CutawayId, type PlanRoom } from './rooms'
 
@@ -60,6 +60,9 @@ const floorDiamond = (r: PlanRoom): Pt[] => {
 
 describe('Kiros stand inside their rooms in the cutaway (R12)', () => {
   const ids = Object.keys(CUTAWAY_ROOMS) as CutawayId[]
+  it('keeps the tap area at 44 CSS px or more at the smallest cutaway width (R12.5)', () => {
+    for (const id of ids) expect(2 * HIT_R * (cutawayMinPx(id) / cutawayPlan(id).w), id).toBeGreaterThanOrEqual(44)
+  })
   it('has the floor diamond inside the hull of the room box', () => {
     for (const id of ids) for (const r of cutawayPlan(id).rooms) {
       const e = roomExtent(r.def)
