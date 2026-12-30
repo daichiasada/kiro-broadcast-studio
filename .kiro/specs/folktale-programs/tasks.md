@@ -21,3 +21,6 @@
   - [ ] 4.1 Generate one tale; report real cost against the estimate (R10.2)
   - [ ] 4.2 `programs.json` entry of kind `folktale`, guide playback, `check-embeds.mjs` support
   - [ ] 4.3 Owner confirms Remotion license status (R10.3)
+- [ ] 5. Owner review UI (R11). Spec change: needs owner approval (Refs #197)
+  - [x] 5.1 Server: `review` route, narrow read allow-list, `media` type `art`, tests (R11.1 to R11.9)
+  - [ ] 5.2 Client: review page, presigned media only, accessibility checks

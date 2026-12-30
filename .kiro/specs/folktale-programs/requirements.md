@@ -79,3 +79,17 @@ Release 1 is accepted when one public-domain tale:
 - R10.1 Before the first paid call, a per-tale estimate (design.md) SHALL be shown to the owner.
 - R10.2 After the first tale, the real cost, render time, memory and `/tmp` use SHALL be reported.
 - R10.3 IF Remotion terms require a paid license for this project THEN rendering SHALL NOT start until the owner decides.
+
+## R11 Owner review UI
+Spec change: needs owner approval. (Refs #197)
+
+- R11.1 The system SHALL show the owner a review view of one folktale with the job status and the stage progress.
+- R11.2 The view SHALL show the work metadata: title, author, author death year, copyright field, genre and summary.
+- R11.3 The view SHALL show the Japanese source and the English translation side by side, per chunk, with the coverage and a count of missing and empty chunks.
+- R11.4 The view SHALL list the characters with their generated art.
+- R11.5 The view SHALL list each part with its English audio and video, its length in seconds, and a flag when a part is over about 900 s.
+- R11.6 The view SHALL show the S3 keys and the manifest.
+- R11.7 WHEN no job exists THEN the view SHALL show an empty state and SHALL NOT report an error.
+- R11.8 Audio, video and art SHALL load only through the presigned-media route. A guest or client SHALL NOT choose an S3 key.
+- R11.9 The review route SHALL use the same sign-in as the existing folktale routes. It SHALL NOT change authentication and SHALL NOT add an AWS resource.
+

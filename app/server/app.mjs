@@ -177,7 +177,8 @@ export function createApp({ verifyUser, generate = callBedrock, generateCm = cal
   }
   app.post('/api/folktales/:workId/jobs', folktaleRoute((c) => folktales.start(c.req.param('workId'))))
   app.get('/api/folktales/:workId/status', folktaleRoute((c) => folktales.status(c.req.param('workId'))))
-  app.get('/api/folktales/:workId/media', folktaleRoute((c) => folktales.media(c.req.param('workId'), c.req.query('part'), c.req.query('type'))))
+  app.get('/api/folktales/:workId/review', folktaleRoute((c) => folktales.review(c.req.param('workId'))))
+  app.get('/api/folktales/:workId/media', folktaleRoute((c) => folktales.media(c.req.param('workId'), c.req.query('part'), c.req.query('type'), c.req.query('name'))))
 
   // A/B measurement. One JSON log line per event; read offline by scripts/ab-report.mjs. No personal data.
   app.post('/api/ab', async (c) => {

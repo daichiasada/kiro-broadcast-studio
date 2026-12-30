@@ -137,3 +137,14 @@ Reading for Lambda, as an extrapolation and not a measurement: a 15-minute part 
 | **Total** | | **about $0.55 with neural, about $0.85 with generative** |
 
 This is below the earlier $1.5 to $3 range because the fixture is a short tale and no image model is used. The Polly speech-mark requests are the largest avoidable cost: dropping them would halve the Polly line, at the price of caption timing from text length instead of marks.
+
+## Owner review UI (R11)
+Spec change: needs owner approval. (Refs #197)
+
+- Route: `GET /api/folktales/:workId/review`, same Bearer check, 503 when the feature is off, 502 on store errors, 404 for works outside the allow-list.
+- Body: `{ status, workId, job, artifacts, work, chunks, coverage, characters, parts, keys, manifest }`. `status` is `none`, a job state, or `ready`. `artifacts` says which of job, manifest and `work/{source,chunks,metadata,translation,parts}` exist. `chunks` is `[{ ord, ja, en|null, status: translated|missing|empty }]`. `coverage` is `{ total, translated, missing, empty, jaChars, enChars, truncated }`. `characters` is `[{ name, description, slug, hasArt }]` (no SVG source). `parts` is `[{ n, title, seconds, overLimit, hasVideo, hasAudio, hasCaptions }]`. `keys` is for display only.
+- Trust boundary: the server reads fixed names under `programs/folktales/<id>/` only. The read allow-list adds exactly `work/{source,chunks,metadata,translation,parts}.json` and `art/<slug>.(svg|png)` (presign only). Slice, audio and render work files stay refused. The body holds no presigned URL and no source text beyond chunks. Strings and chunk count are capped.
+- Media: `GET .../media?type=art&name=<slug>`. The slug must appear in `metadata.json` characters and its art key in `artKeys`; the server builds the key. Video, audio and captions stay manifest driven.
+- Empty state: a missing artifact is reported as absent, never as an error. With no job and no files the body has `status: "none"` and empty lists, code 200.
+- No new AWS resource and no auth change.
+

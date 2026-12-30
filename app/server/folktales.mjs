@@ -19,17 +19,31 @@ export const START_COOLDOWN_MS = 5 * 60 * 1000
 export const START_MAX_PER_HOUR = 6
 const MANIFEST_CACHE_MS = 60 * 1000
 
-const KEY_RE = /^programs\/folktales\/[0-9]{1,8}\/(?:manifest\.json|job\.json|part-[0-9]{1,2}\.(?:mp4|mp3|vtt))$/
+const SLUG_RE = /^[a-z0-9-]{1,40}$/
+const REVIEW_FILES = ['source', 'chunks', 'metadata', 'translation', 'parts']
+const KEY_RE = new RegExp(
+  '^programs/folktales/[0-9]{1,8}/(?:manifest\\.json|job\\.json|part-[0-9]{1,2}\\.(?:mp4|mp3|vtt)' +
+  `|work/(?:${REVIEW_FILES.join('|')})\\.json|art/[a-z0-9-]{1,40}\\.(?:svg|png))$`,
+)
+const MAX_CHUNKS = 2000
+const MAX_CHARS = 2000
+const cap = (v, n = MAX_CHARS) => (typeof v === 'string' ? v.slice(0, n) : '')
 const CARD_RE = /^https:\/\/www\.aozora\.gr\.jp\/cards\/[0-9]{1,8}\/card[0-9]{1,8}\.html$/
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** True only for keys this server may read: folktale prefix, one work, fixed file names, no "..", no URLs. */
+/**
+ * True only for keys this server may read: folktale prefix, one work, fixed file names, no "..", no URLs.
+ * Besides manifest, job and part files, the review view reads work/{source,chunks,metadata,translation,parts}.json
+ * and presigns art/<slug>.(svg|png). Slice, audio and render work files stay refused.
+ */
 export function isReadableKey(key) {
   return typeof key === 'string' && key.length <= 120 && !key.includes('..') && KEY_RE.test(key)
 }
 export const isAllowedWork = (workId) => typeof workId === 'string' && ALLOWED_WORK_IDS.includes(workId)
 export const manifestKey = (workId) => `${PREFIX}${workId}/manifest.json`
 export const jobKey = (workId) => `${PREFIX}${workId}/job.json`
+const workFileKey = (workId, name) => `${PREFIX}${workId}/work/${name}.json`
+const artKey = (workId, slug, ext = 'svg') => `${PREFIX}${workId}/art/${slug}.${ext}`
 const partKey = (workId, n, ext) => `${PREFIX}${workId}/part-${n}.${ext}`
 
 const nonEmpty = (v, max = 2000) => typeof v === 'string' && v.trim() !== '' && v.length <= max
@@ -131,9 +145,85 @@ export function createFolktales({ lambda, store, now = Date.now, newId = randomU
       return { code: 200, body: { status: job ? job.state : 'none', workId, job } }
     },
 
-    /** The key comes from the validated manifest (work, part number, type). Nothing the guest sends becomes a key. */
-    async media(workId, partParam, typeParam) {
+    /**
+     * Read-only view of what the pipeline wrote, for the owner. Every artifact may be missing; none of that throws.
+     * The body holds no presigned URL. Keys are listed for display only and are built here, never taken from a request.
+     */
+    async review(workId) {
       if (!isAllowedWork(workId)) return { code: 404, body: { error: 'Unknown work.' } }
+      const [manifest, job, ...work] = await Promise.all([
+        readManifest(workId), readJob(workId), ...REVIEW_FILES.map((n) => store.getJson(workFileKey(workId, n))),
+      ])
+      const files = work.map((w) => (w && typeof w === 'object' && !Array.isArray(w) ? w : null))
+      const [source, chunksFile, metadata, translation, partsFile] = files
+      const artifacts = { job: !!job, manifest: !!manifest, ...Object.fromEntries(REVIEW_FILES.map((n, i) => [n, !!files[i]])) }
+      const status = manifest ? 'ready' : job ? job.state : 'none'
+
+      const src = manifest?.source ?? source
+      const meta = src || manifest || metadata ? {
+        title: cap(manifest?.title ?? source?.title, 200),
+        author: cap(src?.author, 200),
+        authorDeathYear: Number.isInteger(src?.authorDeathYear) ? src.authorDeathYear : null,
+        copyrightField: cap(src?.copyrightField, 40),
+        genre: cap(manifest?.genre ?? metadata?.genre, 200),
+        summary: cap(manifest?.summary ?? metadata?.summary),
+        cardUrl: /^https:\/\/www\.aozora\.gr\.jp\//.test(src?.aozoraCardUrl ?? src?.cardUrl ?? '') ? cap(src.aozoraCardUrl ?? src.cardUrl, 200) : null,
+      } : null
+
+      const en = new Map()
+      for (const it of Array.isArray(translation?.items) ? translation.items : []) if (Number.isInteger(it?.ord) && typeof it.en === 'string') en.set(it.ord, it.en)
+      const srcChunks = Array.isArray(chunksFile?.chunks) ? chunksFile.chunks.filter((c) => Number.isInteger(c?.ord) && typeof c.text === 'string') : []
+      const chunks = srcChunks.slice(0, MAX_CHUNKS).map((c) => {
+        const t = en.get(c.ord)
+        return { ord: c.ord, ja: cap(c.text), en: t === undefined ? null : cap(t), status: t === undefined ? 'missing' : t.trim() === '' ? 'empty' : 'translated' }
+      })
+      const count = (s) => srcChunks.filter((c) => (en.get(c.ord) === undefined ? 'missing' : en.get(c.ord).trim() === '' ? 'empty' : 'translated') === s).length
+      const coverage = {
+        total: srcChunks.length, translated: count('translated'), missing: count('missing'), empty: count('empty'),
+        jaChars: srcChunks.reduce((n, c) => n + c.text.length, 0),
+        enChars: srcChunks.reduce((n, c) => n + (en.get(c.ord)?.length ?? 0), 0),
+        truncated: srcChunks.length > MAX_CHUNKS,
+      }
+
+      const slugs = (Array.isArray(metadata?.characters) ? metadata.characters : []).filter((c) => SLUG_RE.test(c?.slug ?? ''))
+      const artKeys = new Set(Array.isArray(metadata?.artKeys) ? metadata.artKeys : [])
+      const characters = slugs.slice(0, 20).map((c) => ({
+        name: cap(c.name, 100), description: cap(c.description, 400), slug: c.slug, hasArt: artKeys.has(artKey(workId, c.slug)),
+      }))
+
+      const manifestParts = manifest?.parts ?? []
+      const rawParts = Array.isArray(partsFile?.parts) ? partsFile.parts : []
+      const parts = (manifestParts.length ? manifestParts.map((p, i) => ({ n: i + 1, title: p.title, seconds: p.seconds, done: true })) : rawParts.slice(0, 99).map((p) => ({ n: p?.n, title: p?.title, seconds: p?.seconds, done: false })))
+        .filter((p) => Number.isInteger(p.n) && p.n >= 1 && p.n <= 99)
+        .map((p) => ({
+          n: p.n, title: cap(p.title, 80), seconds: Number.isFinite(p.seconds) ? p.seconds : null,
+          overLimit: Number.isFinite(p.seconds) && p.seconds > MAX_PART_SECONDS,
+          // Only a manifest proves the files exist: the gate checks every part file before it writes the manifest.
+          hasVideo: p.done, hasAudio: p.done, hasCaptions: p.done,
+        }))
+
+      const keys = []
+      if (job) keys.push(jobKey(workId))
+      if (manifest) keys.push(manifestKey(workId))
+      REVIEW_FILES.forEach((n, i) => { if (files[i]) keys.push(workFileKey(workId, n)) })
+      for (const c of characters) if (c.hasArt) keys.push(artKey(workId, c.slug))
+      for (const p of parts) if (p.hasVideo) keys.push(partKey(workId, p.n, 'mp4'), partKey(workId, p.n, 'mp3'), partKey(workId, p.n, 'vtt'))
+
+      return { code: 200, body: { status, workId, job, artifacts, work: meta, chunks, coverage, characters, parts, keys, manifest } }
+    },
+
+    /** The key comes from the validated manifest (work, part number, type). Nothing the guest sends becomes a key. */
+    async media(workId, partParam, typeParam, nameParam) {
+      if (!isAllowedWork(workId)) return { code: 404, body: { error: 'Unknown work.' } }
+      if (typeParam === 'art') {
+        // The slug must be one the pipeline listed in metadata.json, and the key is built here.
+        if (typeof nameParam !== 'string' || !SLUG_RE.test(nameParam)) return { code: 400, body: { error: 'Unknown character.' } }
+        const metadata = await store.getJson(workFileKey(workId, 'metadata'))
+        const listed = Array.isArray(metadata?.characters) && metadata.characters.some((c) => c?.slug === nameParam)
+        const key = artKey(workId, nameParam)
+        if (!listed || !Array.isArray(metadata.artKeys) || !metadata.artKeys.includes(key) || !isReadableKey(key)) return { code: 404, body: { error: 'Not available.' } }
+        return { code: 200, body: { url: await store.presignGet(key, PRESIGN_TTL_SECONDS), expiresIn: PRESIGN_TTL_SECONDS } }
+      }
       if (!Object.hasOwn(MEDIA_TYPES, typeParam)) return { code: 400, body: { error: 'Unknown media type.' } }
       if (typeof partParam !== 'string' || !/^[0-9]{1,2}$/.test(partParam)) return { code: 400, body: { error: 'Unknown part.' } }
       const manifest = await readManifest(workId)

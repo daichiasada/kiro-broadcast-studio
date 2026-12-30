@@ -75,7 +75,7 @@ export function createStorage({ client, bucket, presign = getSignedUrl }) {
       return presign(client, new GetObjectCommand({ Bucket: bucket, Key }), { expiresIn })
     },
 
-    /** Reads manifest.json or job.json of a folktale. Other keys are refused. Returns null when missing. */
+    /** Reads manifest.json, job.json or work/{source,chunks,metadata,translation,parts}.json of a folktale. Other keys are refused. Returns null when missing. */
     async getFolktaleJson(Key) {
       if (!isReadableKey(Key) || !Key.endsWith('.json')) throw new Error('Invalid folktale key')
       try {
