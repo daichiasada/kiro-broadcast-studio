@@ -81,13 +81,13 @@ export interface District {
 export const DISTRICTS: District[] = [
   { id: 'agency', zone: 'agency', name: 'Creative district', rect: rect(0, 0, 4, 3), label: [0.3, 1.4, 100] },
   { id: 'broadcast', zone: 'broadcast', name: 'Broadcast district', rect: rect(5, 0, 4, 3), label: [5.3, 4.25, 0] },
-  { id: 'cloud', zone: 'cloud', name: 'Cloud services', rect: rect(10, 0, 6, 3), label: [13, 3.5, 0] },
+  { id: 'cloud', zone: 'cloud', name: 'Cloud services', rect: rect(10, 0, 6, 3), label: [11.4, 2.85, 0] },
   { id: 'production', zone: 'production', name: 'Production lot', rect: rect(0, 4, 4, 4), label: [1.5, 6, 84] },
   { id: 'downtown-n', zone: 'downtown', name: 'Downtown', rect: rect(5, 4, 4, 4), label: [7, 6.1, 0] },
-  { id: 'park', zone: 'park', name: 'Park', rect: rect(10, 4, 6, 4), label: [14, 4.8, 0] },
+  { id: 'park', zone: 'park', name: 'Park', rect: rect(10, 4, 6, 4), label: [13, 6.25, 0] },
   { id: 'downtown-w', zone: 'downtown', name: 'Downtown', rect: rect(0, 9, 4, 3), label: null },
   { id: 'downtown-s', zone: 'downtown', name: 'Downtown', rect: rect(5, 9, 4, 3), label: null },
-  { id: 'residential', zone: 'residential', name: 'Residential', rect: rect(10, 9, 6, 3), label: [11, 8.8, 0] },
+  { id: 'residential', zone: 'residential', name: 'Residential', rect: rect(10, 9, 6, 3), label: [8.7, 12.3, 0] },
 ]
 
 /** One entry per zone for the legend, in reading order. */
@@ -150,8 +150,8 @@ export const MAST_HEIGHT = 64
 export const ENTITIES: Record<EntityId, Entity> = {
   station: entity('station', 'broadcast', 'Kiro World Station', rect(5, 2, 4, 1), FLOOR_H * 3, [7, 3]),
   tower: entity('tower', 'broadcast', 'Radio tower', rect(6, 0, 2, 2), TOWER_HEIGHT, null),
-  agency: entity('agency', 'agency', 'Ad agency', rect(0, 0, 3, 2), 76, [3, 1]),
-  production: entity('production', 'production', 'Production company', rect(0, 5, 3, 2), 76, [3, 6]),
+  agency: entity('agency', 'agency', 'Ad agency', rect(0, 0, 3, 2), 88, [3, 1]),
+  production: entity('production', 'production', 'Production company', rect(0, 5, 3, 2), 88, [3, 6]),
   home1: homeEntity(0),
   home2: homeEntity(1),
   home3: homeEntity(2),
@@ -205,10 +205,12 @@ export const CLOUD_PUFFS: Puff[] = (() => {
 /** A beam from the underside of the deck down to the roof of a building: decorative cables of the cloud services (R10.3). */
 export interface Beam { id: 'station' | 'agency' | 'production'; from: Pt; to: Pt }
 const underside = (gx: number, gy: number) => iso(gx, gy, CLOUD_DECK.z - CLOUD_DECK.thick)
+/** The beams land on the right corner of the roof, the roof edge nearest the cloud, so they never reach the walls with the openings. */
+const roofCorner = (id: 'station' | 'agency' | 'production'): Pt => { const e = ENTITIES[id]; return iso(e.footprint.gx + e.footprint.gw, e.footprint.gy, e.height) }
 export const BEAMS: Beam[] = [
-  { id: 'station', from: underside(10.5, 2.3), to: ENTITIES.station.anchor },
-  { id: 'agency', from: underside(10.5, 1.0), to: ENTITIES.agency.anchor },
-  { id: 'production', from: underside(11, 2.7), to: ENTITIES.production.anchor },
+  { id: 'station', from: underside(10.5, 2.3), to: roofCorner('station') },
+  { id: 'agency', from: underside(10.5, 1.0), to: roofCorner('agency') },
+  { id: 'production', from: underside(11, 2.7), to: roofCorner('production') },
 ]
 
 export const VOLUMES: Volume[] = [
@@ -285,6 +287,8 @@ export const FLOORS: Floor[] = [
   { room: 'gateway', label: '2F Gateway', z: FLOOR_H },
   { room: 'infra', label: '1F Infra', z: 0 },
 ]
+/** Width in tiles of the strip left of each floor opening, where the floor badge (3F, 2F, 1F) sits clear of the Kiros. */
+export const FLOOR_BADGE_W = 0.8
 /** The front face of the hall is the line gy = FLOOR_FACE_GY. */
 export const FLOOR_FACE_GY = ENTITIES.station.footprint.gy + ENTITIES.station.footprint.gh
 
@@ -295,7 +299,7 @@ export const FLOOR_FACE_GY = ENTITIES.station.footprint.gy + ENTITIES.station.fo
  */
 export interface Aperture { gy: number; gx0: number; gx1: number; z0: number; z1: number }
 const HOME_WINDOW = (i: number): Aperture => ({ gy: HOME_LOTS[i].gy + 1.88, gx0: HOME_LOTS[i].gx + 0.32, gx1: HOME_LOTS[i].gx + 1.68, z0: 1, z1: HOME_WALL - 1 })
-const floorOpening = (room: Floor['room']): Aperture => ({ gy: FLOOR_FACE_GY, gx0: ENTITIES.station.footprint.gx + 0.08, gx1: ENTITIES.station.footprint.gx + 3.92, z0: FLOORS.find((f) => f.room === room)!.z + 1, z1: FLOORS.find((f) => f.room === room)!.z + FLOOR_H - 1 })
+const floorOpening = (room: Floor['room']): Aperture => ({ gy: FLOOR_FACE_GY, gx0: ENTITIES.station.footprint.gx + FLOOR_BADGE_W, gx1: ENTITIES.station.footprint.gx + 3.92, z0: FLOORS.find((f) => f.room === room)!.z + 1, z1: FLOORS.find((f) => f.room === room)!.z + FLOOR_H - 1 })
 export const APERTURES: Record<RoomId, Aperture> = {
   cloud: { gy: 3, gx0: 14.15, gx1: 15.85, z0: 2, z1: 62 },
   agency: { gy: 2, gx0: 0.3, gx1: 2.7, z0: 2, z1: 62 },

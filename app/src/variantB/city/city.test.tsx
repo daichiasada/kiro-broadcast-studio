@@ -234,15 +234,19 @@ describe('Cloud deck (R10, #177)', () => {
   it('keeps the AWS Health lamp pulsing on the deck while the tile is in alert', () => {
     expect(html).toMatch(/data-tile="health"[^]*?class="beacon-alert"/)
   })
-  it('links the deck to the station, agency and production with decorative beams that end on the roofs', () => {
+  it('links the deck to the station, agency and production with decorative beams that end on the roof corner nearest the cloud', () => {
     expect(BEAMS.map((b) => b.id).sort()).toEqual(['agency', 'production', 'station'])
     for (const b of BEAMS) {
-      expect(b.to).toEqual(ENTITIES[b.id].anchor)
+      const f = ENTITIES[b.id].footprint
+      expect(b.to).toEqual(iso(f.gx + f.gw, f.gy, ENTITIES[b.id].height))
       expect(b.from.y).toBeLessThanOrEqual(iso(CLOUD_DECK.rect.gx + CLOUD_DECK.rect.gw, CLOUD_DECK.rect.gy + CLOUD_DECK.rect.gh, CLOUD_DECK.z - CLOUD_DECK.thick).y)
     }
     expect(html).toMatch(/<g data-beams="true"[^>]*aria-hidden="true"/)
     expect(html).toMatch(/<g data-beams="true"[^>]*pointer-events="none"/)
     expect((html.match(/data-beam="/g) ?? []).length).toBe(3)
+    expect((html.match(/data-beam-end="/g) ?? []).length).toBe(3)
+    // The lines are drawn before the station hall, so its walls, floor badges and openings cover them.
+    expect(html.indexOf('data-beams="true"')).toBeLessThan(html.indexOf('data-block="station"'))
   })
   it('stops the beam motion under prefers-reduced-motion', () => {
     const css = readFileSync(new URL('../city.css', import.meta.url), 'utf8')

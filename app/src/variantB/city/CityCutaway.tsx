@@ -1,5 +1,5 @@
 import type { ComponentProps, KeyboardEvent, ReactNode } from 'react'
-import { BUILDINGS, KIROS, roomById, type RoomId } from '../../catalog'
+import { KIROS, roomById, type RoomId } from '../../catalog'
 import { bubbleFor } from '../../ambient'
 import { KiroCharacter } from '../../components/KiroCharacter'
 import type { Town } from '../../components/Town'
@@ -50,7 +50,7 @@ export function CityCutaway(p: CutawayProps) {
   const plan = cutawayPlan(id)
   const zone = CITY.zone[CUTAWAY_ZONE[id]]
   const isHome = id.startsWith('home')
-  const name = isHome ? roomById(id as RoomId).name : (BUILDINGS.find((b) => b.id === id)?.name ?? BUILDING_LABEL[id as keyof typeof BUILDING_LABEL])
+  const name = isHome ? roomById(id as RoomId).name : BUILDING_LABEL[id as keyof typeof BUILDING_LABEL]
   const shell = plan.shell
   const pick = () => p.onSelect(`bld:${id}`)
   const counts = { cm: p.shelf, program: p.programShelf }
