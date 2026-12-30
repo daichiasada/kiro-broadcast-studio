@@ -10,6 +10,8 @@ import { DELIVERY, FLOORS, KIRO_SPOTS, floorSpot, type Pt } from './grid'
 
 /** Kiros are about 90 units tall; on the city map they are drawn at this scale (about 29 units, a floor band holds 38). */
 export const CITY_KIRO_SCALE = 0.32
+/** Radius of the invisible tap area of a Kiro, in map units. */
+export const HIT_R = 28
 const BUBBLE_W = 240
 const BUBBLE_H = 90
 
@@ -47,6 +49,15 @@ interface KirosProps {
 export function CityKiros({ station, selected, bubbles, blinking, habit, ambient, onSelect }: KirosProps) {
   return (
     <>
+      {/* Invisible enlarged tap areas under the figures: 54 map units wide, 45 CSS px or more at the smallest map width. The figure itself stays the keyboard button. */}
+      {KIROS.map((k) => {
+        const p = kiroPoint(k.slug, station)
+        return (
+          <g key={k.slug} className="kiro-pos" style={{ transform: `translate(${p.x}px, ${p.y}px)` }} aria-hidden="true">
+            <circle data-kiro-hit={k.slug} cx={0} cy={-12} r={HIT_R} fill="transparent" className="city-kiro-hit" onClick={() => onSelect(k.slug)} />
+          </g>
+        )
+      })}
       {KIROS.map((k) => {
         const rt = station[k.slug]
         const p = kiroPoint(k.slug, station)

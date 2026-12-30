@@ -106,8 +106,25 @@ export function Station({ open, shelf, programShelf, selected, onSelect }: Pick 
       <g data-shelf="program" aria-hidden="true">
         {Array.from({ length: programShelf }, (_, i) => { const p = iso(gx + 0.5 + i * 0.6, gy + 0.7, top); return <Reel key={i} x={p.x} y={p.y - 4} /> })}
       </g>
-      <text data-station-sign x={iso(gx + 3.4, gy + 0.3, top + 14).x} y={iso(gx + 3.4, gy + 0.3, top + 14).y} fontSize={14} fontWeight={700} fill={KIRO.text} {...HALO}>{STATION_NAME}</text>
+      <StationSign />
     </Hit>
+  )
+}
+
+/** The signboard of the tower: a plate on two posts at the front edge of the hall roof, in front of the tower. */
+function StationSign() {
+  const { gx, gy } = ENTITIES.station.footprint
+  const top = ENTITIES.station.height
+  const c = iso(gx + 2, gy + 1, top)
+  const w = 176
+  const h = 28
+  const y = c.y - 58
+  return (
+    <g data-sign-board>
+      <path d={`M${c.x - w / 2 + 14} ${y + h}V${c.y - 4}M${c.x + w / 2 - 14} ${y + h}V${c.y - 4}`} stroke={KIRO.accentHi} strokeWidth={4} />
+      <rect x={c.x - w / 2} y={y} width={w} height={h} rx={6} fill={KIRO.accentDeepest} stroke={KIRO.accentHi} strokeWidth={2} />
+      <text data-station-sign x={c.x} y={y + 19} textAnchor="middle" fontSize={15} fontWeight={700} fill={KIRO.text}>{STATION_NAME}</text>
+    </g>
   )
 }
 
@@ -124,12 +141,14 @@ export function Home({ id, tv }: { id: 'home1' | 'home2' | 'home3'; tv: TvState 
       <g data-tv={id} data-tv-state={tv}>
         <polygon points={pts(sidePlate(gx, gy - 0.5, gy + 0.5, 10, 36))} fill={KIRO.page} stroke={KIRO.tint} strokeWidth={1.5} />
         <polygon points={pts(sidePlate(gx, gy - 0.4, gy + 0.4, 13, 33))} fill={PALETTE.tvGlow[tv]} />
-        <text x={label.x - 16} y={label.y - 66} textAnchor="middle" fontSize={14} fontWeight={700} fill={KIRO.text} {...HALO}>{`TV ${TV_TEXT[tv]}`}</text>
+        <text x={label.x - 16} y={label.y - 82} textAnchor="middle" fontSize={14} fontWeight={700} fill={KIRO.text} {...HALO}>{`TV ${TV_TEXT[tv]}`}</text>
       </g>
     </g>
   )
 }
 
+/** Invisible tap area around a rack, in map units (54 wide, 45 CSS px at the smallest map width). */
+const RACK_HIT_R = 27
 const GLYPH: Record<Tile['state'], string> = { on: '\u2713', warn: '\u25B2', off: '\u25CB', alert: '!' }
 const STATE_WORD: Record<Tile['state'], string> = { on: 'OK', warn: 'WARN', off: 'OFF', alert: 'ALERT' }
 const shortName = (n: string) => n.replace(/^(AWS|Amazon|Better|Software) /, '').replace(/ \d+$/, '')
@@ -148,10 +167,11 @@ export function Rack({ index, tile, selected, onSelect }: Pick & { index: number
   return (
     <g data-tile={tile.id} data-state={tile.state} role="button" tabIndex={0} aria-label={`${tile.name}: ${tile.sub}`} className="svc-tile city-hit" onClick={pick} onKeyDown={press(pick)}>
       {use}
+      <circle cx={slot.anchor.x} cy={slot.anchor.y + 6} r={RACK_HIT_R} fill="transparent" />
       <polygon className="city-ring" points={pts(silhouette(fp, RACK_HEIGHT))} fill="none" stroke={on ? KIRO.focus : 'none'} strokeWidth={4} strokeLinejoin="round" />
       <circle cx={lamp.x} cy={lamp.y} r={5} fill={color} stroke={KIRO.page} strokeWidth={1.5} className={tile.state === 'alert' ? 'beacon-alert' : undefined} />
-      <circle cx={slot.anchor.x} cy={slot.anchor.y - 12} r={9} fill={color} stroke={KIRO.text} strokeWidth={1.5} />
-      <text x={slot.anchor.x} y={slot.anchor.y - 7.5} textAnchor="middle" fontSize={12} fontWeight={700} fill="#fff">{GLYPH[tile.state]}</text>
+      <circle cx={slot.anchor.x} cy={slot.anchor.y - 12} r={11} fill={color} stroke={KIRO.text} strokeWidth={1.5} />
+      <text x={slot.anchor.x} y={slot.anchor.y - 7} textAnchor="middle" fontSize={14} fontWeight={700} fill="#fff">{GLYPH[tile.state]}</text>
       <title>{`${tile.name}: ${STATE_WORD[tile.state]}`}</title>
     </g>
   )
@@ -162,6 +182,7 @@ export function OnAirPlate({ line, onWatch, x, y }: { line: string; onWatch: () 
   const w = 250
   return (
     <g data-onair-sign role="button" tabIndex={0} aria-label={`${line}. Watch the broadcast`} className="city-hit city-sign" onClick={onWatch} onKeyDown={press(onWatch)}>
+      <rect x={x} y={y - 11} width={w} height={56} fill="transparent" />
       <rect className="city-ring" x={x} y={y} width={w} height={34} rx={8} fill={KIRO.accentDeepest} stroke={KIRO.accentHi} strokeWidth={2} />
       <text x={x + 12} y={y + 22} fontSize={14} fontWeight={700} fill={KIRO.text}>{signText(line)}</text>
       <text x={x + w - 12} y={y + 22} textAnchor="end" fontSize={14} fontWeight={700} fill={KIRO.tint}>{'\u25B6 Watch'}</text>
@@ -169,13 +190,35 @@ export function OnAirPlate({ line, onWatch, x, y }: { line: string; onWatch: () 
   )
 }
 
-/** The short names of the racks, drawn above everything so no tower or cooling stack hides them. */
+const PLATE_H = 22
+const PLATE_LEVELS = 3
+const PLATE_STEP = 36
+const PLATE_X0 = 700
+/** Width of a rack name plate for 14 px bold text. */
+const plateWidth = (name: string) => Math.round(name.length * 8.4 + 18)
+
+/**
+ * The short names of the racks as a label strip in the sky above the cloud district: plates in three staggered rows, sorted
+ * left to right like the racks, each tied to its rack by a leader line. The racks stay in the scene, the names never sit on top of them.
+ */
 export function RackNames({ tiles }: { tiles: Tile[] }) {
+  const items = tiles.slice(0, TILE_SLOTS.length).map((t, i) => ({ id: t.id, name: shortName(t.name), at: TILE_SLOTS[i].anchor }))
+  items.sort((a, b) => a.at.x - b.at.x || a.at.y - b.at.y)
   return (
     <g data-rack-names aria-hidden="true">
-      {tiles.slice(0, TILE_SLOTS.length).map((t, i) => (
-        <text key={t.id} x={TILE_SLOTS[i].anchor.x + 10} y={TILE_SLOTS[i].anchor.y - 26} fontSize={14} fontWeight={700} fill={KIRO.text} {...HALO}>{shortName(t.name)}</text>
-      ))}
+      {items.map((it, i) => {
+        const cx = PLATE_X0 + i * PLATE_STEP
+        const w = plateWidth(it.name)
+        const y = ORIGIN.y + 18 + (i % PLATE_LEVELS) * (PLATE_H + 6)
+        return (
+          <g key={it.id} data-rack-label={it.id}>
+            <path d={`M${cx} ${y + PLATE_H}L${it.at.x} ${it.at.y - 24}`} stroke={KIRO.accentHi} strokeWidth={1.5} fill="none" />
+            <circle cx={it.at.x} cy={it.at.y - 24} r={2.5} fill={KIRO.accentHi} />
+            <rect x={cx - w / 2} y={y} width={w} height={PLATE_H} rx={5} fill={KIRO.surface} stroke={KIRO.accentHi} strokeWidth={1.5} />
+            <text x={cx} y={y + 16} textAnchor="middle" fontSize={14} fontWeight={700} fill={KIRO.text}>{it.name}</text>
+          </g>
+        )
+      })}
     </g>
   )
 }

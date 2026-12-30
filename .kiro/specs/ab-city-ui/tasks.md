@@ -29,21 +29,21 @@ Slices map to GitHub child issues of #177. Each slice is one PR.
   - [x] 5.2 Playwright audit: text size, contrast, tab order, focus, aria, reduced motion; fix defects (R6.1 to R6.4)
   - [x] 5.3 `e2e/ab.spec.ts` for `?ui=a`, `?ui=b` persistence and the switch link (R1.3, R1.5)
   - [x] 5.4 Tick this file, finish README, final screenshots under `/projects/sandbox/.work/ab-final/`
-- [ ] 6. Spec and Kiro tokens (#189, `factory/189-kiro-spec-tokens`) (R8)
-  - [ ] 6.1 Update requirements.md, design.md, tasks.md for owner feedback (R8, R9)
-  - [ ] 6.2 `src/variantB/kiro.ts`, CSS vars in `themeVars()`, contrast tests (R8.1, R8.2)
-- [ ] 7. Kiro chrome (#190, `factory/190-kiro-chrome`) (R8)
-  - [ ] 7.1 Restyle HUD, build menu, minimap, ticker, panels, tooltip with Kiro tokens
-  - [ ] 7.2 Screenshots at 1440x900 and 390x844
-- [ ] 8. CityMap scene core (#191, `factory/191-city-map-core`) (R9.1, R9.3, R9.6)
-  - [ ] 8.1 Grid and projection helpers with tests
-  - [ ] 8.2 Districts layout, buildings, Kiros, hit targets, selection and tooltip wiring
-  - [ ] 8.3 No-timer source test; raise B cap with measured rationale
-- [ ] 9. Districts and landmarks (#192, `factory/192-city-districts`) (R9.2)
+- [x] 6. Spec and Kiro tokens (#189, `factory/189-kiro-spec-tokens`) (R8)
+  - [x] 6.1 Update requirements.md, design.md, tasks.md for owner feedback (R8, R9)
+  - [x] 6.2 `src/variantB/kiro.ts`, CSS vars in `themeVars()`, contrast tests (R8.1, R8.2)
+- [x] 7. Kiro chrome (#190, `factory/190-kiro-chrome`) (R8)
+  - [x] 7.1 Restyle HUD, build menu, minimap, ticker, panels, tooltip with Kiro tokens
+  - [x] 7.2 Screenshots at 1440x900 and 390x844
+- [x] 8. CityMap scene core (#191, `factory/191-city-map-core`) (R9.1, R9.3, R9.6)
+  - [x] 8.1 Grid and projection helpers with tests
+  - [x] 8.2 Districts layout, buildings, Kiros, hit targets, selection and tooltip wiring
+  - [x] 8.3 No-timer source test; raise B cap with measured rationale
+- [x] 9. Districts and landmarks (#192, `factory/192-city-districts`) (R9.2)
   - [x] 9.1 Station tower landmark, ad agency, production lot
   - [x] 9.2 Residential district with a TV in every home, cloud service data-center zone
   - [x] 9.3 Minimap redrawn for the new city
-- [ ] 10. Cutaway, polish, e2e, docs (#193, `factory/193-city-polish`) (R9.3, R9.5, R6)
-  - [ ] 10.1 Cutaway framed in Kiro colours
-  - [ ] 10.2 Update e2e/ab.spec.ts, accessibility audit, bundle test
-  - [ ] 10.3 Tick this file, README, final screenshots
+- [x] 10. Cutaway, polish, e2e, docs (#193, `factory/193-city-polish`) (R9.3, R9.5, R6)
+  - [x] 10.1 Cutaway framed in Kiro colours
+  - [x] 10.2 Update e2e/ab.spec.ts, accessibility audit, bundle test
+  - [x] 10.3 Tick this file, README, final screenshots

@@ -48,6 +48,15 @@ Draws boxes from `BUILDING_BOX` and `VIEW` in `src/town/layout.ts`, plus the vie
 ## Bundle cap raise for B (R9, R7.2)
 The city content slice (#192: station with three floors, agency and production, homes with TVs, seven racks, every Kiro, travellers) measured 15,196 bytes gzip for the B chunk, over the old cap of 12,000. Per the owner's 「上限を上げてもYOI」 `B_CHUNK_LIMIT_BYTES` is raised to 16,700 (measured plus about 1.5 kB). The entry cap for A (163,553 + 21,500) is unchanged.
 
+## Cutaway frame and phone polish (#193)
+The cutaway keeps A's interiors, which are light. B frames them with dark Kiro surfaces and re-themes the cards of A that sit beside them (On-air dock, info sheet, footer). The Tailwind classes of A's cards are overridden in `city.css` under `.city` (`.city .text-gray-500` and the like), so A files are not edited and A is unchanged. `theme.test.ts` reads those rules and checks every re-themed text colour against every dark surface at 4.5:1.
+
+Rack names are a label strip: plates in three staggered rows in the sky above the cloud district, sorted left to right, joined to their rack by a leader line. The racks stay the keyboard buttons with full `aria-label`s. The station name is a signboard on two posts at the front roof edge. The floor height is 54 map units (was 42) so the floor name sits in the top of its band and Kiros stand below it. Kiros get an invisible circle of 28 map units radius (`data-kiro-hit`), racks a circle of 27, so tap areas are 44 CSS px or more at the smallest map width (800 px). `TownTooltip` treats `data-kiro-hit` like `data-kiro`.
+
+On a phone (under 640 px) the map keeps its smallest legible width (800 px, text 11 CSS px or more) instead of shrinking to the screen width, where text would be about 6 px. It starts scrolled to the station; the minimap shows the whole town and the viewport frame. The build menu is in the normal page flow, so it covers no content. Reduced motion: the ticker, the beacon, the alert lamp, Kiro bobbing and travellers are off (checked in a Playwright audit at 390 px, no running animation).
+
+The B chunk measured 15.7 kB gzip after this slice, under the cap of 16,700, so the cap is unchanged.
+
 ## Decisions taken with defaults
 - Split 50/50 by hash parity of the random anonymous id. Default because the issue gave no ratio.
 - Logs as the data store, no table. Cheapest and reversible.
@@ -62,4 +71,5 @@ The city content slice (#192: station with three floors, agency and production, 
 - The city is a new scene for B only. A is not touched, so A's layout tests and bundle stay as they are.
 - Cutaway reuses A's interiors in a Kiro frame (see City scene strategy).
 - R16.6 and R16.30 of the MVP spec are read as applying to B: no new timers, no day and night.
+- Homes are decorative scenery with a TV label, as in A: they are not keyboard stops (A has none either).
 - Contrast is enforced by unit tests on token pairs, so a palette edit that breaks 4.5:1 or 3:1 fails `npm run check`.

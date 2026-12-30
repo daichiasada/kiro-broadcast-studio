@@ -7,7 +7,7 @@ import { KIROS } from '../../catalog'
 import { initialStation } from '../../state/kiroMachine'
 import type { Tile } from '../../awsServices'
 import { CityMap, LABEL_FONT, LEGEND_FONT } from './CityMap'
-import { kiroPoint } from './CityActors'
+import { HIT_R, kiroPoint } from './CityActors'
 import { CITY_VIEW, DISTRICTS, LEGEND, MIN_CITY_PX, TILE_SLOT_COUNT } from './grid'
 
 describe('city sources (R9.6)', () => {
@@ -149,7 +149,8 @@ describe('CityMap interactions (R9.3)', () => {
     for (const k of KIROS) expect(called).toContain(k.slug)
     for (const id of ['agency', 'production', 'station']) expect(called).toContain(`bld:${id}`)
     for (const t of tiles) expect(called).toContain(`svc:${t.id}`)
-    expect(called).toHaveLength(KIROS.length + 3 + tiles.length)
+    // Each Kiro is clicked twice: its figure and its enlarged invisible tap area.
+    expect(called).toHaveLength(KIROS.length * 2 + 3 + tiles.length)
     expect(onWatch).toHaveBeenCalledTimes(1)
   })
   it('opens a building with Enter and Space on the keyboard', () => {
@@ -161,5 +162,30 @@ describe('CityMap interactions (R9.3)', () => {
     ;(b.onKeyDown as (e: unknown) => void)({ key: 'a', preventDefault: pd })
     expect(onSelect).toHaveBeenCalledTimes(2)
     expect(onSelect).toHaveBeenCalledWith('bld:agency')
+  })
+})
+
+describe('CityMap polish (#193)', () => {
+  const html = render()
+  it('gives every rack a label plate with a leader and keeps the rack a labelled button', () => {
+    expect((html.match(/data-rack-label="/g) ?? []).length).toBe(tiles.length)
+    for (const t of tiles) expect(html).toContain(`aria-label="${t.name}: ${t.sub}"`)
+    for (const n of ['Amplify', 'PostgreSQL', 'Auth', 'Health', 'Kiro', 'factory', 'Bedrock']) expect(html).toContain(`>${n}</text>`)
+  })
+  it('keeps rack label plates apart: same row plates never overlap', () => {
+    const rects = [...html.matchAll(/data-rack-label="[^"]+"[^]*?<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"/g)].map((m) => ({ x: +m[1], y: +m[2], w: +m[3] }))
+    expect(rects).toHaveLength(tiles.length)
+    for (const a of rects) for (const b of rects) {
+      if (a === b || Math.abs(a.y - b.y) >= 22) continue
+      expect(a.x + a.w <= b.x || b.x + b.w <= a.x, `${a.x} and ${b.x}`).toBe(true)
+    }
+  })
+  it('draws the station name on a signboard that is part of the station button', () => {
+    expect(html).toMatch(/data-station-sign[^>]*>Kiro World Station</)
+    expect(html).toContain('data-sign-board')
+  })
+  it('has an invisible tap area of 44 CSS px or more at the smallest map width around every Kiro', () => {
+    expect((html.match(/data-kiro-hit="/g) ?? []).length).toBe(KIROS.length)
+    expect(2 * HIT_R * (MIN_CITY_PX / CITY_VIEW.w)).toBeGreaterThanOrEqual(44)
   })
 })

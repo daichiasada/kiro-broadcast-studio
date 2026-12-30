@@ -37,7 +37,7 @@
 .city-world { position: relative; padding: 8px; display: grid; gap: 6px; min-width: 0; }
 .city-pan { min-width: 0; border-radius: 6px; border: 2px solid var(--k-accent); box-shadow: 0 0 24px rgb(145 71 255 / 0.35); background: var(--k-page); overflow: hidden; scroll-margin-top: 80px; }
 .city-back { justify-self: start; min-height: 36px; padding: 4px 14px; font-weight: 600; color: var(--c-text); background: var(--k-page); border: 1px solid var(--c-edge); border-radius: 10px; }
-.city-dock { padding: 8px 10px 10px; color: #1c1626; background: #f1e8ff; border-color: var(--k-accent); }
+.city-dock { padding: 8px 10px 10px; color: var(--c-text); background: var(--k-surface); border-color: var(--k-accent); }
 
 /* Build menu */
 .city-build { display: flex; flex-wrap: wrap; gap: 10px 14px; padding: 8px 10px; }
@@ -53,9 +53,8 @@
 .city-tile:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.5); }
 .city-tile:disabled { opacity: 0.55; cursor: not-allowed; }
 
-.city-footer { padding: 8px 12px; background: #f1e8ff; border-color: var(--k-accent); box-shadow: none; }
-.city-footer footer { padding-bottom: 0; color: #3b3150; }
-.city-footer .text-gray-500, .city-footer .text-gray-700 { color: #3b3150; }
+.city-footer { padding: 8px 12px; background: var(--k-surface); border-color: var(--k-border); box-shadow: none; }
+.city-footer footer { padding-bottom: 0; color: var(--k-muted); }
 .city-footer button { min-height: 24px; min-width: 24px; }
 
 /* The side sheet starts under the HUD so the chips stay visible. */
@@ -135,8 +134,24 @@
   .city-ticker-track { animation: none; }
 }
 
-/* The sheet is light; it must not inherit the light text of the dark chrome. */
-.city [data-sheet] { color: #1c1626; }
+/*
+ * The dock, the info sheet and the cutaway frame hold the cards of variant A, which use light Tailwind colours. Inside the B shell
+ * they are re-themed to Kiro dark surfaces with light text (R9.5). Scoped to .city, so variant A is not touched. Every text
+ * colour below is 4.5:1 or better on every background below and on the Kiro grounds (checked in theme.test.ts).
+ */
+.city [data-sheet] { color: var(--c-text); background: var(--k-surface); border-color: var(--k-accent); }
+.city [data-sheet] .bg-white, .city-dock .bg-white { background-color: var(--k-raised); }
+.city .bg-gray-50, .city .bg-gray-100, .city .bg-gray-200 { background-color: var(--k-border); }
+.city .bg-pink-50, .city .bg-violet-100, .city .bg-sky-100 { background-color: #33273f; }
+.city .border-gray-300, .city .border-pink-200, .city .border-pink-300, .city .border-violet-200, .city .border-sky-200, .city .border-orange-200, .city .border-fuchsia-200, .city .border-amber-300 { border-color: var(--k-border-strong); }
+.city .text-gray-400, .city .text-gray-500, .city .text-gray-600, .city .text-gray-700 { color: var(--k-muted); }
+.city .text-gray-800, .city .text-gray-900 { color: var(--k-text); }
+.city .text-violet-700, .city .text-violet-800, .city .text-violet-900 { color: var(--k-accent-hi); }
+.city .text-pink-700, .city .text-pink-800, .city .text-fuchsia-700 { color: #f5b5e0; }
+.city .text-sky-800, .city .text-sky-900 { color: #a5d8ff; }
+.city .text-red-600, .city .text-red-700 { color: #ffb4b4; }
+.city .text-orange-700, .city .text-amber-700 { color: #ffd08a; }
+.city [data-sheet] button:hover { color: var(--k-text); }
 
 .city-beacon { animation: city-blink 1.6s ease-in-out infinite; }
 @keyframes city-blink { 50% { opacity: 0.35; } }
@@ -153,3 +168,11 @@
 svg[data-city-map] .svc-tile:focus-visible rect { stroke: none; }
 svg[data-city-map] .kiro:focus-visible .kiro-body { filter: drop-shadow(0 0 5px var(--k-focus)) drop-shadow(0 0 2px var(--k-text)); }
 svg[data-city-map] .bubble { font-size: 15px; }
+
+/* Tap areas and phone layout (#193) */
+.city-kiro-hit { cursor: pointer; }
+@media (max-width: 639px) {
+  /* The build menu follows the page instead of covering the map. */
+  .city-build { position: static; }
+  .city-stage { grid-template-rows: auto auto; }
+}

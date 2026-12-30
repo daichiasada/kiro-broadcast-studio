@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { contrastRatio } from '../town/contrast'
 import { KIRO } from './kiro'
@@ -58,6 +59,25 @@ describe('variant B theme contrast (R6.1)', () => {
       expect(vars['--k-accent']).toBe(KIRO.accent)
       expect(vars['--k-page']).toBe(KIRO.page)
       expect(Object.keys(vars).filter((k) => k.startsWith('--k-'))).toHaveLength(Object.keys(KIRO).length)
+    })
+  })
+
+  describe('Kiro re-theme of the cards of A inside B (R9.5)', () => {
+    const css = readFileSync(new URL('./city.css', import.meta.url), 'utf8')
+    const vars: Record<string, string> = { '--k-text': KIRO.text, '--k-muted': KIRO.textMuted, '--k-accent-hi': KIRO.accentHi, '--k-border': KIRO.border, '--k-raised': KIRO.raised }
+    const hex = (v: string) => (v.startsWith('var(') ? vars[v.slice(4, -1)] : v)
+    const rules = [...css.matchAll(/^((?:\.city[^{]*?\.(?:text|bg)-[^{]*?))\s*\{\s*(color|background-color):\s*([^;}]+?)\s*;?\s*\}/gm)]
+    const texts = rules.filter((r) => r[2] === 'color').map((r) => hex(r[3]))
+    const grounds = [KIRO.page, KIRO.surface, KIRO.raised, KIRO.border, '#33273f']
+    it('finds the overrides', () => {
+      expect(texts.length).toBeGreaterThanOrEqual(6)
+      for (const t of texts) expect(t).toMatch(/^#[0-9a-f]{6}$/i)
+    })
+    it('keeps every re-themed text colour at 4.5:1 or better on every dark surface', () => {
+      for (const fg of texts) for (const bg of grounds) expect(contrastRatio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5)
+    })
+    it('has no light lavender surface left in the dock, the sheet or the footer', () => {
+      expect(css).not.toMatch(/#f1e8ff|#1c1626|#3b3150/i)
     })
   })
 })
