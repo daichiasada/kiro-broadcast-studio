@@ -93,3 +93,8 @@ Spec change: needs owner approval. (Refs #197)
 - R11.8 Audio, video and art SHALL load only through the presigned-media route. A guest or client SHALL NOT choose an S3 key.
 - R11.9 The review route SHALL use the same sign-in as the existing folktale routes. It SHALL NOT change authentication and SHALL NOT add an AWS resource.
 
+### R11 owner decisions (needed before merge)
+
+- R11.10 **Decision D1, access scope.** R11.9 means ANY signed-in user, including every anonymous guest session, can call the review route and open the page. They can read the Japanese source, the English translation, the S3 keys and the raw manifest, and can press "Start job" (already possible through the existing POST route, bounded by the 5 minute and 6 per hour limits). The source texts are public-domain Aozora works, so the content risk is low, but the keys and manifest disclose bucket layout. The owner SHALL choose one: (a) accept this as written, (b) keep the route but drop `keys` and `manifest` from the body for non-owner users, or (c) add an owner check. Options (b) and (c) need an owner identity that does not exist today and would change authentication, which R11.9 excludes, so they are a separate spec change. Default until decided: (a).
+- R11.11 The review page SHALL render `<video>` and `<audio>` with `crossOrigin="anonymous"` so cross-origin captions load under the CORS rule in `infra/s3-assets-bucket.yml`, as `OnAir.tsx` does.
+

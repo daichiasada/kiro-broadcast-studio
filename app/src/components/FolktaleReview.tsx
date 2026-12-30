@@ -99,7 +99,7 @@ function Art({ c, actions }: { c: ReviewCharacter; actions: ReviewActions }) {
     return () => { live = false }
   }, [c.hasArt, c.slug, actions])
   if (!c.hasArt) return <p>No art yet.</p>
-  if (url) return <img src={url} alt={`Character art: ${c.name}. ${c.description}`} width={160} height={160} className="h-40 w-40 object-contain" />
+  if (url && !failed) return <img src={url} onError={() => setFailed(true)} alt={`Character art: ${c.name}. ${c.description}`} width={160} height={160} className="h-40 w-40 object-contain" />
   return <p>{failed ? 'Art could not be loaded.' : 'Loading art.'}</p>
 }
 
@@ -126,11 +126,15 @@ type Urls = { video: string; audio: string; captions: string }
 function PartMedia({ part, actions }: { part: ReviewPart; actions: ReviewActions }) {
   const [urls, setUrls] = useState<Urls | null>(null)
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [partial, setPartial] = useState(false)
   const load = async () => {
     setState('loading')
     try {
-      const [video, audio, captions] = await Promise.all((['video', 'audio', 'captions'] as const).map((type) => actions.getMedia({ type, part: part.n })))
-      setUrls({ video: httpsUrl(video) ?? '', audio: httpsUrl(audio) ?? '', captions: httpsUrl(captions) ?? '' })
+      const got = await Promise.allSettled((['video', 'audio', 'captions'] as const).map((type) => actions.getMedia({ type, part: part.n })))
+      const [video, audio, captions] = got.map((g) => (g.status === 'fulfilled' ? httpsUrl(g.value) ?? '' : ''))
+      if (!video && !audio) { setState('error'); return }
+      setUrls({ video, audio, captions })
+      setPartial(got.some((g) => g.status === 'rejected'))
       setState('idle')
     } catch {
       setState('error')
@@ -143,9 +147,10 @@ function PartMedia({ part, actions }: { part: ReviewPart; actions: ReviewActions
       {state === 'error' && <p role="alert">Media could not be loaded. Try again.</p>}
       {urls && (
         <div className="space-y-2">
-          {urls.audio && <audio controls src={urls.audio} aria-label={`English audio, part ${part.n}`} className="w-full" />}
+          {partial && <p role="status">Some media could not be loaded. Showing what is available.</p>}
+          {urls.audio && <audio controls crossOrigin="anonymous" src={urls.audio} aria-label={`English audio, part ${part.n}`} className="w-full" />}
           {urls.video && (
-            <video controls src={urls.video} aria-label={`English video, part ${part.n}`} className="w-full max-w-2xl">
+            <video controls crossOrigin="anonymous" src={urls.video} aria-label={`English video, part ${part.n}`} className="w-full max-w-2xl">
               {urls.captions && <track kind="captions" srcLang="en" label="English" src={urls.captions} default />}
             </video>
           )}

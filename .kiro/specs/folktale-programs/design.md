@@ -151,3 +151,13 @@ Spec change: needs owner approval. (Refs #197)
 - Panels: job and stage progress, work, Japanese and English side by side per chunk (stacked on narrow screens; a missing or empty chunk gets a text label, not only a colour), characters, parts, keys and a collapsible manifest. With status `none` the page shows only an empty state with a "Start job" button that uses the existing `POST /api/folktales/:workId/jobs` and shows the 429 and 503 answers.
 - Client trust rules: audio, video and captions load only after a click on "Load media", and art loads for characters with art, all through `.../media` and only when the answer is an https URL. S3 keys are plain text, never a `src` or `href`. Only `https://www.aozora.gr.jp/` links are rendered. Accessibility: landmarks, headings, labelled buttons, visible focus, `lang="ja"` on source text, `<track kind="captions">`, no animation.
 
+### Review follow-ups (second review)
+
+- Access scope: see R11.10 (owner decision D1). Not restricted in code, because no owner identity exists and R11.9 forbids an auth change.
+- Captions: `crossOrigin="anonymous"` added to the review `<video>` and `<audio>`.
+- Art: `hasArt` comes from `metadata.artKeys`, not an S3 check. The `<img>` has `onError` and then shows "Art could not be loaded."
+- Part media: the three media requests use `Promise.allSettled`. The page shows whatever loaded and a status note if some failed. It shows the error only when neither audio nor video loaded.
+- Not fixed, S3 reads: `review` makes 7 reads (manifest cached 60 s, job, five work files). It is polled every 10 s only while a job is queued or running, and only per open tab. Work files change while a job runs, so a cache would show stale stages. Revisit if tabs multiply.
+- Known gap, tests: effects (art fetch, "Load media" click flow, polling, abort on unmount) have no automated test because the repo has no DOM test environment. The Playwright spec is typechecked only. Rendering 2000 chunks is not measured.
+- Minor, not changed: art `alt` repeats the visible name and description.
+
