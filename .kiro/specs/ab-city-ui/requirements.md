@@ -55,3 +55,23 @@ Variant A is the current UI. Variant B wraps the same town and the same data in 
 - R7.2 `src/town/bundle.test.ts` SHALL keep the existing +21.5 kB gzip limit for the entry set that A loads, and SHALL add a separate documented cap for the B chunk. A limit SHALL be raised only if unavoidable, with the reason written down.
 - R7.3 No new dependency SHALL be added (R16.29 pins `package.json`).
 - R7.4 UI text SHALL be English. No em dashes. Gated paths (`.github/`, `.kiro/agents|hooks|settings|steering`, `app/migrations/`, `AGENTS.md`, production config) SHALL NOT be edited.
+
+## Spec change: owner approved by feedback quoted above (issue #189)
+Owner feedback on the first B release: 「新しいUIはいいと思うが、もっとKiroっぽい色合いにしてほしいかも あと、都市のなかみもドラスティックに変えて欲しかった」 (The new UI is good, but make the colours feel more like Kiro. Also change the inside of the city drastically.) This approves R8 and R9 below. Earlier owner rule: 「上限を上げてもYOI」 (raising limits is fine). It allows raising JS size caps for B when the reason is written down (R7.2, design.md).
+
+## R8 Kiro colours for B
+概要: Bのクロームと都市の色を、kiro.dev公開のデザイントークン由来のKiroらしい紫系ダークに揃える。
+- R8.1 Variant B chrome and the B city SHALL use one Kiro palette module, `src/variantB/kiro.ts`. Values come from the public kiro.dev design tokens converted to hex: page `#19161d`, surface `#211d25`, raised `#28242e`, border `#352f3d`, strong border `#5e5966`, text `#faf9fb`, muted text `#c1bec6`, accent `#9147ff`, accent high `#c59eff`, accent deep `#622ab7`, accent deepest `#471d86`, light tint `#e0ccff`.
+- R8.2 Text SHALL have contrast of at least 4.5:1 and graphics (edges, lamps, focus ring, building outlines) at least 3:1 against their background. Check: unit tests in `theme.test.ts` use `contrastRatio` from `src/town/contrast.ts` for every token pair and fail when a pair drops below its threshold. Measured notes: white on `#9147ff` is 4.4:1, so the bright accent is for graphics only and text fills use `#622ab7` or `#471d86`; `#5e5966` is a decorative divider (2.2:1 or better, as `THEME.edge`).
+- R8.3 The palette SHALL NOT copy any logo or asset. Fonts stay `system-ui` and `ui-monospace`. Characters keep `GHOST_BODY` and `GHOST_EYES` unchanged and are never placed in the purple rounded square (`.kiro/steering/brand.md`).
+- R8.4 Variant A (its palette, `src/town/palette.ts`, `Town*.tsx`) SHALL NOT change.
+
+## R9 Drastic B city
+概要: Bの都市の中身を、街を俯瞰するシティビルダー風の区画マップに作り替える。機能はAと同じ。
+- R9.1 B SHALL render the whole-town view as a new scene, `CityMap` in `src/variantB/city/`, built from the same props: a 2.5D city-builder grid (isometric or top-down) with named districts.
+- R9.2 Districts SHALL be: a broadcast district with the station tower as its landmark; an ad agency district; a production lot; a residential district with a TV in every home; a cloud service district drawn as a data-center style zone.
+- R9.3 Everything A offers SHALL remain present and working in B: every Kiro, every role, every building, selection, hover and focus, tooltip, info panel, hit targets (at least 44px on phone), the building cutaway, and every data binding (on air state, programs, CM, service health, event log).
+- R9.4 The city SHALL add no game mechanics, data, tables or AWS calls (R3.9).
+- R9.5 The building cutaway MAY reuse A's interiors framed in Kiro colours. The chosen approach is recorded in design.md.
+- R9.6 Timers and day and night: `.kiro/specs/mvp-broadcast-studio` R16.6 forbids building day and night now, and R16.30 forbids per-frame JavaScript (`requestAnimationFrame`, `setInterval`) in the town sources. These rules apply to B as they do to A: B SHALL add no new timers and no day and night. Motion is CSS only, and is off under reduced motion (R6.3). Check: a unit test reads `src/variantB/city/` sources and finds no `requestAnimationFrame`, `setInterval` or `setTimeout`.
+- R9.7 A SHALL be unchanged, and the entry set that A loads SHALL NOT grow. Only the B chunk cap may be raised, with the reason written down (R7.2).

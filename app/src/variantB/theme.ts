@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { PALETTE } from '../town/palette'
+import { KIRO } from './kiro'
 
 /**
  * Tokens of the city-sim chrome (variant B). Colours that already exist in the town come from PALETTE; the dark glass
@@ -43,6 +44,19 @@ export function themeVars(): CSSProperties {
     '--c-alert': THEME.tone.alert,
     '--c-sky': PALETTE.sky,
     '--c-ground': PALETTE.ground,
+    '--k-page': KIRO.page,
+    '--k-surface': KIRO.surface,
+    '--k-raised': KIRO.raised,
+    '--k-border': KIRO.border,
+    '--k-border-strong': KIRO.borderStrong,
+    '--k-text': KIRO.text,
+    '--k-muted': KIRO.textMuted,
+    '--k-accent': KIRO.accent,
+    '--k-accent-hi': KIRO.accentHi,
+    '--k-accent-deep': KIRO.accentDeep,
+    '--k-accent-deepest': KIRO.accentDeepest,
+    '--k-tint': KIRO.tint,
+    '--k-focus': KIRO.focus,
     '--touch': `${THEME.touch}px`,
   } as CSSProperties
 }
