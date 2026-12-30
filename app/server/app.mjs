@@ -6,6 +6,7 @@ import updates from '../shared/updates.json' with { type: 'json' }
 import { createHealthReader } from './health.mjs'
 import { createFactoryReader } from './factory.mjs'
 import { createStorageFromEnv } from './storage.mjs'
+import { createFolktalesFromEnv } from './folktales.mjs'
 import { buildCopyPrompt, findUpdates, parseCopy } from './cmCopy.mjs'
 
 const KIRO_ROLES = {
@@ -107,7 +108,7 @@ export function validateAb(b) {
   return rec
 }
 
-export function createApp({ verifyUser, generate = callBedrock, generateCm = callBedrockCm, readHealth = createHealthReader(), readFactory = createFactoryReader(), storage = createStorageFromEnv(process.env) } = {}) {
+export function createApp({ verifyUser, generate = callBedrock, generateCm = callBedrockCm, readHealth = createHealthReader(), readFactory = createFactoryReader(), storage = createStorageFromEnv(process.env), folktales = createFolktalesFromEnv(process.env, storage) } = {}) {
   const app = new Hono()
 
   // Public AWS Health events, cleaned. Needs a signed-in guest so strangers cannot use us as a proxy.
@@ -159,6 +160,24 @@ export function createApp({ verifyUser, generate = callBedrock, generateCm = cal
       return c.json({ error: 'AI unavailable.' }, 502)
     }
   })
+
+  // Folktale programs. Off (503) unless FOLKTALE_LAMBDA_NAME is set. Works come from a fixed allow-list, keys from a validated manifest.
+  const folktaleRoute = (run) => async (c) => {
+    const jwt = c.req.header('authorization')?.replace(/^Bearer\s+/i, '')
+    if (!jwt) return c.json({ error: 'Sign in first.' }, 401)
+    if (!(await (verifyUser ?? defaultVerify)(jwt))) return c.json({ error: 'Invalid session.' }, 401)
+    if (!folktales) return c.json({ error: 'Folktale programs are off.' }, 503)
+    try {
+      const { code, body } = await run(c)
+      return c.json(body, code)
+    } catch (e) {
+      console.error('folktale failed', e?.name, e?.$metadata?.httpStatusCode)
+      return c.json({ error: 'Folktale service unavailable.' }, 502)
+    }
+  }
+  app.post('/api/folktales/:workId/jobs', folktaleRoute((c) => folktales.start(c.req.param('workId'))))
+  app.get('/api/folktales/:workId/status', folktaleRoute((c) => folktales.status(c.req.param('workId'))))
+  app.get('/api/folktales/:workId/media', folktaleRoute((c) => folktales.media(c.req.param('workId'), c.req.query('part'), c.req.query('type'))))
 
   // A/B measurement. One JSON log line per event; read offline by scripts/ab-report.mjs. No personal data.
   app.post('/api/ab', async (c) => {

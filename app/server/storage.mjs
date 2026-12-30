@@ -1,5 +1,6 @@
 import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+import { isReadableKey } from './folktales.mjs'
 
 export const SCRIPT_MAX_BYTES = 256 * 1024
 export const SCREENSHOT_MAX_BYTES = 6 * 1024 * 1024
@@ -70,6 +71,25 @@ export function createStorage({ client, bucket, presign = getSignedUrl }) {
 
     async presignScreenshotGet(pr, name, expiresIn = 300) {
       const Key = screenshotKey(pr, name)
+      if (!Number.isInteger(expiresIn) || expiresIn < 1 || expiresIn > PRESIGN_MAX_SECONDS) throw new Error('Invalid expiry')
+      return presign(client, new GetObjectCommand({ Bucket: bucket, Key }), { expiresIn })
+    },
+
+    /** Reads manifest.json or job.json of a folktale. Other keys are refused. Returns null when missing. */
+    async getFolktaleJson(Key) {
+      if (!isReadableKey(Key) || !Key.endsWith('.json')) throw new Error('Invalid folktale key')
+      try {
+        const res = await client.send(new GetObjectCommand({ Bucket: bucket, Key }))
+        return JSON.parse(await res.Body.transformToString())
+      } catch (e) {
+        if (e?.name === 'NoSuchKey' || e instanceof SyntaxError) return null
+        throw e
+      }
+    },
+
+    /** Short-lived GET URL for one folktale key. The caller must take the key from a validated manifest. */
+    async presignFolktaleGet(Key, expiresIn = 900) {
+      if (!isReadableKey(Key)) throw new Error('Invalid folktale key')
       if (!Number.isInteger(expiresIn) || expiresIn < 1 || expiresIn > PRESIGN_MAX_SECONDS) throw new Error('Invalid expiry')
       return presign(client, new GetObjectCommand({ Bucket: bucket, Key }), { expiresIn })
     },

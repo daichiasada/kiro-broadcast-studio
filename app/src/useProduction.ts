@@ -8,7 +8,7 @@ import type { KiroRuntime } from './state/kiroMachine'
 /** Demo-time steps (a real production takes weeks). */
 export const RESEARCH_MS = 3000
 export const PLAN_MS = 2000
-export const PRODUCE_MS = { video: 2000, article: 4000 }
+export const PRODUCE_MS = { video: 2000, article: 4000, folktale: 3000 }
 export const DELIVER_PROGRAM_MS = 3000
 const PAUSE_BETWEEN_MS = 25000
 const CURSOR_KEY = 'kbs.programCursor'
@@ -72,10 +72,10 @@ export function useProduction(enabled: boolean, setKiro: SetKiro, setKiroIf: Set
 
     later(RESEARCH_MS, () => {
       setJob({ phase: 'planning', program })
-      say('program_creator', program.kind === 'video' ? 'Plan: air an official video, with credit.' : 'Plan: a talk show that retells an official post.')
+      say('program_creator', program.kind === 'video' ? 'Plan: air an official video, with credit.' : program.kind === 'folktale' ? 'Plan: air a public domain folktale, with credit.' : 'Plan: a talk show that retells an official post.')
       later(PLAN_MS, () => {
         setJob({ phase: 'producing', program })
-        say('program_creator', program.kind === 'video' ? 'Preparing the video program...' : 'Writing the scenes in our own words...')
+        say('program_creator', program.kind === 'video' ? 'Preparing the video program...' : program.kind === 'folktale' ? 'Preparing the folktale program...' : 'Writing the scenes in our own words...')
         later(PRODUCE_MS[program.kind], () => {
           setJob({ phase: 'delivering', program })
           say('program_creator', `"${program.title}" is ready. Sending it to the station!`)

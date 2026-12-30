@@ -8,7 +8,7 @@ interface Props {
   programReports: ProgramReport[]
 }
 
-const kindName = (p: Program) => (p.kind === 'video' ? 'video' : 'talk')
+const kindName = (p: Program) => (p.kind === 'video' ? 'video' : p.kind === 'folktale' ? 'folktale' : 'talk')
 
 const prodText = (j: ProductionJob | null, deliveredAll: boolean) => {
   if (!j) return deliveredAll ? 'All programs are delivered. Waiting for the next idea.' : 'Getting ready...'

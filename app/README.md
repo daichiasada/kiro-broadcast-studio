@@ -35,6 +35,29 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 
 The Hono server can store generated CM scripts in S3 (`scripts/cm/<ids>.json`). It is off unless `S3_BUCKET_NAME` is set. Region comes from `S3_REGION`, then `AWS_REGION`, then `ap-northeast-1`. Writes are best effort and never fail an API response. No route lets a guest pick a key or upload bytes. `server/storage.mjs` also has `putScreenshot` and `presignScreenshotGet`, which are not wired to any route yet. The bucket template and owner steps are in `infra/`. The variable name that the Amplify s3 integration injects is unverified, so map it to `S3_BUCKET_NAME`.
 
+## Folktale programs (server side)
+
+Program entries of kind `folktale` are public domain works from Aozora Bunko, translated and narrated by AI. A job runs in the folktale generator Lambda (`infra/folktale-generator.yml`, `generator/`). The app never handles media bytes: the Lambda writes to S3 and the browser loads media from short-lived presigned URLs.
+
+Routes (all need the guest bearer token, like the other `/api` routes). They answer 503 unless `FOLKTALE_LAMBDA_NAME` and `S3_BUCKET_NAME` are set:
+
+| Route | What it does |
+|---|---|
+| `POST /api/folktales/:workId/jobs` | Starts a job with an async Lambda invoke (`InvocationType: Event`, payload `{ workId, jobId }`). Answers 202, or 200 when the manifest exists or a fresh job runs, or 429 (one start per work per 5 minutes, 6 per hour). |
+| `GET /api/folktales/:workId/status` | Reads `job.json`, or the validated `manifest.json` when the tale is ready. |
+| `GET /api/folktales/:workId/media?part=1&type=video` | Presigned GET (15 minutes) for `video`, `audio` or `captions` of one part. |
+
+`workId` must be in the allow-list in `server/folktales.mjs` (same works as `ALLOWED_WORKS` in `generator/src/aozora.mjs`; a test compares them). A guest never sends a key: the server reads the manifest, validates it, and signs only a key that the manifest lists for that part, under `programs/folktales/`, with fixed file names. Setting variables: `FOLKTALE_LAMBDA_NAME` (function name), optional `FOLKTALE_LAMBDA_REGION` (default `S3_REGION`, `AWS_REGION`, then `ap-northeast-1`). The app role needs `lambda:InvokeFunction` on that one function and S3 read on `programs/folktales/*` (the `infra/folktale-generator.yml` outputs show the policy). The routes are untested against real AWS.
+
+`shared/programs.json` has **no folktale entry yet**, because an entry must not list media that does not exist. After a job succeeds, the owner downloads `programs/folktales/<work id>/manifest.json` and runs, from `app/`:
+
+```
+node scripts/add-folktale-program.mjs path/to/manifest.json --dry-run
+node scripts/add-folktale-program.mjs path/to/manifest.json
+```
+
+The script validates the manifest (keys, credits, parts of at most 960 seconds, 3 or more characters, pinned work) and adds or replaces the entry, and names Aozora Bunko in the `note`. Each part airs as its own program with a credit line: author, death year, Aozora Bunko, "Translated and narrated by AI". `scripts/check-embeds.mjs` only checks video entries, so folktales are skipped there.
+
 ## A/B test
 
 The app has two designs. `?ui=a` or `?ui=b` (any case) forces one and remembers it in `localStorage` (`kbs.ab.variant`). Without the parameter a visitor gets a stable 50/50 assignment from a random anonymous id (`kbs.ab.id`, 16 hex characters, unrelated to the guest account). The footer has a "View: A | B" switch (`Design A`, `Design B` buttons). The choice is stored in `kbs.ab.variant`, so a reload keeps it. A is the classic page. B is a city-simulation look (top indicator bar, build menu, zoom and minimap, hover cards, news ticker) loaded as a separate lazy chunk, so A visitors never download it. Both show the same data and run the same actions.

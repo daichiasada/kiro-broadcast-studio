@@ -15,7 +15,7 @@ interface Props {
   log: LogEntry[]
 }
 
-const kindName = (p: Program) => (p.kind === 'video' ? 'video' : 'talk')
+const kindName = (p: Program) => (p.kind === 'video' ? 'video' : p.kind === 'folktale' ? 'folktale' : 'talk')
 
 /** The station: now, next break, the program guide, the libraries and the station log. */
 export function StationCard({ block, upNext, guide, programLibrary, library, log }: Props) {
