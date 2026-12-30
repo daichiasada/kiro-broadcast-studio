@@ -13,7 +13,9 @@ App.tsx keeps owning all state (hooks). It reads the variant once. Variant `a` r
 | `src/variantB/CityShell.tsx` | Lazy entry. Layout, state for zoom and selection panel. |
 | `src/variantB/TopHud.tsx`, `BuildMenu.tsx`, `Minimap.tsx`, `NewsTicker.tsx`, `TooltipCard.tsx`, `ZoomPan.tsx` | Parts. |
 | `src/variantB/indicators.ts`, `zoom.ts`, `minimap.ts`, `ticker.ts` | Pure helpers with tests (derive chips, clamp math, coordinate map, ticker items). |
-| `src/variantB/theme.ts` | Tokens reusing `town/style.ts` and `palette.ts`. |
+| `src/variantB/theme.ts` | Chrome tokens and `themeVars()`. Adds the Kiro CSS vars (`--k-*`) from `kiro.ts`. |
+| `src/variantB/kiro.ts` | `KIRO` palette constants (R8.1). The only place B Kiro hex values live. |
+| `src/variantB/city/*` | New CityMap scene: grid and projection helpers, district layout data, building and landmark art, residential TVs, cloud-zone art, Kiro placement. Pure layout helpers have unit tests. |
 
 ## Data flow
 1. `main`/App: `resolveVariant` runs once, result held in state.
@@ -40,6 +42,12 @@ Draws boxes from `BUILDING_BOX` and `VIEW` in `src/town/layout.ts`, plus the vie
 ## Bundle strategy
 `React.lazy(() => import('./variantB/CityShell'))` with `Suspense` fallback of the A layout. `bundle.test.ts` splits built `dist/assets/*.js` into the chunk whose name contains the B marker and the rest. The entry set keeps the 163,553 + 21,500 byte limit. The B chunk gets its own cap, set from the measured size plus a small margin.
 
+## City scene strategy (R9)
+`CityMap` is a new SVG for the whole-town view. It takes the same props that `<Town>` takes in B today and draws a 2.5D grid of districts (broadcast with the station tower, ad agency, production lot, residential with a TV per home, cloud services as a data-center zone). Each building and Kiro is a real focusable element with the same handlers, labels and test ids as in A, so tooltip, info panel, minimap and tracking keep working. Zoom and pan still wrap the scene (`data-town-pan` stays). For the cutaway, B reuses A's interiors (`TownBuildings` rooms) inside a frame in Kiro colours, because rewriting them would duplicate room and Kiro logic without a user-visible gain. If a later slice finds this does not fit, the exception is recorded here. Motion is CSS only; no timers and no day and night (R9.6).
+
+## Bundle cap raise for B (R9, R7.2)
+The new scene will exceed the current `B_CHUNK_LIMIT_BYTES` (12,000). Per the owner's 「上限を上げてもYOI」 the B cap is raised only in the slice that adds the scene, to the measured gzip size plus a small margin. Rationale and measured numbers: to be filled in by that slice. The entry cap for A (163,553 + 21,500) is unchanged.
+
 ## Decisions taken with defaults
 - Split 50/50 by hash parity of the random anonymous id. Default because the issue gave no ratio.
 - Logs as the data store, no table. Cheapest and reversible.
@@ -50,3 +58,8 @@ Draws boxes from `BUILDING_BOX` and `VIEW` in `src/town/layout.ts`, plus the vie
 - Report threshold of 100 visitors per variant for the significance warning.
 - No new dependencies. Charts, gestures and the ticker are hand written.
 - Entry chunk limit unchanged; B gets its own cap. Owner earlier said raising limits is acceptable, so we only do it for B if measured need.
+- Kiro colours come from the public kiro.dev design tokens, converted to hex and held in one module. No logo or asset is copied.
+- The city is a new scene for B only. A is not touched, so A's layout tests and bundle stay as they are.
+- Cutaway reuses A's interiors in a Kiro frame (see City scene strategy).
+- R16.6 and R16.30 of the MVP spec are read as applying to B: no new timers, no day and night.
+- Contrast is enforced by unit tests on token pairs, so a palette edit that breaks 4.5:1 or 3:1 fails `npm run check`.
