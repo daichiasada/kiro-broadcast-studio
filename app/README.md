@@ -46,6 +46,9 @@ Routes (all need the guest bearer token, like the other `/api` routes). They ans
 | `POST /api/folktales/:workId/jobs` | Starts a job with an async Lambda invoke (`InvocationType: Event`, payload `{ workId, jobId }`). Answers 202, or 200 when the manifest exists or a fresh job runs, or 429 (one start per work per 5 minutes, 6 per hour). |
 | `GET /api/folktales/:workId/status` | Reads `job.json`, or the validated `manifest.json` when the tale is ready. |
 | `GET /api/folktales/:workId/media?part=1&type=video` | Presigned GET (15 minutes) for `video`, `audio` or `captions` of one part. |
+| `GET /api/folktales/:workId/review` | Read-only view for the owner: job, work, Japanese and English chunks with coverage, characters, parts, keys and manifest. No presigned URL in the body. `media?type=art&name=<slug>` signs character art. |
+
+Owner review page: open `/?view=folktale-review` (optional `&work=628`). It is a separate lazy chunk, shows an empty state until a job has run, and loads media only through the routes above.
 
 `workId` must be in the allow-list in `server/folktales.mjs` (same works as `ALLOWED_WORKS` in `generator/src/aozora.mjs`; a test compares them). A guest never sends a key: the server reads the manifest, validates it, and signs only a key that the manifest lists for that part, under `programs/folktales/`, with fixed file names. Setting variables: `FOLKTALE_LAMBDA_NAME` (function name), optional `FOLKTALE_LAMBDA_REGION` (default `S3_REGION`, `AWS_REGION`, then `ap-northeast-1`). The app role needs `lambda:InvokeFunction` on that one function and S3 read on `programs/folktales/*` (the `infra/folktale-generator.yml` outputs show the policy). The routes are untested against real AWS.
 

@@ -23,4 +23,4 @@
   - [ ] 4.3 Owner confirms Remotion license status (R10.3)
 - [ ] 5. Owner review UI (R11). Spec change: needs owner approval (Refs #197)
   - [x] 5.1 Server: `review` route, narrow read allow-list, `media` type `art`, tests (R11.1 to R11.9)
-  - [ ] 5.2 Client: review page, presigned media only, accessibility checks
+  - [x] 5.2 Client: review page, presigned media only, accessibility checks
