@@ -13,9 +13,11 @@ CMスクリプト(`scripts/cm/`)、将来のCIスクリーンショット(`scree
      --stack-name kiro-broadcast-studio-assets \
      --template-file infra/s3-assets-bucket.yml \
      --region ap-northeast-1 \
-     --capabilities CAPABILITY_IAM
+     --capabilities CAPABILITY_IAM \
+     --parameter-overrides AppOrigins=https://*.amplifyapp.com
    ```
    IAMマネージドポリシーを含むため `--capabilities CAPABILITY_IAM` が必要です(名前なしのポリシーなので `CAPABILITY_NAMED_IAM` は不要です)。
+   `--parameter-overrides AppOrigins=...` は必須です。例の `https://*.amplifyapp.com` はブランチプレビューを含みます(S3は1つのオリジンにつき `*` を1つまで許可します)。複数のオリジンはカンマ区切りで、本番のオリジンに置き換えてください。プレーヤーは動画と字幕を `crossOrigin="anonymous"` で読み込むため、CORSルールが無い、または一致しないと字幕だけでなく動画も再生できません(プレーヤーはその番組を飛ばします)。
 2. スタックの出力 `BucketName` と `AppAccessPolicyArn` を確認します。
 3. `AppAccessPolicyArn` のポリシーを、Amplifyアプリのコンピュートロールにアタッチします。
 4. AmplifyのS3統合をアプリ/環境に追加し、このバケットを指定します。正確なCLIサブコマンドは**未確認**です(`integration-aws.md` が参照できないため)。コンソールを使うか、`aws amplifygen3 help` で確認してください。
@@ -61,10 +63,11 @@ A private S3 bucket for CM scripts (`scripts/cm/`), future CI screenshots (`scre
      --stack-name kiro-broadcast-studio-assets \
      --template-file infra/s3-assets-bucket.yml \
      --region ap-northeast-1 \
-     --capabilities CAPABILITY_IAM
+     --capabilities CAPABILITY_IAM \
+     --parameter-overrides AppOrigins=https://*.amplifyapp.com
    ```
    `--capabilities CAPABILITY_IAM` is needed because the template contains an IAM managed policy (it is unnamed, so `CAPABILITY_NAMED_IAM` is not needed).
-   Add `--parameter-overrides AppOrigins=https://<app-origin>` (required, comma separated for several origins; S3 allows one `*` per origin, so `https://*.amplifyapp.com` covers branch previews). The player loads the video and captions with `crossOrigin="anonymous"`, so a missing or non-matching CORS rule makes the video itself fail to play (the player then skips the program), not only the captions.
+   `--parameter-overrides AppOrigins=...` is required. The example `https://*.amplifyapp.com` covers branch previews (S3 allows one `*` per origin). Comma separate several origins and replace the example with your real origins. The player loads the video and captions with `crossOrigin="anonymous"`, so a missing or non-matching CORS rule makes the video itself fail to play (the player then skips the program), not only the captions.
    The presigned URL lasts 3,600 s but stops working earlier if the signing credentials expire first. Check the Amplify compute role's session lifetime.
 2. Read the stack outputs `BucketName` and `AppAccessPolicyArn`.
 3. Attach the policy in `AppAccessPolicyArn` to the Amplify app compute role.
