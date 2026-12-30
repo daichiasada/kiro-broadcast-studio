@@ -1,4 +1,6 @@
 name: stall-watch
+# Also resumes `needs-comment` or `kiro` Issues whose latest kiro-status comment is <!-- kiro-status:stalled -->
+# (a silent session); a question from Kiro (<!-- kiro:needs-comment -->) keeps waiting for the owner.
 # Finds open Issues labelled `in progress` with no activity for STALL_WATCH_MINUTES (default 45, minimum 15).
 # It labels them `stalled`, posts a /kiro resume comment (at most STALL_WATCH_MAX_RETRIES, default 2), then
 # escalates once by mentioning the owner; the daily report lists escalated Issues. Real activity removes `stalled`.
@@ -9,6 +11,11 @@ name: stall-watch
 on:
   schedule:
     - cron: '*/15 * * * *'
+  # GitHub may delay or skip scheduled runs under load; also run right after kiro-status finishes (it runs on the
+  # default branch and no PR code is checked out). / スケジュール実行は間引かれることがあるため kiro-status 完了後にも実行する。
+  workflow_run:
+    workflows: [kiro-status]
+    types: [completed]
   workflow_dispatch:
     inputs:
       dry_run:

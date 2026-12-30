@@ -6,6 +6,8 @@ export const RESUME_MARKER = '<!-- stall-watch:resume -->';
 export const ESCALATE_MARKER = '<!-- stall-watch:escalated -->';
 export const ACTIONS_BOT = 'github-actions[bot]';
 
+import { MARKER as ASKED_MARKER, STALL_MARKER as SILENT_MARKER } from './kiro-status-lib.mjs';
+
 const MIN = 60000;
 
 const positiveInt = (v, fallback, min) => {
@@ -23,7 +25,19 @@ export function stallConfig(env = {}) {
 
 const hasMarker = (c) => (c.body ?? '').includes(RESUME_MARKER) || (c.body ?? '').includes(ESCALATE_MARKER);
 /** Comments from this workflow never count as activity, even when posted with a personal token. */
-const isReal = (c) => c.author !== ACTIONS_BOT && !hasMarker(c);
+const isReal = (c) => c.author !== ACTIONS_BOT && !hasMarker(c) && !(c.body ?? '').includes(SILENT_MARKER);
+
+/**
+ * True when the latest kiro-status comment is the silent-session marker (kiro-status:stalled), not a question from
+ * Kiro (kiro:needs-comment). A silent session can be resumed; a real question waits for the owner.
+ */
+export function silentSession(comments = []) {
+  const status = comments
+    .filter((c) => (c.body ?? '').includes(SILENT_MARKER) || (c.body ?? '').includes(ASKED_MARKER))
+    .sort((a, b) => a.createdMs - b.createdMs);
+  const last = status[status.length - 1];
+  return !!last && (last.body ?? '').includes(SILENT_MARKER) && !(last.body ?? '').includes(ASKED_MARKER);
+}
 
 /**
  * comments: [{ author, body, createdMs }]. eventsMs: times of issue events not caused by github-actions[bot].
@@ -42,7 +56,14 @@ export function decideStall({ labels = [], comments = [], eventsMs = [], openPrU
   if (labels.includes(STALLED_LABEL) && lastOurs !== -Infinity && lastActivity > lastOurs) {
     return { action: 'recover', attempt: 0, idleMinutes };
   }
-  if (!labels.includes('in progress') || labels.includes('needs-comment') || labels.includes('in review')) return none;
+  if (labels.includes('in review')) return none;
+  const silent = silentSession(comments);
+  // `in progress` issues are watched. A `needs-comment` or label-less `kiro` issue is watched only when the last
+  // kiro-status comment says the session went silent; a question from Kiro keeps waiting for the owner.
+  const watched = labels.includes('in progress')
+    ? !labels.includes('needs-comment') || silent
+    : silent && (labels.includes('needs-comment') || labels.includes('kiro'));
+  if (!watched) return none;
   // Waiting for the owner's approval: a /kiro comment could restart the agent past the gate.
   if (labels.includes('needs-approval') && !labels.includes('approved')) return none;
 
