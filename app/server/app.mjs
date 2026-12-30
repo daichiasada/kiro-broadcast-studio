@@ -107,6 +107,8 @@ export function validateAb(b) {
   return rec
 }
 
+const CM_STORE_TIMEOUT_MS = 2000
+
 export function createApp({ verifyUser, generate = callBedrock, generateCm = callBedrockCm, readHealth = createHealthReader(), readFactory = createFactoryReader(), storage = createStorageFromEnv(process.env) } = {}) {
   const app = new Hono()
 
@@ -148,10 +150,21 @@ export function createApp({ verifyUser, generate = callBedrock, generateCm = cal
       const items = parseCopy(list, await generateCm(list))
       if (!items) throw new Error('Unusable script')
       // Best effort: the key comes from the validated curated ids only. Storage never fails the response.
-      try {
-        await storage?.putScript(list.map((u) => u.id), items)
-      } catch (e) {
-        console.error('script store failed', e?.name, e?.$metadata?.httpStatusCode)
+      // The wait is bounded by CM_STORE_TIMEOUT_MS so a slow S3 never delays the response.
+      if (storage) {
+        const ac = new AbortController()
+        let timer
+        const timeout = new Promise((resolve) => {
+          timer = setTimeout(() => { ac.abort(); resolve('timeout') }, CM_STORE_TIMEOUT_MS)
+        })
+        try {
+          const r = await Promise.race([storage.putScript(list.map((u) => u.id), items, { signal: ac.signal }), timeout])
+          if (r === 'timeout') console.error('script store timed out')
+        } catch (e) {
+          console.error('script store failed', e?.name, e?.$metadata?.httpStatusCode)
+        } finally {
+          clearTimeout(timer)
+        }
       }
       return c.json({ items, source: 'bedrock' })
     } catch (e) {

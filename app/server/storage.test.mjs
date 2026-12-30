@@ -13,7 +13,11 @@ const png = (n = 16) => {
 
 describe('key builders', () => {
   it('builds sorted script keys', () => {
-    expect(scriptKey(['b-2', 'a-1'])).toBe('scripts/cm/a-1-b-2.json')
+    expect(scriptKey(['b-2', 'a-1'])).toBe('scripts/cm/a-1~b-2.json')
+  })
+  it('gives different id sets different keys even when ids contain dashes', () => {
+    expect(scriptKey(['a-b', 'c'])).not.toBe(scriptKey(['a', 'b-c']))
+    expect(scriptKey(['a-b-c'])).not.toBe(scriptKey(['a', 'b', 'c']))
   })
   it('rejects bad script ids', () => {
     for (const bad of [[], ['A'], ['a/b'], ['../x'], ['a b'], [1], 'a', ['a', 'b', 'c', 'd'], ['a'.repeat(65)]]) {
@@ -31,6 +35,13 @@ describe('key builders', () => {
 })
 
 describe('storage', () => {
+  it('putScript passes the abort signal to the client', async () => {
+    const calls = []
+    const client = { send: async (cmd, opts) => { calls.push(opts) } }
+    const ac = new AbortController()
+    await createStorage({ client, bucket: 'b' }).putScript(['x-1'], [{ a: 1 }], { signal: ac.signal })
+    expect(calls[0]).toEqual({ abortSignal: ac.signal })
+  })
   it('putScript sends the right command', async () => {
     const client = fakeClient()
     await createStorage({ client, bucket: 'b' }).putScript(['x-1'], [{ a: 1 }])
