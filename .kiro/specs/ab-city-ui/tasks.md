@@ -47,3 +47,17 @@ Slices map to GitHub child issues of #177. Each slice is one PR.
   - [x] 10.1 Cutaway framed in Kiro colours
   - [x] 10.2 Update e2e/ab.spec.ts, accessibility audit, bundle test
   - [x] 10.3 Tick this file, README, final screenshots
+- [ ] 11. Baseline, options and spec (#177, `factory/<child1>-b-feedback-options`) (R10 to R13)
+  - [ ] 11.1 Baseline `npm run check` green, options comment, spec update
+- [ ] 12. Cloud deck (R10)
+  - [ ] 12.1 Isometric cloud deck, racks on it, decorative beams, beacon kept
+  - [ ] 12.2 Tests and screenshots
+- [ ] 13. B room interiors (R11)
+  - [ ] 13.1 `CityCutaway` with isometric room boxes and purpose furniture
+  - [ ] 13.2 Station as three stacked rooms; focus, Escape and labels
+- [ ] 14. Kiros inside rooms (R12)
+  - [ ] 14.1 Roof-off room windows on the map, Kiros on room floors
+  - [ ] 14.2 Cutaway Kiro scale and position-in-bounds test
+- [ ] 15. Phone map width, docs, final checks (R13)
+  - [ ] 15.1 Phone map width and minimap, bundle cap rationale
+  - [ ] 15.2 Tick this file, screenshots at 1440x900 and 390x844

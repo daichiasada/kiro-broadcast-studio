@@ -57,6 +57,14 @@ On a phone (under 640 px) the map keeps its smallest legible width (800 px, text
 
 The B chunk measured 15.7 kB gzip after this slice, under the cap of 16,700, so the cap is unchanged.
 
+## Clouds, B rooms and Kiros inside (#177)
+Owner feedback is quoted in requirements.md (R10 to R13). Options and choices:
+
+- Clouds (R10). (a) One isometric cloud deck above the cloud district, racks on it, thin beams down to the station, agency and production. (b) One floating puff per tile, no deck. (c) Ground racks with a steam or cloud overlay. Chosen: (a). It reads as running on clouds, keeps all 7 tiles in one cluster and the AWS Health beacon. (b) spreads 7 hit targets across the sky and adds clutter. (c) does not read as above the city. Beams are `aria-hidden` and decorative.
+- Rooms (R11). (a) A flat front-on dollhouse section. (b) An isometric room box with floor, back wall, left wall, door, windows and furniture, in the map projection. (c) An isometric whole-building cutaway with the roof removed. Chosen: (b). It matches the map and looks clearly new, where (a) looks like A. (c) has more detail but a bigger bundle. The station is three stacked room boxes. This supersedes the A-interiors approach in "City scene strategy".
+- Kiros inside (R12). (a) Map only, cut-open roofs. (b) Cutaway only. (c) Both. Chosen: (c). The map shows roof-off room windows with the Kiro on the room floor. The cutaway shows the Kiro on the floor at about 0.55 to 0.6 scale. Map scale is measured against room height and recorded here when implemented.
+- Bundle. The B chunk is 15.77 kB gzip at baseline (cap 16,700). Rooms and clouds may need more. Per the owner's 「上限を上げてもYOI」, the cap may be raised modestly, with the reason written in `bundle.test.ts` and here. A's entry set does not grow.
+
 ## Decisions taken with defaults
 - Split 50/50 by hash parity of the random anonymous id. Default because the issue gave no ratio.
 - Logs as the data store, no table. Cheapest and reversible.
@@ -73,3 +81,6 @@ The B chunk measured 15.7 kB gzip after this slice, under the cap of 16,700, so 
 - R16.6 and R16.30 of the MVP spec are read as applying to B: no new timers, no day and night.
 - Homes are decorative scenery with a TV label, as in A: they are not keyboard stops (A has none either).
 - Contrast is enforced by unit tests on token pairs, so a palette edit that breaks 4.5:1 or 3:1 fails `npm run check`.
+- Clouds: one cloud deck with racks on it and decorative beams (option a).
+- Rooms: B's own isometric room boxes, station as three stacked boxes (option b).
+- Kiros: inside rooms on both the map and the cutaway (option c).

@@ -75,3 +75,34 @@ Owner feedback on the first B release: 「新しいUIはいいと思うが、も
 - R9.5 The building cutaway MAY reuse A's interiors framed in Kiro colours. The chosen approach is recorded in design.md.
 - R9.6 Timers and day and night: `.kiro/specs/mvp-broadcast-studio` R16.6 forbids building day and night now, and R16.30 forbids per-frame JavaScript (`requestAnimationFrame`, `setInterval`) in the town sources. These rules apply to B as they do to A: B SHALL add no new timers and no day and night. Motion is CSS only, and is off under reduced motion (R6.3). Check: a unit test reads `src/variantB/city/` sources and finds no `requestAnimationFrame`, `setInterval` or `setTimeout`.
 - R9.7 A SHALL be unchanged, and the entry set that A loads SHALL NOT grow. Only the B chunk cap may be raised, with the reason written down (R7.2).
+
+## Spec change: owner approved by feedback quoted above (#177)
+Owner feedback on the B city map: 「新しいマップは非常にいいです。以下方向で修正案をいくつか出して修正していって ・クラウドサービスは雲の上で動いているイメージにして ・クリックした時の部屋の様子が前回のUIを踏襲している。もっと部屋らしくして ・Kiroが部屋のそとにいるので、部屋の中に入れてほしい」 (The new map is very good. Please propose several fixes in these directions and apply them: show cloud services as running on clouds; the room shown on click still follows the previous UI, so make it more room-like; the Kiros stand outside the rooms, so put them inside.) This approves R10 to R13 below and supersedes R9.5.
+
+## R10 Cloud services on clouds
+概要: クラウドサービス地区を、雲の上で動いているように描く。
+- R10.1 The cloud service district SHALL be drawn as one isometric cloud deck floating above the city, with the service racks standing on it.
+- R10.2 The cloud deck SHALL keep all service tiles in one cluster, keep the AWS Health beacon, and keep every rack a real hit target with the same selection, tooltip and info panel as before.
+- R10.3 Thin beams SHALL link the deck down to the station, agency and production lot. Beams SHALL be decorative (`aria-hidden`), SHALL NOT take pointer events, and SHALL stop moving under `prefers-reduced-motion`.
+
+## R11 B room interiors
+概要: 建物をクリックした時の断面を、Bの等角投影に合わせた部屋らしい内装にする。
+- R11.1 WHEN a building is opened THEN B SHALL render its own cutaway, `CityCutaway` in `src/variantB/city/`, built from the same props as A's `Town`, and SHALL NOT render A's interiors.
+- R11.2 Each room SHALL be an isometric room box in the same projection as the map: floor, back wall, left wall, a door, windows and furniture that fits the room purpose (for example desk, monitors and mic in a studio; sofa and TV in a home).
+- R11.3 The station SHALL show three stacked room boxes, one per floor.
+- R11.4 Room colours SHALL come only from `src/variantB/kiro.ts`, with the contrast limits of R8.2.
+- R11.5 R9.5 is superseded: B SHALL NOT reuse A's interiors. A's files (`components/Town*.tsx`, `town/*`) SHALL stay unchanged (R9.7).
+- R11.6 Keyboard and screen reader behaviour of the cutaway (focus on open, Escape to close, labelled close button, labelled Kiros) SHALL be at least as good as A's.
+
+## R12 Kiros inside rooms
+概要: すべてのKiroを部屋の中に置く。地図でも断面でも。
+- R12.1 On the map, every Kiro SHALL stand on the floor of its room, shown through a roof-off room window, and SHALL NOT be drawn outside any building.
+- R12.2 In the cutaway, every Kiro SHALL stand on the room floor, fully inside the room box, at a readable scale of about 0.55 to 0.6 (A uses 0.6).
+- R12.3 A unit test SHALL compute each Kiro position on the map and in every cutaway and fail when a position is outside its room bounds.
+- R12.4 The map Kiro scale SHALL be measured so the figure fits the room height, and SHALL be recorded in design.md.
+- R12.5 Hit areas SHALL stay at least 44px on touch (R6.2).
+
+## R13 Phone map width
+概要: スマホでは地図の最小幅を見直し、文字の可読性を保ったまま雲の領域も見えるようにする。
+- R13.1 On a phone (under 640 px) the map SHALL keep text at 11 CSS px or more (R6.1) and SHALL let the user reach the cloud deck and every room by pan and zoom.
+- R13.2 WHEN the map opens on a phone THEN the minimap SHALL show the viewport frame, including the cloud deck.
