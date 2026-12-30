@@ -237,6 +237,14 @@ Spec change: needs owner approval (issue #11).
 - `deriveFactoryState({ prs, issues, runs, now })` is pure and returns `{ state, text, counts, lastActivityAt }` with a fixed text per state. Only counts and timestamps leave the server, never titles. The data source is public GitHub data, so the tile shows what is verifiable. Kiro cloud session status is not shown because there is no verified public API.
 - On a 403 or 429 the reader serves the last good value with `stale: true`; with none it throws and the route answers 502. `GET /api/factory` uses the same Bearer guard as `/api/health` and an injectable `readFactory` for tests.
 
+## Before and after screenshots (R18)
+Spec change: needs owner approval (issue #33, option (a); the owner approved the work).
+- `app/e2e/capture.spec.ts` is a Playwright spec that only runs when `CAPTURE_DIR` is set. It loops over two viewports and the `SCREENS` list and writes `<viewport>-<screen>.png`. Selectors accept the old and the new town markup, so the same script works on production and on a preview.
+- `.github/workflows/pr-screenshots.yml` (`workflow_dispatch`: `pr`, `url`, `before_url`, `force`) runs the spec against production and the preview, checks sizes, commits the PNGs to the `screenshots` branch and upserts one PR comment.
+- Why the `screenshots` branch and not artifacts: GitHub has no API to upload an image into a comment, and artifacts need a download. The repository is public, so `raw.githubusercontent.com` URLs render in the comment.
+- Trade-offs: the branch grows with every run (old runs of the same PR are replaced, other PRs stay; every run's PNGs (up to 20 MB) stay in the branch history, so prune or recreate the branch by hand if it gets big; no prune job until the volume is a problem). The workflow is started by hand or by the factory because the preview URL comes from Amplify; it does not start on its own. The "before" run is soft (`CAPTURE_SOFT=1`): a screen production lacks gets no picture and the comment says "(none / なし)". The spec of the PR head is copied in before capture (same-repo PRs); the capture runs in its own job with a read-only token, and a second job with the write token only checks and publishes the PNGs. The spec sends `?ui=a` by default (`CAPTURE_UI`), so the A/B split does not decide the picture.
+
+
 ## Events
 - `Add CM Slot`: Programming works, Gateway works, Ops idles. 
 - `Gateway Spike`: Gateway alert, Ops moves to Gateway room and works, Programming watches. Master Control stands by on the backup feed.

@@ -6,6 +6,7 @@
 - [ ] `cd app && npm run check` (exit code)
 - [ ] `npm run secrets`
 - [ ] e2e on the PR preview (Amplify posts the URL) / プレビューでのe2e
+- [ ] UI change: before/after screenshots comment from the `pr-screenshots` workflow (not needed for docs-only or backend-only PRs) / UI変更: `pr-screenshots` ワークフローのBefore/After画像コメント(docsのみ・バックエンドのみは不要)
 - [ ] Spec updated (requirement, design, task ticked) / 仕様の更新
 
 ## 既定値で決めたこと / Decisions taken with defaults

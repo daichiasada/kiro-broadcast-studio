@@ -35,3 +35,6 @@ dist-ssr
 # Playwright output
 e2e-report/
 e2e-results/
+
+# Screen capture output (e2e/capture.spec.ts)
+capture-out/

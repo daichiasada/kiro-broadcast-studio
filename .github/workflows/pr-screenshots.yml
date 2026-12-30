@@ -1,0 +1,244 @@
+name: pr-screenshots
+# Before and after screenshots for a UI pull request (issue #33).
+# Before = production, after = the PR preview. Same viewports and steps (app/e2e/capture.spec.ts).
+# The PNGs go to the `screenshots` branch and one PR comment shows them by URL (the repo is public).
+# 修正前(本番)と修正後(PRのプレビュー)の画面キャプチャをPRに付けます。
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number / PR番号
+        required: true
+      url:
+        description: PR preview URL (https://...--kiro-broadcast-studio.amplify.app) / PRのプレビューURL
+        required: true
+      before_url:
+        description: Production URL for "before" (default is the repo variable PRODUCTION_URL) / 修正前のURL(省略時は PRODUCTION_URL)
+        required: false
+      force:
+        description: Capture even if the PR has no UI changes / UI変更がなくても撮る
+        type: boolean
+        default: false
+      ui:
+        description: Design variant a or b, sent as ?ui= (default a) / デザイン(a か b、省略時は a)
+        required: false
+        default: a
+# Two jobs: `capture` runs the capture spec of the PR (untrusted code) with a read-only token;
+# `publish` holds the write token and runs no PR code, it only handles the PNGs after checking them.
+# 撮影ジョブ(PRのコードを実行、読み取り専用)と公開ジョブ(書き込み権限、PRのコードは実行しない)に分けています。
+permissions: {}
+concurrency:
+  group: pr-screenshots-${{ inputs.pr }}
+  cancel-in-progress: true
+env:
+  PR: ${{ inputs.pr }}
+  AFTER_URL: ${{ inputs.url }}
+  BEFORE_URL: ${{ inputs.before_url || vars.PRODUCTION_URL }}
+  FORCE: ${{ inputs.force }}
+  CAPTURE_UI: ${{ inputs.ui }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      ui: ${{ steps.scope.outputs.ui }}
+    steps:
+      - name: Check the inputs
+        run: |
+          echo "SHOTS=$RUNNER_TEMP/shots" >> "$GITHUB_ENV"
+          case "$PR" in ''|*[!0-9]*) echo "pr must be digits only: $PR"; exit 1;; esac
+          if [ -z "$BEFORE_URL" ]; then
+            echo "No before URL. Pass before_url or set the repository variable PRODUCTION_URL. / 修正前のURLがありません。before_url を渡すか、リポジトリ変数 PRODUCTION_URL を設定してください。"
+            exit 1
+          fi
+          case "$CAPTURE_UI" in a|b) ;; *) echo "ui must be a or b: $CAPTURE_UI"; exit 1;; esac
+          for u in "$BEFORE_URL" "$AFTER_URL"; do
+            printf '%s' "$u" | grep -Eq '^https://[A-Za-z0-9.-]+--kiro-broadcast-studio\.amplify\.app/?$' || { echo "Not a URL of this app: $u"; exit 1; }
+          done
+      - name: Does the PR change the UI?
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files="$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" --jq '.[].filename')"
+          if printf '%s\n' "$files" | grep -Ev '\.test\.tsx?$' | grep -Eq '^(app/src/|app/index\.html$|app/public/|app/shared/|app/e2e/capture\.spec\.ts$)'; then
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+          elif [ "$FORCE" = "true" ]; then
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::No UI files changed, capturing anyway (force)."
+          else
+            echo "ui=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::PR #$PR has no UI changes, so no screenshots. Run again with force to override. / UI変更がないため撮影しません。強制する場合は force を有効にしてください。"
+          fi
+      - if: steps.scope.outputs.ui == 'true'
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Use the capture spec of the PR (its SCREENS list), not the one of the dispatch ref.
+      # The workflow file itself still comes from the dispatch ref. The capture steps below get no token.
+      - name: Use the capture spec of the PR head
+        if: steps.scope.outputs.ui == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha="$(gh api "repos/$GH_REPO/pulls/$PR" --jq .head.sha)"
+          if gh api "repos/$GH_REPO/contents/app/e2e/capture.spec.ts?ref=$sha" -H 'Accept: application/vnd.github.raw' > "$RUNNER_TEMP/capture.spec.ts"; then
+            cp "$RUNNER_TEMP/capture.spec.ts" app/e2e/capture.spec.ts
+            echo "Using app/e2e/capture.spec.ts from $sha"
+          else
+            echo "::warning::Could not read capture.spec.ts at the PR head (fork or missing file). Using the one of the dispatch ref. / PRの capture.spec.ts を読めないため、実行元のものを使います。"
+          fi
+      - if: steps.scope.outputs.ui == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - if: steps.scope.outputs.ui == 'true'
+        working-directory: app
+        run: npm ci
+      - if: steps.scope.outputs.ui == 'true'
+        working-directory: app
+        run: npx playwright install --with-deps chromium
+      - name: Capture before (production)
+        if: steps.scope.outputs.ui == 'true'
+        working-directory: app
+        run: mkdir -p "$SHOTS/before" && E2E_BASE_URL="$BEFORE_URL" CAPTURE_SOFT=1 CAPTURE_DIR="$SHOTS/before" npx playwright test e2e/capture.spec.ts --project=chromium
+      - name: Capture after (PR preview)
+        if: steps.scope.outputs.ui == 'true'
+        working-directory: app
+        run: E2E_BASE_URL="$AFTER_URL" CAPTURE_DIR="$SHOTS/after" npx playwright test e2e/capture.spec.ts --project=chromium
+      - name: Keep the PNGs for the publish job
+        if: steps.scope.outputs.ui == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-screenshots-shots
+          path: ${{ runner.temp }}/shots/**/*.png
+          if-no-files-found: error
+          retention-days: 1
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-screenshots-debug
+          path: app/e2e-results
+          if-no-files-found: ignore
+  publish:
+    needs: capture
+    if: needs.capture.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # pushes to the `screenshots` branch only
+      pull-requests: write # the one marker comment
+    steps:
+      - name: Check the inputs
+        run: |
+          echo "SHOTS=$RUNNER_TEMP/shots" >> "$GITHUB_ENV"
+          case "$PR" in ''|*[!0-9]*) echo "pr must be digits only: $PR"; exit 1;; esac
+          for u in "$BEFORE_URL" "$AFTER_URL"; do
+            printf '%s' "$u" | grep -Eq '^https://[A-Za-z0-9.-]+--kiro-broadcast-studio\.amplify\.app/?$' || { echo "Not a URL of this app: $u"; exit 1; }
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: pr-screenshots-shots
+          path: ${{ runner.temp }}/shots
+      - name: Check the images (the capture job ran the PR's code, so trust nothing)
+        run: |
+          cd "$SHOTS"
+          bad="$(find . -mindepth 1 ! -type d ! -regex './\(before\|after\)/[0-9]+x[0-9]+-[a-z0-9-]+\.png' -print)"
+          bad="$bad$(find . -type l -print)"
+          if [ -n "$bad" ]; then echo "Unexpected files in the capture output:"; echo "$bad"; exit 1; fi
+          for f in $(find . -name '*.png'); do
+            [ "$(head -c 8 "$f" | od -An -tx1 | tr -d ' \n')" = "89504e470d0a1a0a" ] || { echo "Not a PNG: $f"; exit 1; }
+          done
+          count="$(find . -name '*.png' | wc -l)"
+          if [ "$count" -eq 0 ]; then echo "No screenshots were written."; exit 1; fi
+          [ -d after ] || { echo "No after pictures."; exit 1; }
+          mkdir -p before
+          big="$(find . -name '*.png' -size +1048576c)"
+          if [ -n "$big" ]; then echo "Images over 1 MB (limit per image):"; echo "$big"; exit 1; fi
+          total="$(find . -name '*.png' -printf '%s\n' | awk '{s+=$1} END {print s+0}')"
+          echo "$count images, $total bytes"
+          if [ "$total" -gt 20971520 ]; then echo "Total is over 20 MB: $total bytes"; exit 1; fi
+      - name: Publish to the screenshots branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          basic="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$basic"
+          g() { git -c "http.extraheader=AUTHORIZATION: basic $basic" "$@"; }
+          work="$RUNNER_TEMP/screenshots-branch"
+          rm -rf "$work"; git init -q "$work"; cd "$work"
+          git remote add origin "https://github.com/$GH_REPO.git"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rc=0; g ls-remote --exit-code --heads origin screenshots >/dev/null || rc=$?
+          if [ "$rc" -eq 0 ]; then
+            g fetch -q --depth 1 origin screenshots
+            git checkout -q -B screenshots FETCH_HEAD
+          elif [ "$rc" -eq 2 ]; then
+            git checkout -q --orphan screenshots
+            printf '%s\n' '# screenshots' '' 'Before and after screenshots of pull requests, written by the pr-screenshots workflow. Do not edit by hand.' '' 'PRの修正前後の画面キャプチャです。pr-screenshots ワークフローが書き込みます。手で編集しないでください。' > README.md
+          else
+            echo "Could not read the remote (exit $rc)."; exit 1
+          fi
+          rm -rf "pr-$PR"
+          dest="pr-$PR/${GITHUB_RUN_ID}"
+          mkdir -p "$dest"
+          cp -r "$SHOTS/before" "$SHOTS/after" "$dest/"
+          git add -A .
+          git commit -q -m "screenshots: PR #$PR run $GITHUB_RUN_ID"
+          if ! g push -q origin screenshots; then
+            echo "Push raced with another run, rebasing once."
+            g fetch -q origin screenshots
+            git rebase FETCH_HEAD
+            g push -q origin screenshots
+          fi
+      - name: Comment on the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head_sha="$(gh pr view "$PR" --json headRefOid --jq .headRefOid)"
+          raw="https://raw.githubusercontent.com/$GH_REPO/screenshots/pr-$PR/$GITHUB_RUN_ID"
+          body="$RUNNER_TEMP/comment.md"
+          {
+            echo '<!-- pr-screenshots -->'
+            echo '## 画面キャプチャ / Before and after screenshots'
+            echo
+            echo '**日本語:** 修正前は本番、修正後はこのPRのプレビューです。同じ画面サイズ、同じ操作の後に撮っています。動きは止めた状態(reduced motion)で撮影し、動画の枠は隠しています。このリポジトリは公開なので、画像はそのまま表示されます。'
+            echo
+            echo '**English:** "Before" is production and "after" is this PR preview. Same viewport sizes, same steps. Shots are taken settled (reduced motion) and video embeds are masked. The repository is public, so the images show inline.'
+            echo
+            echo "- Before / 修正前: $BEFORE_URL"
+            echo "- After / 修正後: $AFTER_URL"
+            echo "- PR head commit / PRの最新コミット: \`$head_sha\`"
+            echo "- Run / 実行: $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+            for vp in $(cd "$SHOTS/after" && ls *.png | sed 's/-.*//' | sort -u); do
+              echo
+              echo "### $vp"
+              echo
+              echo '| Screen / 画面 | Before / 修正前 | After / 修正後 |'
+              echo '| --- | --- | --- |'
+              for f in "$SHOTS/after/$vp"-*.png; do
+                file="$(basename "$f")"
+                screen="${file#*-}"; screen="${screen%.png}"
+                if [ -f "$SHOTS/before/$file" ]; then
+                  before="<img src=\"$raw/before/$file\" width=\"360\" alt=\"before $vp $screen\">"
+                else
+                  before='(none / なし)'
+                fi
+                echo "| $screen | $before | <img src=\"$raw/after/$file\" width=\"360\" alt=\"after $vp $screen\"> |"
+              done
+            done
+          } > "$body"
+          ids="$(gh api --paginate "repos/$GH_REPO/issues/$PR/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- pr-screenshots -->"))) | .id')"
+          id="$(head -n1 <<< "$ids")"
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@"$body" >/dev/null
+          else
+            gh api -X POST "repos/$GH_REPO/issues/$PR/comments" -F body=@"$body" >/dev/null
+          fi
