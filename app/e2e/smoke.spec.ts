@@ -17,7 +17,7 @@ function watch(page: Page) {
 
 test('guest signs in without a password and the station starts', async ({ page }) => {
   const problems = watch(page)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.getByRole('img', { name: /^Kiro Town/ })).toBeVisible()
   await expect(page.getByRole('alert').filter({ hasText: 'Could not reach' })).toHaveCount(0)
   // The production company delivers the first program on its own, then the station puts it on air.
@@ -33,7 +33,7 @@ test('guest signs in without a password and the station starts', async ({ page }
 
 test('the cloud shows the AWS services, and a tile explains itself', async ({ page }) => {
   const problems = watch(page)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   for (const name of ['AWS Amplify', 'PostgreSQL 17', 'Better Auth', 'Amazon Bedrock', 'AWS Health', 'Kiro', 'Factory']) {
     await expect(page.locator(`.svc-tile[aria-label^="${name}"]`)).toBeVisible()
   }
@@ -44,7 +44,7 @@ test('the cloud shows the AWS services, and a tile explains itself', async ({ pa
 
 test('Master Control orders the breaking news drill, then the channel resumes', async ({ page }) => {
   const problems = watch(page)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ })).toBeVisible({ timeout: 45_000 })
   await page.getByRole('button', { name: 'Run a breaking news drill' }).click()
   await expect(page.locator('.bubble', { hasText: 'Passing it to Master Control' })).toBeVisible()
@@ -60,7 +60,7 @@ test('Master Control orders the breaking news drill, then the channel resumes', 
 
 test('Gateway Spike gets speech bubbles (Bedrock or the fixed fallback)', async ({ page }) => {
   const problems = watch(page)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.getByRole('button', { name: 'Gateway Spike' })).toBeEnabled({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Gateway Spike' }).click()
   // The station log lives in the station sheet (R16.15).
