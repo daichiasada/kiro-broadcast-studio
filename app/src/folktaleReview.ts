@@ -67,6 +67,27 @@ export function stageProgress(job: ReviewJob | null, hasManifest = false): Stage
 
 export const isActive = (job: ReviewJob | null) => job?.state === 'queued' || job?.state === 'running'
 
+/** Polling continues only while a loaded review has a queued or running job. */
+export const shouldPoll = (state: ReviewState) => state.status === 'ready' && isActive(state.review.job)
+
+export type ArtStatus = 'none' | 'loading' | 'image' | 'failed'
+/** `url` is undefined while the media route has not answered, null when it answered with an unusable (non-https) URL. */
+export function artStatus(hasArt: boolean, url: string | null | undefined, failed: boolean): ArtStatus {
+  if (!hasArt) return 'none'
+  if (failed || url === null) return 'failed'
+  return url === undefined ? 'loading' : 'image'
+}
+
+export interface PartMediaResult { ok: boolean; partial: boolean; urls: { video: string; audio: string; captions: string } }
+/** Combines the video, audio and captions answers. Playable when video or audio has a usable https URL; partial when any answer is missing or unusable. */
+export function summarizePartMedia(got: PromiseSettledResult<string>[]): PartMediaResult {
+  const [video, audio, captions] = [0, 1, 2].map((i) => {
+    const g = got[i]
+    return g && g.status === 'fulfilled' ? httpsUrl(g.value) ?? '' : ''
+  })
+  return { ok: Boolean(video || audio), partial: got.length < 3 || got.some((g) => g.status === 'rejected') || !video || !audio || !captions, urls: { video, audio, captions } }
+}
+
 export interface CoverageSummary { nothingOmitted: boolean; text: string }
 
 /** Nothing omitted means chunks exist and every one has a non-empty translation. */

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { backend } from './backend'
-import { isActive, loadReview, type ReviewState } from './folktaleReview'
+import { loadReview, shouldPoll, type ReviewState } from './folktaleReview'
 
 export const POLL_MS = 10_000
 
@@ -26,7 +26,7 @@ export function useFolktaleReview(workId: string): { state: ReviewState; refresh
       const next = await loadReview(await sessionToken(), workId, fetch, ctl.signal)
       if (ctl.signal.aborted) return
       setState(next)
-      if (next.status === 'ready' && isActive(next.review.job)) timer = setTimeout(refresh, POLL_MS)
+      if (shouldPoll(next)) timer = setTimeout(refresh, POLL_MS)
     })()
     return () => { ctl.abort(); if (timer) clearTimeout(timer) }
   }, [workId, tick, refresh])

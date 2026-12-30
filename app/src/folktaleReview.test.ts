@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  aozoraUrl, coverageSummary, fetchMediaUrl, formatDuration, httpsUrl, isEmptyReview, isReviewView, loadReview, stageProgress, startJob, workFromSearch,
+  aozoraUrl, artStatus, coverageSummary, fetchMediaUrl, formatDuration, httpsUrl, isEmptyReview, isReviewView, loadReview, shouldPoll, stageProgress, startJob, summarizePartMedia, workFromSearch,
   type Review, type ReviewJob,
 } from './folktaleReview'
 
@@ -97,5 +97,49 @@ describe('media and start', () => {
     const [url, init] = (f as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0]
     expect(url).toBe('/api/folktales/628/jobs')
     expect(init.method).toBe('POST')
+  })
+})
+
+describe('polling stop conditions', () => {
+  const ready = (j: ReviewJob | null) => ({ status: 'ready' as const, review: { ...emptyReview(), job: j } })
+  it('polls only while a loaded review has a queued or running job', () => {
+    expect(shouldPoll(ready(job({ state: 'queued' })))).toBe(true)
+    expect(shouldPoll(ready(job({ state: 'running' })))).toBe(true)
+  })
+  it('stops for finished, failed or missing jobs and for non-ready states', () => {
+    expect(shouldPoll(ready(job({ state: 'succeeded' })))).toBe(false)
+    expect(shouldPoll(ready(job({ state: 'failed' })))).toBe(false)
+    expect(shouldPoll(ready(null))).toBe(false)
+    for (const status of ['loading', 'error', 'off', 'signed-out'] as const) expect(shouldPoll({ status })).toBe(false)
+  })
+})
+
+describe('art status', () => {
+  it('falls back to the failed state for a non-https answer, like onError', () => {
+    expect(artStatus(true, httpsUrl('http://x.example/a.png'), false)).toBe('failed')
+    expect(artStatus(true, httpsUrl(42), false)).toBe('failed')
+    expect(artStatus(true, 'https://x.example/a.png', true)).toBe('failed')
+  })
+  it('shows loading until the route answers, then the image', () => {
+    expect(artStatus(true, undefined, false)).toBe('loading')
+    expect(artStatus(true, 'https://x.example/a.png', false)).toBe('image')
+    expect(artStatus(false, undefined, false)).toBe('none')
+  })
+})
+
+describe('part media summary', () => {
+  const ok = (v: string): PromiseSettledResult<string> => ({ status: 'fulfilled', value: v })
+  const no: PromiseSettledResult<string> = { status: 'rejected', reason: new Error('x') }
+  it('is complete with three https answers', () => {
+    const r = summarizePartMedia([ok('https://v'), ok('https://a'), ok('https://c')])
+    expect(r).toEqual({ ok: true, partial: false, urls: { video: 'https://v', audio: 'https://a', captions: 'https://c' } })
+  })
+  it('is playable but partial when captions fail or a URL is not https', () => {
+    expect(summarizePartMedia([ok('https://v'), ok('https://a'), no])).toMatchObject({ ok: true, partial: true, urls: { captions: '' } })
+    expect(summarizePartMedia([ok('http://v'), ok('https://a'), ok('https://c')])).toMatchObject({ ok: true, partial: true, urls: { video: '' } })
+  })
+  it('is an error when neither video nor audio is usable', () => {
+    expect(summarizePartMedia([no, no, ok('https://c')]).ok).toBe(false)
+    expect(summarizePartMedia([ok('http://v'), no, no]).ok).toBe(false)
   })
 })

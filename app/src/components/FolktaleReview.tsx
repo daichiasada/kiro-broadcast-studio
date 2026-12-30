@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  aozoraUrl, chunkLabel, coverageSummary, formatDuration, httpsUrl, isEmptyReview, stageProgress,
+  aozoraUrl, artStatus, chunkLabel, coverageSummary, formatDuration, httpsUrl, isEmptyReview, stageProgress, summarizePartMedia,
   type Review, type ReviewCharacter, type ReviewPart, type ReviewState,
 } from '../folktaleReview'
 
@@ -90,7 +90,7 @@ export function TextPanel({ review }: { review: Review }) {
 }
 
 function Art({ c, actions }: { c: ReviewCharacter; actions: ReviewActions }) {
-  const [url, setUrl] = useState<string | null>(null)
+  const [url, setUrl] = useState<string | null | undefined>(undefined)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     if (!c.hasArt) return
@@ -98,9 +98,10 @@ function Art({ c, actions }: { c: ReviewCharacter; actions: ReviewActions }) {
     actions.getMedia({ type: 'art', name: c.slug }).then((u) => { if (live) setUrl(httpsUrl(u)) }, () => { if (live) setFailed(true) })
     return () => { live = false }
   }, [c.hasArt, c.slug, actions])
-  if (!c.hasArt) return <p>No art yet.</p>
-  if (url && !failed) return <img src={url} onError={() => setFailed(true)} alt={`Character art: ${c.name}. ${c.description}`} width={160} height={160} className="h-40 w-40 object-contain" />
-  return <p>{failed ? 'Art could not be loaded.' : 'Loading art.'}</p>
+  const status = artStatus(c.hasArt, url, failed)
+  if (status === 'none') return <p>No art yet.</p>
+  if (status === 'image' && url) return <img src={url} onError={() => setFailed(true)} alt={`Character art: ${c.name}. ${c.description}`} width={160} height={160} className="h-40 w-40 object-contain" />
+  return <p>{status === 'failed' ? 'Art could not be loaded.' : 'Loading art.'}</p>
 }
 
 export function CharactersPanel({ review, actions }: { review: Review; actions: ReviewActions }) {
@@ -131,10 +132,10 @@ function PartMedia({ part, actions }: { part: ReviewPart; actions: ReviewActions
     setState('loading')
     try {
       const got = await Promise.allSettled((['video', 'audio', 'captions'] as const).map((type) => actions.getMedia({ type, part: part.n })))
-      const [video, audio, captions] = got.map((g) => (g.status === 'fulfilled' ? httpsUrl(g.value) ?? '' : ''))
-      if (!video && !audio) { setState('error'); return }
-      setUrls({ video, audio, captions })
-      setPartial(got.some((g) => g.status === 'rejected'))
+      const r = summarizePartMedia(got)
+      if (!r.ok) { setState('error'); return }
+      setUrls(r.urls)
+      setPartial(r.partial)
       setState('idle')
     } catch {
       setState('error')
