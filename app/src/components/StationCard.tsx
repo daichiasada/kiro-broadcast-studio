@@ -5,6 +5,7 @@ import { kiroBySlug } from '../catalog'
 import type { Block } from '../useChannel'
 import { cmTitle } from '../useCmPipeline'
 import type { LogEntry } from '../useEvents'
+import { RunSheet } from './RunSheet'
 
 interface Props {
   block: Block | null
@@ -78,6 +79,7 @@ export function StationCard({ block, upNext, guide, programLibrary, library, log
           </ul>
         </>
       )}
+      <RunSheet block={block} programLibrary={programLibrary} library={library} />
       <h3 className="mb-1 mt-3 text-xs font-bold text-gray-500">Station log</h3>
       {log.length === 0 ? (
         <p className="text-sm text-gray-500">Nothing yet. Press a button to see how the Kiros react.</p>

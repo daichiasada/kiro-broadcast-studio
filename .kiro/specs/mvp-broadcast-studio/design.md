@@ -264,3 +264,8 @@ Backend sleeps after 5 min idle and is paused after 7 days idle on free plan. UI
 
 ## Testing
 Vitest for state machine and fallback. A script like the article's RLS check: two guests, own=1, other=0, anon=0.
+
+## Run sheet (R19)
+Pure module `src/runSheet.ts`: `buildRunSheet({ programLibrary, cmLibrary, block, nowMs })` returns rows from now to 24:00 JST (`endOfTokyoDay`, fixed UTC+9 offset, no DST). It starts with the program on air, then repeats: a break (`pickNext`, plays counted in a local copy) if a CM is waiting, then a program (`pickProgram`, plays counted in a local copy). Break `offsetMs` is the preceding program length in ms. With no program delivered it returns one stand-by row. `markPreempted` flags the first row while the block is `news`. No storage, no network, no model.
+View `components/RunSheet.tsx` is rendered by `StationCard`, so the station sheet shared by designs A and B (`App.tsx` `sheetProps.station`, `variantB/CityShell.tsx`) shows it with no new props. It re-reads the clock every 30 s (minute resolution) and otherwise follows `block` and the libraries. The news-flash rule is the constant `NEWS_FLASH_RULE`.
+Follow-ups (not built): "late" marker (needs a planned start), per-company views, stored history (would need a migration and an approval).
