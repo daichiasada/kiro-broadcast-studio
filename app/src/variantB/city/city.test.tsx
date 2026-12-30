@@ -6,10 +6,13 @@ import { createElement, isValidElement, type ReactElement, type ReactNode } from
 import { KIROS } from '../../catalog'
 import { initialStation } from '../../state/kiroMachine'
 import type { Tile } from '../../awsServices'
-import { KIRO } from '../kiro'
+import { KIRO, CITY } from '../kiro'
+import { PALETTE } from '../../town/palette'
+import { contrastRatio } from '../../town/contrast'
+import { GLYPH_INK } from './CityBuildings'
 import { CityMap, LABEL_FONT, LEGEND_FONT } from './CityMap'
 import { HIT_R, kiroPoint } from './CityActors'
-import { CITY_VIEW, DISTRICTS, LEGEND, MIN_CITY_PX, TILE_SLOT_COUNT } from './grid'
+import { BEAMS, CITY_VIEW, CLOUD_DECK, DISTRICTS, ENTITIES, LEGEND, MIN_CITY_PX, TILE_SLOTS, TILE_SLOT_COUNT, VOLUMES, iso } from './grid'
 
 describe('city sources (R9.6)', () => {
   it('use no requestAnimationFrame, setInterval or setTimeout', () => {
@@ -48,8 +51,10 @@ describe('CityMap scene (R9.1, R9.2)', () => {
     expect(html).toContain('data-legend')
     for (const l of LEGEND) expect(html).toContain(l.name)
   })
-  it('draws seven racks, three homes and the tower with its signal', () => {
-    expect((html.match(/href="#city-rack"/g) ?? []).length).toBe(TILE_SLOT_COUNT)
+  it('draws seven pods on the cloud deck, no ground racks, three homes and the tower with its signal', () => {
+    expect((html.match(/href="#city-pod"/g) ?? []).length).toBe(TILE_SLOT_COUNT)
+    expect(html).not.toContain('city-rack')
+    expect(html).not.toMatch(/data-block="rack-/)
     expect((html.match(/href="#city-home"/g) ?? []).length).toBe(3)
     expect(html).toContain('data-block="tower-top"')
     expect(html).toContain('data-signal="off"')
@@ -191,5 +196,73 @@ describe('CityMap polish (#193)', () => {
   it('has an invisible tap area of 44 CSS px or more at the smallest map width around every Kiro', () => {
     expect((html.match(/data-kiro-hit="/g) ?? []).length).toBe(KIROS.length)
     expect(2 * HIT_R * (MIN_CITY_PX / CITY_VIEW.w)).toBeGreaterThanOrEqual(44)
+  })
+})
+
+describe('Cloud deck (R10, #177)', () => {
+  const html = render()
+  it('draws one deck with the seven service tiles on it, each a labelled button that selects svc:<id>', () => {
+    expect(html).toContain('data-cloud-deck')
+    expect(TILE_SLOT_COUNT).toBe(7)
+    const onSelect = vi.fn()
+    const tree = CityMap(props({ onSelect }))
+    const buttons: { props: Record<string, unknown> }[] = []
+    const walk = (n: ReactNode) => {
+      if (!isValidElement(n)) { if (Array.isArray(n)) n.forEach(walk); return }
+      const el = n as ReactElement<{ children?: ReactNode; role?: string; 'aria-label'?: string; onClick?: () => void; 'data-tile'?: string }>
+      if (typeof el.type === 'function') { walk((el.type as (p: unknown) => ReactNode)(el.props)); return }
+      if (el.props['data-tile']) buttons.push({ props: el.props as never })
+      walk(el.props.children)
+    }
+    walk(tree.props.children)
+    expect(buttons).toHaveLength(tiles.length)
+    for (const t of tiles) {
+      const b = buttons.find((x) => x.props['data-tile'] === t.id)!
+      expect(b.props.role).toBe('button')
+      expect(b.props['aria-label']).toBe(`${t.name}: ${t.sub}`)
+      expect(b.props.tabIndex).toBe(0)
+      ;(b.props.onClick as () => void)()
+      expect(onSelect).toHaveBeenLastCalledWith(`svc:${t.id}`)
+    }
+    for (const t of tiles) expect(html).toContain(`data-tile="${t.id}" data-state="${t.state}"`)
+  })
+  it('floats above the ground: the deck is higher than every block of the cloud district, and pods stand on it', () => {
+    const tallest = Math.max(...VOLUMES.filter((v) => v.zone === 'cloud').map((v) => (v.z ?? 0) + v.h))
+    expect(CLOUD_DECK.z - CLOUD_DECK.thick).toBeGreaterThan(tallest)
+    for (const s of TILE_SLOTS) expect(s.anchor.y).toBeLessThan(iso(s.footprint.gx, s.footprint.gy, tallest).y)
+  })
+  it('keeps the AWS Health lamp pulsing on the deck while the tile is in alert', () => {
+    expect(html).toMatch(/data-tile="health"[^]*?class="beacon-alert"/)
+  })
+  it('links the deck to the station, agency and production with decorative beams that end on the roofs', () => {
+    expect(BEAMS.map((b) => b.id).sort()).toEqual(['agency', 'production', 'station'])
+    for (const b of BEAMS) {
+      expect(b.to).toEqual(ENTITIES[b.id].anchor)
+      expect(b.from.y).toBeLessThanOrEqual(iso(CLOUD_DECK.rect.gx + CLOUD_DECK.rect.gw, CLOUD_DECK.rect.gy + CLOUD_DECK.rect.gh, CLOUD_DECK.z - CLOUD_DECK.thick).y)
+    }
+    expect(html).toMatch(/<g data-beams="true"[^>]*aria-hidden="true"/)
+    expect(html).toMatch(/<g data-beams="true"[^>]*pointer-events="none"/)
+    expect((html.match(/data-beam="/g) ?? []).length).toBe(3)
+  })
+  it('stops the beam motion under prefers-reduced-motion', () => {
+    const css = readFileSync(new URL('../city.css', import.meta.url), 'utf8')
+    expect(css).toMatch(/\.city-beam \{ animation:/)
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.city-beacon, \.city-beam \{ animation: none; \}/)
+  })
+  it('keeps the tile symbol at 4.5:1 and the badge, the pod and the deck at 3:1 against what is behind them', () => {
+    for (const [state, fill] of Object.entries(PALETTE.tile)) {
+      expect(contrastRatio(GLYPH_INK[state as keyof typeof GLYPH_INK], fill), `${state} symbol`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(fill, CITY.zone.cloud.top), `${state} badge on pod top`).toBeGreaterThanOrEqual(1)
+    }
+    expect(contrastRatio(CITY.zone.cloud.left, KIRO.tint)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(CITY.zone.cloud.right, KIRO.tint)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(KIRO.accentHi, KIRO.page)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(KIRO.tint, KIRO.page)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(KIRO.text, KIRO.accentDeepest)).toBeGreaterThanOrEqual(4.5)
+  })
+  it('keeps a tap area of 44 CSS px or more at the smallest map width around every pod', () => {
+    const r = [...html.matchAll(/data-tile="[^"]+"[^]*?<circle cx="[\d.]+" cy="[\d.]+" r="([\d.]+)"/g)].map((m) => +m[1])
+    expect(r).toHaveLength(tiles.length)
+    for (const v of r) expect(2 * v * (MIN_CITY_PX / CITY_VIEW.w)).toBeGreaterThanOrEqual(44)
   })
 })

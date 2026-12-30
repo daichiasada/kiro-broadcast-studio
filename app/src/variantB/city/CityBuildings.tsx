@@ -6,7 +6,7 @@ import type { TownBuildingId } from '../../town/layout'
 import type { TvState } from '../../components/TownBuildings'
 import { CITY, KIRO } from '../kiro'
 import { Block, HALO, at, faces, frontPlate, frontText, pts, silhouette, sidePlate } from './draw'
-import { ENTITIES, FLOORS, FLOOR_FACE_GY, FLOOR_H, HOME_TV, ORIGIN, RACK_HEIGHT, TILE_SLOTS, VOLUMES, iso, type Pt } from './grid'
+import { ENTITIES, FLOORS, FLOOR_FACE_GY, FLOOR_H, HOME_TV, ORIGIN, CLOUD_DECK, POD_H, TILE_SLOTS, VOLUMES, iso, type Pt } from './grid'
 
 /** The words the TV shows, as in variant A. */
 export const TV_TEXT: Record<TvState, string> = { show: 'SHOW', cm: 'CM', standby: 'STANDBY', news: 'NEWS' }
@@ -147,31 +147,36 @@ export function Home({ id, tv }: { id: 'home1' | 'home2' | 'home3'; tv: TvState 
   )
 }
 
-/** Invisible tap area around a rack, in map units (54 wide, 45 CSS px at the smallest map width). */
-const RACK_HIT_R = 27
+/** Invisible tap area around a pod, in map units (54 wide, 45 CSS px at the smallest map width). */
+const POD_HIT_R = 27
 const GLYPH: Record<Tile['state'], string> = { on: '\u2713', warn: '\u25B2', off: '\u25CB', alert: '!' }
+/** Ink of the symbol on the state colour of the badge: 4.5:1 or better on each (checked in city.test.tsx). */
+export const GLYPH_INK: Record<Tile['state'], string> = { on: KIRO.page, warn: KIRO.page, off: KIRO.text, alert: KIRO.text }
 const STATE_WORD: Record<Tile['state'], string> = { on: 'OK', warn: 'WARN', off: 'OFF', alert: 'ALERT' }
 const shortName = (n: string) => n.replace(/^(AWS|Amazon|Better|Software) /, '').replace(/ \d+$/, '')
 
-/** One service tile as a rack of the data center: status lamp on the front, a badge with a symbol, the short name. */
-export function Rack({ index, tile, selected, onSelect }: Pick & { index: number; tile: Tile | undefined }) {
+/**
+ * One service tile as a pod on the cloud deck: status lamp on the front, a badge with a symbol, a hit area. The data
+ * bindings (data-tile, data-state, role, aria-label, svc: selection, beacon-alert lamp of AWS Health) are the same as before the deck.
+ */
+export function Pod({ index, tile, selected, onSelect }: Pick & { index: number; tile: Tile | undefined }) {
   const slot = TILE_SLOTS[index]
   const fp = slot.footprint
-  const p = at(Math.floor(fp.gx), Math.floor(fp.gy))
-  const use = <use data-block={`rack-${index + 1}`} href="#city-rack" x={ORIGIN.x + p.x} y={ORIGIN.y + p.y} />
+  const base = iso(fp.gx, fp.gy, CLOUD_DECK.z)
+  const use = <use data-block={`pod-${index + 1}`} href="#city-pod" x={base.x} y={base.y} />
   if (!tile) return use
   const color = PALETTE.tile[tile.state]
   const pick = () => onSelect(`svc:${tile.id}`)
   const on = selected === `svc:${tile.id}`
-  const lamp = iso(fp.gx + 0.4, fp.gy + fp.gh, 10)
+  const lamp = iso(fp.gx + 0.4, fp.gy + fp.gh, CLOUD_DECK.z + 10)
   return (
     <g data-tile={tile.id} data-state={tile.state} role="button" tabIndex={0} aria-label={`${tile.name}: ${tile.sub}`} className="svc-tile city-hit" onClick={pick} onKeyDown={press(pick)}>
       {use}
-      <circle cx={slot.anchor.x} cy={slot.anchor.y + 6} r={RACK_HIT_R} fill="transparent" />
-      <polygon className="city-ring" points={pts(silhouette(fp, RACK_HEIGHT))} fill="none" stroke={on ? KIRO.focus : 'none'} strokeWidth={4} strokeLinejoin="round" />
+      <circle cx={slot.anchor.x} cy={slot.anchor.y + 6} r={POD_HIT_R} fill="transparent" />
+      <polygon className="city-ring" points={pts(silhouette(fp, POD_H, CLOUD_DECK.z))} fill="none" stroke={on ? KIRO.focus : 'none'} strokeWidth={4} strokeLinejoin="round" />
       <circle cx={lamp.x} cy={lamp.y} r={5} fill={color} stroke={KIRO.page} strokeWidth={1.5} className={tile.state === 'alert' ? 'beacon-alert' : undefined} />
       <circle cx={slot.anchor.x} cy={slot.anchor.y - 12} r={11} fill={color} stroke={KIRO.text} strokeWidth={1.5} />
-      <text x={slot.anchor.x} y={slot.anchor.y - 7} textAnchor="middle" fontSize={14} fontWeight={700} fill="#fff">{GLYPH[tile.state]}</text>
+      <text x={slot.anchor.x} y={slot.anchor.y - 7} textAnchor="middle" fontSize={14} fontWeight={700} fill={GLYPH_INK[tile.state]}>{GLYPH[tile.state]}</text>
       <title>{`${tile.name}: ${STATE_WORD[tile.state]}`}</title>
     </g>
   )
@@ -194,6 +199,8 @@ const PLATE_H = 22
 const PLATE_LEVELS = 3
 const PLATE_STEP = 36
 const PLATE_X0 = 700
+/** Top row of the plates, above the back of the cloud deck. */
+const PLATE_Y0 = 78
 /** Width of a rack name plate for 14 px bold text. */
 const plateWidth = (name: string) => Math.round(name.length * 8.4 + 18)
 
@@ -209,7 +216,7 @@ export function RackNames({ tiles }: { tiles: Tile[] }) {
       {items.map((it, i) => {
         const cx = PLATE_X0 + i * PLATE_STEP
         const w = plateWidth(it.name)
-        const y = ORIGIN.y + 18 + (i % PLATE_LEVELS) * (PLATE_H + 6)
+        const y = PLATE_Y0 + (i % PLATE_LEVELS) * (PLATE_H + 6)
         return (
           <g key={it.id} data-rack-label={it.id}>
             <path d={`M${cx} ${y + PLATE_H}L${it.at.x} ${it.at.y - 24}`} stroke={KIRO.accentHi} strokeWidth={1.5} fill="none" />

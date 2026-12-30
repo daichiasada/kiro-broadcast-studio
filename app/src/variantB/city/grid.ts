@@ -108,8 +108,8 @@ export interface Volume {
   rect: Rect
   h: number
   z?: number
-  /** Draw hints. `rack` and `home` use shared <defs>. */
-  kind?: 'rack' | 'home'
+  /** Draw hint. `home` uses a shared <def>. */
+  kind?: 'home'
 }
 
 export type EntityId = 'station' | 'tower' | 'agency' | 'production' | 'home1' | 'home2' | 'home3' | 'datacenter'
@@ -159,15 +159,55 @@ export const ENTITIES: Record<EntityId, Entity> = {
 /** The top of the radio mast in map units; the tower lamp sits here. */
 export const MAST_TOP: Pt = iso(7, 1, TOWER_HEIGHT + MAST_HEIGHT)
 
-/** Seven rack slots for the service tiles of A, in tile order: id of each tile is assigned in slice 4. */
+/**
+ * Seven pod slots for the service tiles of A, in tile order. The pods stand on the cloud deck (R10), not on the ground.
+ * Rows of 4 and 3 on the deck top; `footprint` is in tile units, `anchor` is the front top of the pod, where the badge attaches.
+ */
 export const TILE_SLOT_COUNT = 7
-export interface TileSlot { index: number; footprint: Rect; /** Front top of the rack, where the tile badge attaches. */ anchor: Pt }
-export const RACK_HEIGHT = 36
-export const TILE_SLOTS: TileSlot[] = [[10, 0], [11, 0], [12, 0], [13, 0], [10, 2], [11, 2], [12, 2]].map(([gx, gy], index) => ({
+export interface TileSlot { index: number; footprint: Rect; /** Front top of the pod, where the tile badge attaches. */ anchor: Pt }
+/** Height of a service pod above the deck, in map units. */
+export const POD_H = 30
+/** The cloud deck: a rect over the cloud district, lifted above the tallest block there (the cooling stack is 96). */
+export const CLOUD_DECK = { rect: rect(10.2, 0.2, 5.6, 2.6), z: 150, thick: 16 }
+const POD_SPOTS: [number, number][] = [[10.8, 0.5], [12.1, 0.5], [13.4, 0.5], [14.7, 0.5], [11.4, 1.7], [12.7, 1.7], [14, 1.7]]
+export const TILE_SLOTS: TileSlot[] = POD_SPOTS.map(([gx, gy], index) => ({
   index,
-  footprint: rect(gx + 0.1, gy + 0.1, 0.8, 0.8),
-  anchor: iso(gx + 0.5, gy + 0.5, RACK_HEIGHT),
+  footprint: rect(gx, gy, 0.8, 0.8),
+  anchor: iso(gx + 0.5, gy + 0.5, CLOUD_DECK.z + POD_H),
 }))
+
+/** One soft bump of the cloud: centre in tile units, radius in map units, and the layer it belongs to. */
+export interface Puff { gx: number; gy: number; r: number; layer: 'under' | 'rim' | 'top' }
+/** Lumpy edge of the deck: bumps along the perimeter, a lower row of bumps under it, and a few bumps along the back. Pure data. */
+export const CLOUD_PUFFS: Puff[] = (() => {
+  const d = CLOUD_DECK.rect
+  const radii = [24, 19, 27, 21, 25, 18]
+  const out: Puff[] = []
+  const edge = (x0: number, y0: number, x1: number, y1: number, n: number, seed: number) => {
+    for (let i = 0; i < n; i++) {
+      const t = i / n
+      const gx = x0 + (x1 - x0) * t
+      const gy = y0 + (y1 - y0) * t
+      const r = radii[(i + seed) % radii.length]
+      out.push({ gx, gy, r, layer: 'rim' }, { gx: gx + (x1 - x0) * 0.02, gy: gy + (y1 - y0) * 0.02, r: r * 0.85, layer: 'under' })
+    }
+  }
+  edge(d.gx, d.gy, d.gx + d.gw, d.gy, 7, 0)
+  edge(d.gx + d.gw, d.gy, d.gx + d.gw, d.gy + d.gh, 4, 2)
+  edge(d.gx + d.gw, d.gy + d.gh, d.gx, d.gy + d.gh, 7, 1)
+  edge(d.gx, d.gy + d.gh, d.gx, d.gy, 4, 3)
+  out.push({ gx: d.gx + 1.2, gy: d.gy + 0.1, r: 20, layer: 'top' }, { gx: d.gx + 3.1, gy: d.gy + 0.05, r: 23, layer: 'top' }, { gx: d.gx + 4.6, gy: d.gy + 0.15, r: 18, layer: 'top' })
+  return out
+})()
+
+/** A beam from the underside of the deck down to the roof of a building: decorative cables of the cloud services (R10.3). */
+export interface Beam { id: 'station' | 'agency' | 'production'; from: Pt; to: Pt }
+const underside = (gx: number, gy: number) => iso(gx, gy, CLOUD_DECK.z - CLOUD_DECK.thick)
+export const BEAMS: Beam[] = [
+  { id: 'station', from: underside(10.5, 2.3), to: ENTITIES.station.anchor },
+  { id: 'agency', from: underside(10.5, 1.0), to: ENTITIES.agency.anchor },
+  { id: 'production', from: underside(11, 2.7), to: ENTITIES.production.anchor },
+]
 
 export const VOLUMES: Volume[] = [
   // Broadcast: the hall, the two stage tower and the uplink dish base.
@@ -182,8 +222,7 @@ export const VOLUMES: Volume[] = [
   { id: 'trailer-1', zone: 'production', rect: rect(0.2, 4.1, 1.3, 0.7), h: 16 },
   { id: 'trailer-2', zone: 'production', rect: rect(1.8, 4.1, 1.1, 0.7), h: 16 },
   { id: 'crates', zone: 'production', rect: rect(0.4, 7.2, 0.8, 0.6), h: 12 },
-  // Cloud services: seven racks, the hall and two cooling stacks.
-  ...TILE_SLOTS.map((s): Volume => ({ id: `rack-${s.index + 1}`, zone: 'cloud', rect: s.footprint, h: RACK_HEIGHT, kind: 'rack' })),
+  // Cloud services: the data center hall (where the cables land) and two cooling stacks. The service tiles are on the deck above.
   { id: 'datacenter', zone: 'cloud', rect: ENTITIES.datacenter.footprint, h: ENTITIES.datacenter.height },
   { id: 'stack-1', zone: 'cloud', rect: rect(14.2, 0.15, 0.8, 0.8), h: 96 },
   { id: 'stack-2', zone: 'cloud', rect: rect(15.05, 0.15, 0.7, 0.7), h: 72 },
@@ -247,7 +286,7 @@ export const DELIVERY: Record<'agency' | 'production', Pt[]> = {
   production: DELIVERY_TILE.production.map(([gx, gy]) => iso(gx, gy)),
 }
 
-/** Every rect that blocks standing: blocks, racks and the pond. */
+/** Every rect that blocks standing: blocks and the pond. */
 export const SOLIDS: Rect[] = [...VOLUMES.map((v) => v.rect), POND]
 /** The tile under a tile point. */
 export const tileOf = (gx: number, gy: number): Rect => rect(Math.floor(gx), Math.floor(gy), 1, 1)

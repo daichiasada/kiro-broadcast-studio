@@ -154,9 +154,11 @@
 .city [data-sheet] button:hover { color: var(--k-text); }
 
 .city-beacon { animation: city-blink 1.6s ease-in-out infinite; }
+.city-beam { animation: city-beam 1.4s linear infinite; }
+@keyframes city-beam { to { stroke-dashoffset: -15; } }
 @keyframes city-blink { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) {
-  .city-beacon { animation: none; }
+  .city-beacon, .city-beam { animation: none; }
 }
 
 /* City content: keyboard focus and selection rings of the buildings and racks, the sign, the Kiros */
