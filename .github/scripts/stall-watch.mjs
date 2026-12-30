@@ -23,10 +23,35 @@ function post(n, body, token) {
   gh(['api', `repos/${R}/issues/${n}/comments`, '-F', 'body=@-'], body, env);
 }
 
-const issues = api(`repos/${R}/issues?state=open&labels=${encodeURIComponent('in progress')}&per_page=100`, { paginate: true })
-  .filter((i) => !i.pull_request);
+/** Posts with the personal token first; on failure falls back to github.token. Logs which one, never the token. */
+function postWithFallback(n, body) {
+  const token = process.env.RESUME_TOKEN || undefined;
+  if (token) {
+    try {
+      post(n, body, token);
+      console.log(`#${n}: comment posted with STALL_WATCH_TOKEN`);
+      return;
+    } catch (e) {
+      console.log(`#${n}: STALL_WATCH_TOKEN failed (${firstLine(e)}); falling back to github.token`);
+    }
+  }
+  post(n, body);
+  console.log(`#${n}: comment posted with github.token`);
+}
+
+const firstLine = (e) => String(e?.stderr || e?.message || e).trim().split('\n')[0].slice(0, 200);
+
+const byNumber = new Map();
+for (const label of ['in progress', 'needs-comment', 'kiro']) {
+  for (const i of api(`repos/${R}/issues?state=open&labels=${encodeURIComponent(label)}&per_page=100`, { paginate: true })) {
+    if (!i.pull_request) byNumber.set(i.number, i);
+  }
+}
+const issues = [...byNumber.values()];
 ensureLabel();
-for (const issue of issues) {
+const failures = [];
+
+function scan(issue) {
   const n = issue.number;
   const labels = issue.labels.map((l) => l.name);
   const comments = api(`repos/${R}/issues/${n}/comments?per_page=100`, { paginate: true })
@@ -42,16 +67,30 @@ for (const issue of issues) {
     labels, comments, eventsMs, openPrUpdatedMs: openPrs.length ? Math.max(...openPrs) : null,
     nowMs: Date.now(), thresholdMin, maxRetries,
   });
-  console.log(`#${n}: ${d.action} (idle ${d.idleMinutes} min, attempt ${d.attempt})`);
-  if (DRY || d.action === 'none') continue;
+  if (d.action !== 'none') console.log(`#${n}: ${d.action} (idle ${d.idleMinutes} min, attempt ${d.attempt})`);
+  if (DRY || d.action === 'none') return;
   if (d.action === 'recover') {
     gh(['api', '-X', 'DELETE', `repos/${R}/issues/${n}/labels/${encodeURIComponent(STALLED_LABEL)}`]);
   } else if (d.action === 'resume') {
     if (!labels.includes(STALLED_LABEL)) gh(['api', `repos/${R}/issues/${n}/labels`, '-f', `labels[]=${STALLED_LABEL}`]);
-    post(n, resumeComment(d.attempt, maxRetries, d.idleMinutes), process.env.RESUME_TOKEN || undefined);
+    postWithFallback(n, resumeComment(d.attempt, maxRetries, d.idleMinutes));
   } else if (d.action === 'escalate') {
     if (!labels.includes(STALLED_LABEL)) gh(['api', `repos/${R}/issues/${n}/labels`, '-f', `labels[]=${STALLED_LABEL}`]);
     post(n, escalateComment(OWNER, d.idleMinutes, d.attempt));
   }
 }
-console.log(`${issues.length} in-progress issues scanned (threshold ${thresholdMin} min, max retries ${maxRetries})`);
+
+// One failing issue must not stop the scan.
+for (const issue of issues) {
+  try {
+    scan(issue);
+  } catch (e) {
+    failures.push(issue.number);
+    console.log(`#${issue.number}: ERROR ${firstLine(e)}`);
+  }
+}
+console.log(`${issues.length} issues scanned (threshold ${thresholdMin} min, max retries ${maxRetries}), ${failures.length} failed`);
+if (failures.length) {
+  console.log(`Failed issues: ${failures.map((n) => `#${n}`).join(', ')}`);
+  process.exit(1);
+}
