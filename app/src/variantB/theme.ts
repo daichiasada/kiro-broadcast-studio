@@ -7,20 +7,22 @@ import { KIRO } from './kiro'
  * and bevel colours are new and are checked against the text colours in theme.test.ts (3:1 or better).
  */
 export const THEME = {
-  page: '#0b1220',
-  glass: '#13203a',
-  glassHi: '#1c2d4f',
-  edge: '#475569',
-  bevelHi: '#64748b',
-  bevelLo: '#020617',
-  text: '#f8fafc',
-  textDim: '#cbd5e1',
-  gold: '#fbbf24',
-  focus: '#fde68a',
+  page: KIRO.page,
+  glass: KIRO.surface,
+  glassHi: KIRO.raised,
+  /** Subtle violet border of panels (decorative divider, 2.2:1 or better). */
+  edge: '#6b5a8c',
+  bevelHi: '#4a3d63',
+  bevelLo: '#0f0d12',
+  text: KIRO.text,
+  textDim: KIRO.textMuted,
+  /** Headings and key values: the light Kiro purple (was gold). */
+  gold: KIRO.accentHi,
+  focus: KIRO.focus,
   /** Lamp colours reuse the service tile colours of the town. */
   tone: { on: PALETTE.tile.on, warn: PALETTE.tile.warn, off: PALETTE.tile.off, alert: PALETTE.tile.alert },
-  /** Tool tile accents per build menu category. */
-  category: { broadcast: '#7c3aed', agency: '#ea580c', emergency: '#dc2626', system: '#475569' },
+  /** Tool tile fills per build menu category (white text on each, 4.5:1 or better): purple scale plus the alert red. */
+  category: { broadcast: KIRO.accentDeep, agency: KIRO.accentDeepest, emergency: '#b91c1c', system: '#3d3648' },
   /** Touch target on a phone (R6.2). */
   touch: 44,
 } as const
