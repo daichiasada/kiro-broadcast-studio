@@ -1,41 +1,21 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import type { Town } from '../../components/Town'
+import { DELIVER_MS, REPORT_MS } from '../../useCmPipeline'
+import { DELIVER_PROGRAM_MS, REPORT_PROGRAM_MS } from '../../useProduction'
+import { PALETTE } from '../../town/palette'
+import { signalOf, type Signal } from '../../town/signal'
 import { CITY, KIRO, type ZoneId } from '../kiro'
 import {
-  CITY_VIEW, COLS, DISTRICTS, ENTITIES, INTERSECTIONS, LANES, LEGEND, MARGIN, MAST_TOP, MIN_CITY_PX, ORIGIN, POND, ROADS, ROWS, SLAB, TREES, VOLUMES, YARD_TREES,
-  centre, corners, iso, type Pt, type Rect, type Volume,
+  CITY_VIEW, COLS, DISTRICTS, ENTITIES, INTERSECTIONS, LANES, LEGEND, MARGIN, MAST_TOP, MIN_CITY_PX, POND, ROADS, ROWS, SLAB, TREES, VOLUMES, YARD_TREES,
+  centre, corners, iso, type Pt, type Volume,
 } from './grid'
+import { Block, at, faces, pts, rel } from './draw'
+import { Company, Home, OnAirPlate, Rack, RackNames, Station } from './CityBuildings'
+import { CityKiros, CityTravellers } from './CityActors'
 
 /** Map text sizes in map units. At the smallest map width (MIN_CITY_PX) they are 11 CSS px or more (checked in city.test.tsx). */
 export const LABEL_FONT = 16
 export const LEGEND_FONT = 15
-
-const pts = (a: Pt[]) => a.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
-const rel = (p: Pt): Pt => ({ x: p.x - ORIGIN.x, y: p.y - ORIGIN.y })
-const at = (gx: number, gy: number) => rel(iso(gx, gy))
-
-/** Faces of an extruded block: roof, right wall (+gx) and left wall (+gy), as point lists. */
-function faces(r: Rect, z: number, h: number): { top: Pt[]; right: Pt[]; left: Pt[] } {
-  const { gx, gy, gw, gh } = r
-  return {
-    top: corners(r, z + h),
-    right: [iso(gx + gw, gy, z + h), iso(gx + gw, gy + gh, z + h), iso(gx + gw, gy + gh, z), iso(gx + gw, gy, z)],
-    left: [iso(gx, gy + gh, z + h), iso(gx + gw, gy + gh, z + h), iso(gx + gw, gy + gh, z), iso(gx, gy + gh, z)],
-  }
-}
-
-function Block({ v }: { v: Volume }) {
-  const t = CITY.zone[v.zone]
-  const f = faces(v.rect, v.z ?? 0, v.h)
-  return (
-    <g data-block={v.id} stroke={CITY.slabSide} strokeWidth={1} strokeLinejoin="round">
-      <polygon points={pts(f.left)} fill={t.left} />
-      <polygon points={pts(f.right)} fill={t.right} />
-      {v.h >= 40 && <polygon points={pts(f.left)} fill="url(#city-win-l)" stroke="none" />}
-      {v.h >= 40 && <polygon points={pts(f.right)} fill="url(#city-win-r)" stroke="none" />}
-      <polygon points={pts(f.top)} fill={t.top} />
-    </g>
-  )
-}
 
 /** Shared shapes, drawn once and placed with <use>: a rack of the cloud district, a house, a tree. Positions are relative to a tile corner. */
 function Defs() {
@@ -77,26 +57,25 @@ function Defs() {
   )
 }
 
+type MapProps = Omit<ComponentProps<typeof Town>, 'openBuilding'> & { openBuilding?: ComponentProps<typeof Town>['openBuilding'] }
+
 const centreOf = (v: Volume) => { const c = centre(v.rect); return c.gx + c.gy + ((v.z ?? 0) > 0 ? 0.01 : 0) }
+const HANDLED = new Set(['station', 'tower-base', 'tower-top', 'agency', 'production', 'home1', 'home2', 'home3', ...Array.from({ length: 7 }, (_, i) => `rack-${i + 1}`)])
 
 interface Item { depth: number; key: string; node: ReactNode }
 
-/** Blocks, houses, racks and trees in back-to-front order so near ones cover far ones. */
-function scene(): Item[] {
-  const items: Item[] = VOLUMES.map((v) => {
-    let node: ReactNode
-    if (v.kind === 'rack') {
-      const p = at(Math.floor(v.rect.gx), Math.floor(v.rect.gy))
-      node = <use data-block={v.id} href="#city-rack" x={ORIGIN.x + p.x} y={ORIGIN.y + p.y} />
-    } else if (v.kind === 'home') {
-      const p = at(Math.round(v.rect.gx - 0.3), Math.round(v.rect.gy - 0.3))
-      node = <use data-block={v.id} href="#city-home" x={ORIGIN.x + p.x} y={ORIGIN.y + p.y} />
-    } else node = <Block v={v} />
-    return { depth: centreOf(v), key: v.id, node }
-  })
+/** Blocks, buildings, houses, racks and trees in back-to-front order so near ones cover far ones. */
+function scene(p: MapProps): Item[] {
+  const open = p.openBuilding ?? null
+  const pick = { selected: p.selected, onSelect: p.onSelect }
+  const items: Item[] = VOLUMES.filter((v) => !HANDLED.has(v.id)).map((v) => ({ depth: centreOf(v), key: v.id, node: <Block v={v} /> }))
+  items.push({ depth: 9.5, key: 'station', node: <Station open={open === 'station'} shelf={Math.min(p.shelf, 5)} programShelf={Math.min(p.programShelf, 6)} {...pick} /> })
+  for (const id of ['agency', 'production'] as const) items.push({ depth: centreOf(VOLUMES.find((v) => v.id === id)!), key: id, node: <Company id={id} open={open === id} {...pick} /> })
+  for (const id of ['home1', 'home2', 'home3'] as const) { const c = centre(ENTITIES[id].footprint); items.push({ depth: c.gx + c.gy, key: id, node: <Home id={id} tv={p.tv} /> }) }
+  VOLUMES.filter((v) => v.kind === 'rack').forEach((v, i) => { const c = centre(v.rect); items.push({ depth: c.gx + c.gy, key: v.id, node: <Rack index={i} tile={p.tiles[i]} {...pick} /> }) })
   const tree = ([gx, gy]: [number, number], i: number, tag: string): Item => {
-    const p = iso(gx, gy)
-    return { depth: gx + gy, key: `${tag}${i}`, node: <use href="#city-tree" x={p.x} y={p.y} /> }
+    const q = iso(gx, gy)
+    return { depth: gx + gy, key: `${tag}${i}`, node: <use href="#city-tree" x={q.x} y={q.y} /> }
   }
   items.push(...TREES.map((t, i) => tree(t, i, 'tree')), ...YARD_TREES.map((t, i) => tree(t, i, 'yard')))
   return items.sort((a, b) => a.depth - b.depth)
@@ -149,15 +128,21 @@ function Ground() {
   )
 }
 
-function Mast() {
+const SIGNAL_WORD: Record<Signal, string> = { on: 'on air', news: 'news bulletin', off: 'stand by' }
+
+/** The radio mast. Its beacon follows the tower signal of A (signalOf): steady violet on air, red pulse for news, dim off air. */
+function Mast({ signal }: { signal: Signal }) {
   const base = iso(7, 1, ENTITIES.tower.height)
   const e = CITY.zone.broadcast
   const w = 12
+  const lit = signal !== 'off'
+  const colour = signal === 'news' ? PALETTE.emergency : lit ? e.edge : KIRO.borderStrong
   return (
-    <g aria-hidden="true">
+    <g data-tower data-signal={signal} aria-hidden="true">
       <path d={`M${base.x} ${base.y}V${MAST_TOP.y}M${base.x - w} ${base.y - 22}H${base.x + w}M${base.x - w + 4} ${base.y - 40}H${base.x + w - 4}`} stroke={e.label} strokeWidth={3} strokeLinecap="round" fill="none" />
-      <path d={`M${MAST_TOP.x - 18} ${MAST_TOP.y - 6}a22 22 0 0 1 36 0M${MAST_TOP.x - 28} ${MAST_TOP.y - 14}a36 36 0 0 1 56 0`} stroke={e.edge} strokeWidth={2.5} fill="none" strokeLinecap="round" opacity={0.8} />
-      <circle className="city-beacon" cx={MAST_TOP.x} cy={MAST_TOP.y} r={6} fill={e.edge} stroke={KIRO.text} strokeWidth={1.5} />
+      <path d={`M${MAST_TOP.x - 18} ${MAST_TOP.y - 6}a22 22 0 0 1 36 0M${MAST_TOP.x - 28} ${MAST_TOP.y - 14}a36 36 0 0 1 56 0`} stroke={colour} strokeWidth={2.5} fill="none" strokeLinecap="round" opacity={lit ? 0.9 : 0.35} />
+      <circle className={signal === 'on' ? 'city-beacon' : signal === 'news' ? 'beacon-alert' : undefined} cx={MAST_TOP.x} cy={MAST_TOP.y} r={6} fill={colour} stroke={KIRO.text} strokeWidth={1.5} />
+      <title>{`Radio tower: ${SIGNAL_WORD[signal]}`}</title>
     </g>
   )
 }
@@ -192,14 +177,16 @@ function Legend() {
   )
 }
 
-const SCENE = scene()
 
 /**
- * The B whole-town view (R9.1): an isometric grid city with districts, roads, zoning ground colours and extruded blocks.
- * Static art only. No timers or per-frame code (R9.6); the one lamp blink is CSS and stops under reduced motion.
- * Buildings are placeholders; selection, tooltips and Kiros arrive with the next slice.
+ * The B whole-town view (R9.1): an isometric grid city. It takes A's town props and offers everything A's town does:
+ * the station hall with its three floors, the ad agency and production buildings (click opens the cutaway), three homes
+ * with a TV each, the cloud district with a rack per service tile, every Kiro, bubbles, the emergency frame and the
+ * CM tape, program reel and report runners on the roads. No timers or per-frame code (R9.6); motion is CSS only.
  */
-export function CityMap() {
+export function CityMap(p: MapProps) {
+  const items = scene(p)
+  const sign = iso(5.2, 0, 0)
   return (
     <svg
       data-city-map
@@ -207,15 +194,21 @@ export function CityMap() {
       className="mx-auto w-full lg:max-h-[calc(100vh-170px)]"
       style={{ minWidth: MIN_CITY_PX }}
       role="img"
-      aria-label="Kiro city map: broadcast station with a radio tower, creative district, production lot, residential district with three homes, cloud services district with seven racks, a park and downtown blocks"
+      aria-label="Kiro city map: broadcast station with three floors and a radio tower, creative district, production lot, residential district with three homes, cloud services district with seven racks, a park and downtown blocks"
     >
       <Defs />
       <Land />
       <Ground />
-      {SCENE.map((i) => <g key={i.key}>{i.node}</g>)}
-      <Mast />
+      {/* Before the buildings in the tab order, as in A */}
+      <OnAirPlate line={p.onAirLine ?? 'On air: Stand by'} onWatch={p.onWatch ?? (() => {})} x={sign.x - 250} y={52} />
+      {items.map((i) => <g key={i.key}>{i.node}</g>)}
+      <Mast signal={signalOf(p.block)} />
+      <RackNames tiles={p.tiles} />
       <Labels />
       <Legend />
+      <CityTravellers tape={p.tape} report={p.report} reel={p.reel} programReport={p.programReport} ms={{ tape: DELIVER_MS, report: REPORT_MS, reel: DELIVER_PROGRAM_MS, programReport: REPORT_PROGRAM_MS }} />
+      <CityKiros station={p.station} selected={p.selected} bubbles={p.bubbles} blinking={p.blinking} habit={p.habit} ambient={p.ambient} onSelect={p.onSelect} />
+      {p.emergency && <rect x={4} y={4} width={CITY_VIEW.w - 8} height={CITY_VIEW.h - 8} rx={18} fill="none" stroke={PALETTE.emergency} strokeWidth={8} className="emergency-frame" pointerEvents="none" aria-hidden="true" />}
     </svg>
   )
 }

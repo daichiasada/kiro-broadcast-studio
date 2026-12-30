@@ -143,3 +143,13 @@
 @media (prefers-reduced-motion: reduce) {
   .city-beacon { animation: none; }
 }
+
+/* City content: keyboard focus and selection rings of the buildings and racks, the sign, the Kiros */
+.city-hit { cursor: pointer; outline: none; }
+.city-hit:focus-visible .city-ring, .city-hit:hover .city-ring { stroke: var(--k-focus); stroke-width: 4; }
+.city-sign .city-ring { stroke: var(--k-accent-hi); }
+.city-sign:focus-visible .city-ring { stroke: var(--k-text); stroke-width: 4; }
+.city-hit.svc-tile:focus-visible .city-ring { stroke: var(--k-focus); }
+svg[data-city-map] .svc-tile:focus-visible rect { stroke: none; }
+svg[data-city-map] .kiro:focus-visible .kiro-body { filter: drop-shadow(0 0 5px var(--k-focus)) drop-shadow(0 0 2px var(--k-text)); }
+svg[data-city-map] .bubble { font-size: 15px; }
