@@ -4,18 +4,33 @@ import { KIRO } from './kiro'
 import { THEME, themeVars } from './theme'
 
 describe('variant B theme contrast (R6.1)', () => {
-  it('keeps text on the dark glass at 4.5:1 or better', () => {
+  const grounds = [THEME.page, THEME.glass, THEME.glassHi]
+  it('keeps text on the Kiro dark panels at 4.5:1 or better', () => {
     for (const fg of [THEME.text, THEME.textDim, THEME.gold, THEME.focus]) {
-      for (const bg of [THEME.glass, THEME.glassHi, '#0b1426']) expect(contrastRatio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5)
+      for (const bg of grounds) expect(contrastRatio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5)
     }
   })
-  it('keeps lamps, edges and the focus ring at 3:1 or better', () => {
-    for (const lamp of Object.values(THEME.tone)) expect(contrastRatio(lamp, '#0b1426'), lamp).toBeGreaterThanOrEqual(3)
-    expect(contrastRatio(THEME.edge, THEME.page)).toBeGreaterThanOrEqual(2.2)
-    expect(contrastRatio(THEME.focus, THEME.page)).toBeGreaterThanOrEqual(3)
+  it('uses the Kiro palette for the panel tokens', () => {
+    expect([THEME.page, THEME.glass, THEME.glassHi, THEME.text, THEME.textDim]).toEqual([KIRO.page, KIRO.surface, KIRO.raised, KIRO.text, KIRO.textMuted])
+    expect([THEME.gold, THEME.focus]).toEqual([KIRO.accentHi, KIRO.focus])
   })
-  it('keeps white text on the build tool colours at 4.5:1 or better', () => {
-    for (const bg of ['#6d28d9', '#c2410c', '#b91c1c', '#475569']) expect(contrastRatio('#ffffff', bg), bg).toBeGreaterThanOrEqual(4.5)
+  it('keeps lamps, edges and the focus ring at 3:1 or better', () => {
+    for (const bg of grounds) {
+      for (const lamp of Object.values(THEME.tone)) expect(contrastRatio(lamp, bg), `${lamp} on ${bg}`).toBeGreaterThanOrEqual(3)
+      expect(contrastRatio(THEME.edge, bg), `edge on ${bg}`).toBeGreaterThanOrEqual(2.2)
+      expect(contrastRatio(THEME.focus, bg), `focus on ${bg}`).toBeGreaterThanOrEqual(3)
+    }
+  })
+  it('keeps white text on the build tool colours at 4.5:1 or better and the tool outlines at 3:1', () => {
+    for (const bg of Object.values(THEME.category)) expect(contrastRatio('#ffffff', bg), bg).toBeGreaterThanOrEqual(4.5)
+    for (const [cat, bg] of Object.entries(THEME.category)) {
+      const outline = cat === 'emergency' ? '#fecaca' : KIRO.accentHi // the same outline colours as city.css
+      expect(contrastRatio(outline, bg), `outline on ${bg}`).toBeGreaterThanOrEqual(3)
+    }
+  })
+  it('keeps the page text and the minimap strokes readable on the dark frame', () => {
+    expect(contrastRatio(KIRO.accent, KIRO.page)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(KIRO.accentHi, KIRO.page)).toBeGreaterThanOrEqual(3)
   })
 
   describe('Kiro palette (R8.2)', () => {
