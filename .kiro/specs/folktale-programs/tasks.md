@@ -7,7 +7,7 @@
   - [x] 1.2 README Content policy, `product.md` content policy, `AGENTS.md` Never-rule exception, `tech.md` Lambda and Remotion notes
 - [ ] 2. Infrastructure and data (owner gates: new AWS resources, migrations, cost)
   - [x] 2.1 `infra/folktale-generator.yml`: Lambda(s), role limited to `programs/folktales/*`, bilingual `infra/README.md` section (R7.1, R7.2)
-  - [ ] 2.2 Verify how the Lambda reaches the Data API and the S3/Bedrock variable names; record in design.md
+  - [ ] 2.2 Verify the S3/Bedrock variable names; record in design.md (the Postgres write path is a follow-up, see design.md "Postgres write path")
   - [x] 2.3 Migration for `folktale_*` tables with RLS and `grant`, `npm run migrations:sync`, extend `rls-check.mjs` (R3)
   - [ ] 2.4 Server: start job (async invoke), read manifest, presigned URLs, feature off when unset (R7)
 - [ ] 3. Pipeline

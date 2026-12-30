@@ -46,7 +46,7 @@ CMスクリプト(`scripts/cm/`)、将来のCIスクリーンショット(`scree
   1. ECRリポジトリを用意し、リポジトリのルートで `docker build -f generator/Dockerfile --build-arg FFMPEG_SHA256=<ハッシュ> -t folktale-generator .` を実行してイメージをプッシュします。このイメージはクラウド作業環境ではビルドしていません(Dockerがないため)。
   2. `aws cloudformation deploy --stack-name kiro-broadcast-studio-folktale --template-file infra/folktale-generator.yml --region ap-northeast-1 --capabilities CAPABILITY_IAM --parameter-overrides AssetsBucketName=<バケット名> ImageUri=<イメージURI>`
   3. 出力 `InvokePolicyArn` のポリシーをAmplifyアプリのコンピュートロールにアタッチします(このLambda1つだけを呼べます)。
-  4. データベース(Data API)の3つのパラメータは任意です。AmplifyのPostgreSQLが標準のRDS Data APIを公開するかは**未確認**です。空のままなら、ジョブ状態は `job.json`(S3)だけに保存されます。
+  4. このLambdaはPostgreSQLに書き込みません。ジョブ状態と作業ファイルはすべてS3(`job.json` など)に保存されます。データベースのテーブルは読み取り側のために作成されたもので、書き込み経路(ロールやData API)はオーナーの判断と、実際のAmplifyデータベースでの確認が必要な今後の課題です(`design.md`)。
   5. Remotionのライセンス(3人以下など)をオーナーが確認します(`design.md`)。
 - 費用の目安は `.kiro/specs/folktale-programs/design.md` の「Per-tale cost estimate」を参照してください(見積もりであり、実測ではありません)。
 
@@ -97,6 +97,6 @@ A 6 MB request cap applies to requests through the app. Large files (future audi
   1. Create an ECR repository, run `docker build -f generator/Dockerfile --build-arg FFMPEG_SHA256=<hash> -t folktale-generator .` from the repository root and push the image. The image has NOT been built in the cloud workspace (no Docker there).
   2. `aws cloudformation deploy --stack-name kiro-broadcast-studio-folktale --template-file infra/folktale-generator.yml --region ap-northeast-1 --capabilities CAPABILITY_IAM --parameter-overrides AssetsBucketName=<bucket-name> ImageUri=<image-uri>`
   3. Attach the policy in the output `InvokePolicyArn` to the Amplify app compute role (it can invoke this one function only).
-  4. The three database parameters are optional. It is **UNVERIFIED** that Amplify PostgreSQL exposes the standard RDS Data API. With them empty, job state lives only in `job.json` in S3.
+  4. This Lambda does not write to PostgreSQL. Job state and work files live only in S3 (`job.json` and the other files). The database tables exist for the read side; a write path (a role, the Data API) is a follow-up that needs an owner decision and verification on a real Amplify database (`design.md`).
   5. The owner confirms the Remotion license status (3 people or fewer, and so on; see `design.md`).
 - For cost, see "Per-tale cost estimate" in `.kiro/specs/folktale-programs/design.md` (an estimate, not a measurement).

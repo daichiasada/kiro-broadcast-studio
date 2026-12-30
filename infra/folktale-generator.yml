@@ -25,22 +25,6 @@ Parameters:
   PollyVoiceId:
     Type: String
     Default: Joanna
-  DbResourceArn:
-    Type: String
-    Default: ''
-    Description: Optional. ARN of the database for the RDS Data API. UNVERIFIED that Amplify PostgreSQL offers it; leave empty to keep job state in S3 only.
-  DbSecretArn:
-    Type: String
-    Default: ''
-  DbName:
-    Type: String
-    Default: ''
-
-Conditions:
-  HasDb: !And
-    - !Not [!Equals [!Ref DbResourceArn, '']]
-    - !Not [!Equals [!Ref DbSecretArn, '']]
-    - !Not [!Equals [!Ref DbName, '']]
 
 Resources:
   LogGroup:
@@ -97,21 +81,6 @@ Resources:
                   - logs:CreateLogStream
                   - logs:PutLogEvents
                 Resource: !Sub '${LogGroup.Arn}:*'
-  DbAccessPolicy:
-    Type: AWS::IAM::Policy
-    Condition: HasDb
-    Properties:
-      PolicyName: folktale-generator-db
-      Roles: [!Ref GeneratorRole]
-      PolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Action: rds-data:ExecuteStatement
-            Resource: !Ref DbResourceArn
-          - Effect: Allow
-            Action: secretsmanager:GetSecretValue
-            Resource: !Ref DbSecretArn
 
   GeneratorFunction:
     Type: AWS::Lambda::Function
@@ -133,9 +102,6 @@ Resources:
           BEDROCK_REGION: !Ref AWS::Region
           BEDROCK_MODEL_ID: !Ref BedrockModelId
           POLLY_VOICE_ID: !Ref PollyVoiceId
-          DB_RESOURCE_ARN: !If [HasDb, !Ref DbResourceArn, !Ref 'AWS::NoValue']
-          DB_SECRET_ARN: !If [HasDb, !Ref DbSecretArn, !Ref 'AWS::NoValue']
-          DB_NAME: !If [HasDb, !Ref DbName, !Ref 'AWS::NoValue']
 
   # Asynchronous invokes are never retried by Lambda: the handler records a failure itself and a person decides to run it again.
   GeneratorAsyncConfig:

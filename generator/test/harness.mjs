@@ -2,7 +2,7 @@
 // No AWS call is made and no credentials are used.
 import { cardHtml, textBytes, makeZip, fakeMp3 } from './helpers.mjs'
 import { createHandler } from '../handler.mjs'
-import { createJobStore, createS3JobStore } from '../src/store.mjs'
+import { createS3JobStore } from '../src/store.mjs'
 import { createFolktaleReader, createFolktaleWriter } from '../src/s3.mjs'
 
 export const JOB_ID = '11111111-2222-4333-8444-555555555555'
@@ -127,7 +127,7 @@ export function makeEnv(over = {}) {
   const writer = createFolktaleWriter({ client: s3, bucket: 'b', Command: PutCmd })
   const deps = {
     s3: s3deps, model: fakeModel(), polly: fakePolly(), lambda: fakeLambda(), renderPart: fakeRenderer(), fetchImpl: fakeFetch(),
-    store: createJobStore({ fallback: createS3JobStore({ reader, writer }) }), currentYear: 2026, sleep: async () => {},
+    store: createS3JobStore({ reader, writer }), currentYear: 2026, sleep: async () => {},
     ...over,
   }
   const handler = createHandler(deps)

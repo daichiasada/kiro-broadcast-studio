@@ -41,7 +41,7 @@ The owner said to work autonomously and to adopt the recommended default for eve
 ## R3 Retrieval and metadata (RAG)
 - R3.1 The system SHALL split each work into chapter chunks and store chunks, metadata (title, genre, characters, source fields from R1.2) and job state in PostgreSQL through the Data API.
 - R3.2 Search SHALL use Postgres full-text search (`tsvector`). The system SHALL NOT use DynamoDB, a vector database or pgvector.
-- R3.3 New tables SHALL have row-level security: read for authenticated users, write only for the job runner. Tables need `grant` and a mirrored copy in `app/migrations/` (`npm run migrations:sync`). Migrations are an owner gate.
+- R3.3 New tables SHALL have row-level security: read for authenticated users, write only for the job runner. Tables need `grant` and a mirrored copy in `app/migrations/` (`npm run migrations:sync`). Migrations are an owner gate. Status (Refs #197): the tables are read-side only for now. Chunks, metadata and job state are stored in S3 work files, and a runner write path to PostgreSQL is a follow-up (design.md, "Postgres write path").
 
 ## R4 Translation
 - R4.1 The system SHALL translate the full text Japanese to English with no omission and no summarising.

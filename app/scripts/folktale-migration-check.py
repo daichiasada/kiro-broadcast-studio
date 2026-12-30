@@ -1,4 +1,5 @@
 """Applies all migrations to a throw-away local PostgreSQL and checks the folktale RLS, grants and full-text search.
+The folktale tables are read-only for clients: there is no write role (a runner write path is a follow-up).
 
 This is NOT the Amplify database. It stubs what Amplify provides (roles authenticated and anon, auth."user", auth.uid())
 so the SQL, the generated tsvector, the GIN index and the policies run without an Amplify backend.
@@ -8,7 +9,6 @@ Needs a running PostgreSQL (not as root) and psql on PATH (or PSQL=/path/to/psql
   PGHOST=/path/to/socket-dir PGUSER=postgres python3 scripts/folktale-migration-check.py
 """
 import glob
-import json
 import os
 import re
 import subprocess
@@ -30,26 +30,6 @@ create function auth.uid() returns text language sql stable as $$ select nullif(
 grant usage on schema auth, public to authenticated, anon;
 grant execute on function auth.uid() to authenticated, anon;
 """
-
-STORE_DUMP = '''
-import { createDataApiStore, makeJob } from './src/store.mjs'
-const out = []
-const store = createDataApiStore({ execute: async (sql, params) => { out.push({ name: out.length, sql, params }); return [] } })
-const names = []
-await store.saveWork({ workId: '628', title: "ごん狐 'quoted'", titleEn: 'Gon the Fox', author: '新美 南吉', authorDeathYear: 1943, copyrightField: 'not-listed', cardUrl: 'https://www.aozora.gr.jp/cards/000121/card628.html', genre: 'Folk tale', summary: 's' })
-names.push('saveWork')
-await store.saveChunks('628', [{ ord: 0, ja: 'ごん狐は一人ぼっち。', en: 'Gon was alone.' }, { ord: 1, ja: '二つ目。', en: null }, { ord: 1, ja: '二つ目。', en: 'Second.' }])
-names.push('saveChunks 0', 'saveChunks 1', 'saveChunks 1 again')
-const job = makeJob({ jobId: '11111111-2222-4333-8444-555555555555', workId: '628', stage: 'render', state: 'running', partDone: 1, partTotal: 2 })
-await store.saveJob(job)
-await store.saveJob({ ...job, stage: 'done', state: 'succeeded' })
-names.push('saveJob running', 'saveJob done')
-await store.loadJob('628', job.jobId)
-names.push('loadJob')
-await store.publishWork('628')
-names.push('publishWork')
-console.log(JSON.stringify(out.map((c, i) => ({ ...c, name: names[i] }))))
-'''
 
 failures = []
 
@@ -116,32 +96,11 @@ def main(db):
         except RuntimeError:
             check(name, True)
 
-    out = as_role('folktale_runner', '', "update public.folktale_jobs set state='running', stage='translate' where aozora_id='628'")
-    check('runner can update jobs', 'UPDATE 2' in out)
-    out = as_role('folktale_runner', '', 'select count(*) from public.folktale_works')
-    check('runner sees draft and published works', re.search(r'^\s*2\s*$', out, re.M) is not None)
-    out = as_role('folktale_runner', '', "insert into public.folktale_chunks (work_id,position,ja_text) select id,1,'続き' from public.folktale_works where aozora_id='999'")
-    check('runner can insert chunks', 'INSERT 0 1' in out)
-
-    # The generator's own SQL (generator/src/store.mjs), run as the runner role against the real tables.
-    dump = subprocess.run(['node', '--input-type=module', '-e', STORE_DUMP], capture_output=True, text=True, cwd=os.path.join(here, '..', '..', 'generator'))
-    if dump.returncode != 0:
-        raise RuntimeError(dump.stderr)
-    lit = lambda v: 'null' if v is None else (str(v) if isinstance(v, int) else "'" + str(v).replace("'", "''") + "'")
-    sqls = []
-    for call in json.loads(dump.stdout):
-        sql = re.sub(r'(?<!:):([a-zA-Z]+)', lambda m: lit(call['params'][m.group(1)]), call['sql'])
-        sqls.append(sql)
-        try:
-            as_role('folktale_runner', '', sql)
-            check('store.mjs ' + call['name'] + ' runs as runner', True)
-        except RuntimeError as e:
-            print(e)
-            check('store.mjs ' + call['name'] + ' runs as runner', False)
-    # All calls in one transaction (rolled back), then look at the result: positions 0 and 1 only, the repeat did not add a row.
-    out = as_role('folktale_runner', '', '; '.join(sqls) + "; select count(*) as n, max(en_text) filter (where position = 1) as second from public.folktale_chunks c join public.folktale_works w on w.id = c.work_id where w.aozora_id = '628'; select status from public.folktale_works where aozora_id = '628'")
-    check('store.mjs saveChunks upserts by position (2 rows, repeat did not add one)', re.search(r'^\s*2 \| Second\.\s*$', out, re.M) is not None)
-    check('store.mjs publishWork sets published', re.search(r'^\s*published\s*$', out, re.M) is not None)
+    # The migration uses only what the first migration uses: no role creation, no custom role in policies or grants.
+    # (The first attempt failed on the Amplify preview with MIGRATION_FAILED; the cause is inferred to be create role.)
+    sql_text = re.sub(r'--[^\n]*', '', open(os.path.join(here, '..', 'migrations', '20261230120000_create_folktale_tables.sql'), encoding='utf-8').read())
+    check('migration has no create role, folktale_runner or alter role', re.search(r'create\s+role|alter\s+role|folktale_runner|\bpg_roles\b', sql_text, re.I) is None)
+    check('no custom role exists in the database', int(re.search(r'^\s*(\d+)\s*$', run("select count(*) from pg_roles where rolname = 'folktale_runner'"), re.M).group(1)) == 0)
 
     q = "select count(*) from public.folktale_chunks where tsv @@ plainto_tsquery('simple', '%s')"
     for term, want in [('fox', 1), ('lonely', 1), ('ごん狐は一人ぼっちの小狐でした。', 1), ('absent', 0)]:

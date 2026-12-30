@@ -1,17 +1,9 @@
 -- Folktale programs (Refs #197): works, text chunks (Japanese and English, full-text search) and generator jobs.
 -- Forward-only and additive: no existing table or column changes, so the previous app version keeps working.
 -- Reads: authenticated users see published works and their chunks, and only their own jobs.
--- Writes: only the job runner role (the standalone generator Lambda, infra/folktale-generator.yml). Never anon.
+-- Writes: no write policy or grant for any client role, so RLS denies every insert, update and delete. A runner write path is a follow-up.
 -- Full-text search uses the 'simple' config: it does not split Japanese into words, so Japanese search matches
 -- whole runs of characters. No vector column, no extension.
-
-do $$
-begin
-  if not exists (select 1 from pg_roles where rolname = 'folktale_runner') then
-    create role folktale_runner nologin;
-  end if;
-end
-$$;
 
 create table public.folktale_works (
   id                bigint generated always as identity primary key,
@@ -67,13 +59,6 @@ create policy folktale_chunks_select on public.folktale_chunks for select to aut
   using (exists (select 1 from public.folktale_works w where w.id = work_id and w.status = 'published'));
 create policy folktale_jobs_select on public.folktale_jobs for select to authenticated using ((select auth.uid()) = requested_by);
 
-create policy folktale_works_runner on public.folktale_works for all to folktale_runner using (true) with check (true);
-create policy folktale_chunks_runner on public.folktale_chunks for all to folktale_runner using (true) with check (true);
-create policy folktale_jobs_runner on public.folktale_jobs for all to folktale_runner using (true) with check (true);
-
 grant select on public.folktale_works to authenticated;
 grant select on public.folktale_chunks to authenticated;
 grant select on public.folktale_jobs to authenticated;
-grant select, insert, update, delete on public.folktale_works to folktale_runner;
-grant select, insert, update, delete on public.folktale_chunks to folktale_runner;
-grant select, insert, update, delete on public.folktale_jobs to folktale_runner;

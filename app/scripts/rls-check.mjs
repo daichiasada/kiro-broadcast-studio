@@ -27,7 +27,7 @@ const spoof = await b.from('kiros').insert({ slug: 'x', room: 'y', owner_id: 'so
 console.log('spoofed owner_id insert rejected:', !!spoof.error)
 if (res.own !== 1 || res.other !== 0 || res.anon !== 0 || !spoof.error) process.exit(1)
 
-// Folktale tables (migration 20261230120000): only the job runner role writes. A guest cannot insert, update or delete,
+// Folktale tables (migration 20261230120000): no client role has a write policy or grant. A guest cannot insert, update or delete,
 // and anon reads nothing. A guest reads only published works (none exist until the generator publishes one).
 const work = { aozora_id: '628', title: 't', author: 'a', author_death_year: 1943, copyright_field: 'not-listed', card_url: 'https://www.aozora.gr.jp/cards/000121/card628.html' }
 const writes = {

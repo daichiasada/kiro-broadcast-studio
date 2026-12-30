@@ -259,13 +259,3 @@ test('a render that outlasts the time left is failed and recorded before the pla
   assert.match(job.error, /^render_failed: /)
   assert.ok(!s3.objects.has(manifestKey(WORK)))
 })
-
-test('a failed database index write is logged and shown as a job warning', async () => {
-  const logs = []
-  const { s3, deps, run } = makeEnv({ log: (l) => logs.push(l) })
-  deps.store.index = async () => false
-  const rs = await run(ev())
-  assert.equal(last(rs).status, 'succeeded')
-  assert.ok(s3.json(jobKey(WORK)).warnings.includes('db_index_failed:publishWork'))
-  assert.ok(logs.some((l) => l.errorCode === 'db_index_failed' && l.method === 'publishWork'))
-})

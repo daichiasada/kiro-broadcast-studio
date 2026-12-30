@@ -13,7 +13,7 @@ Folktale program generator (Refs #197). Pure ESM modules; the AWS SDK and `@remo
 | `characters.mjs` | Kiro-style SVG characters from the app's `kiroGhost.ts`, validated against `brand.md` |
 | `manifest.mjs`, `keys.mjs`, `s3.mjs` | `folktale` manifest, key rules, reader and writer limited to `programs/folktales/` |
 | `scenes.mjs` | Narration timing to caption cues (`.vtt` and burned captions share them) and scenes for the Remotion composition |
-| `store.mjs` | Job state and text index: PostgreSQL through an injected `execute`, `job.json` in S3 as fallback |
+| `store.mjs` | Job state in `job.json` in S3 (no PostgreSQL writes; the tables are read-side only) |
 | `handler.mjs` | Lambda handler: staged, resumable, self-invoking, keys-only result, full-coverage gate before the manifest |
 | `render.mjs` | Remotion render through injected `renderMedia`, then two-pass loudnorm (-24 LUFS, TP -2, LRA 7) |
 | `lambda-deps.mjs`, `Dockerfile` | Real AWS clients and the container image (neither run in the cloud workspace) |

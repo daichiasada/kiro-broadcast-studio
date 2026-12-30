@@ -63,7 +63,7 @@ const json = (v) => JSON.stringify(v)
  *  model: { complete({ system, prompt, maxTokens }) }            Bedrock Converse wrapper (createConverseModel)
  *  polly: { client, Command, voiceId?, engine? }
  *  lambda: { client, Command, functionName }                      self-invoke for the next stage
- *  store: job store (createJobStore)                              state and text index
+ *  store: job store (createS3JobStore)                            job state in job.json (S3)
  *  renderPart: async ({ workId, part, characters, audio, title, credits }) => { video: Buffer, loudness }   (render.mjs createRenderer)
  *  fetchImpl, currentYear, maxPartSeconds, remainingMs, sleep, log   optional
  */
@@ -98,7 +98,7 @@ export function createHandler(deps) {
   const loadWork = async (workId) => ({ ...(await must(workFileKey(workId, 'source'))), pinned: isPinnedWork(workId) })
 
   const stages = {
-    async fetch({ workId, index }) {
+    async fetch({ workId }) {
       if (await reader.exists(workFileKey(workId, 'source'))) return { done: true }
       let work
       try {
@@ -107,7 +107,6 @@ export function createHandler(deps) {
         throw new StageError(e instanceof LicenseError ? 'license' : 'fetch_failed', e.message)
       }
       await writer.put(workFileKey(workId, 'source'), json(work))
-      await index('saveWork', work)
       return { done: true }
     },
 
@@ -120,7 +119,7 @@ export function createHandler(deps) {
       return { done: true }
     },
 
-    async metadata({ workId, index }) {
+    async metadata({ workId }) {
       if (await reader.exists(workFileKey(workId, 'metadata'))) return { done: true }
       const work = await loadWork(workId)
       let metadata
@@ -129,11 +128,10 @@ export function createHandler(deps) {
       const art = []
       for (const c of characters) art.push(await writer.put(artKey(workId, c.slug, 'svg'), c.svg))
       await writer.put(workFileKey(workId, 'metadata'), json({ genre: metadata.genre, summary: metadata.summary, characters, artKeys: art }))
-      await index('saveWork', { ...work, titleEn: ALLOWED_WORKS[workId].titleEn, genre: metadata.genre, summary: metadata.summary })
       return { done: true }
     },
 
-    async translate({ workId, shouldYield, index }) {
+    async translate({ workId, shouldYield }) {
       if (await reader.exists(workFileKey(workId, 'translation'))) return { done: true }
       const work = await loadWork(workId)
       const { chunks } = await must(workFileKey(workId, 'chunks'), 'internal')
@@ -156,7 +154,6 @@ export function createHandler(deps) {
       for (let n = 0; n < slices; n++) items.push(...(await must(translationSliceKey(workId, n), 'internal')).items)
       try { assertTranslationCoverage(chunks, items) } catch (e) { throw new StageError('coverage_failed', e.message) }
       await writer.put(workFileKey(workId, 'translation'), json({ items }))
-      await index('saveChunks', workId, items)
       return { done: true }
     },
 
@@ -246,7 +243,7 @@ export function createHandler(deps) {
     },
 
     /** The full-coverage gate. Nothing is written until every check passes. */
-    async manifest({ workId, index }) {
+    async manifest({ workId }) {
       const gate = (fn) => { try { return fn() } catch (e) { throw new StageError('manifest_gate_failed', e.message) } }
       const work = await loadWork(workId)
       const { chunks } = await must(workFileKey(workId, 'chunks'))
@@ -265,7 +262,6 @@ export function createHandler(deps) {
       }))
       const result = gate(() => buildHandlerResult({ manifest, characterKeys: metadata.artKeys }))
       await writer.put(manifestKey(workId), json(manifest))
-      await index('publishWork', workId)
       return { done: true, result }
     },
   }
@@ -309,14 +305,7 @@ export function createHandler(deps) {
 
       const saveProgress = async (done, total) => { job = makeJob({ ...job, partDone: done, partTotal: total }); job = (await store.saveJob(job)) ?? job }
       const shouldYield = () => remaining() < RESERVE_MS[stage]
-      // Index writes are best effort, but a failed one is logged and shown as a job warning (the S3 files stay the source of truth).
-      const index = async (method, ...args) => {
-        if (await store.index(method, ...args)) return true
-        log({ jobId, workId, stage, errorCode: 'db_index_failed', method })
-        job = makeJob({ ...job, warnings: [...(job.warnings ?? []), `db_index_failed:${method}`] })
-        return false
-      }
-      const outcome = await stages[stage]({ workId, jobId, job, saveProgress, shouldYield, remaining, index })
+      const outcome = await stages[stage]({ workId, jobId, job, saveProgress, shouldYield, remaining })
 
       if (!outcome.done) {
         await selfInvoke({ workId, jobId, stage, hop: ev.hop + 1 })
