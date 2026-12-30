@@ -9,7 +9,7 @@ Use "Start with a fresh station" at the bottom to reset.
 If the first load is slow, the backend is waking up (it sleeps when idle).
 
 ## Content policy
-Programs and CM updates come from official AWS and Kiro sources only (aws.amazon.com, docs.aws.amazon.com, kiro.dev and the official Kiro videos). Videos are embedded unchanged with credit. Blog posts are retold in our own words with a link. See `app/shared/programs.json` and `app/shared/updates.json`.
+Programs and CM updates come from official AWS and Kiro sources only (aws.amazon.com, docs.aws.amazon.com, kiro.dev and the official Kiro videos). Videos are embedded unchanged with credit. Blog posts are retold in our own words with a link. One exception (spec change, needs owner approval, Refs #197): Japanese folktale programs may use public-domain works from Aozora Bunko (aozora.gr.jp) only. Each work is pinned by its Aozora work ID, and we record the author, the author's death year and Aozora's copyright field. Works with a copyright mark are excluded. We translate and narrate them ourselves and credit the original work and its Aozora card. Article text of index sites such as miscdot.com is never copied. See `.kiro/specs/folktale-programs/`. See `app/shared/programs.json` and `app/shared/updates.json`.
 
 ## Breaking news
 The server reads the public AWS Health Dashboard (no account needed). The "AWS Health" beacon in the cloud shows its state. If AWS Health reports a problem in the home Region (Tokyo), or you press "Run a breaking news drill", the station cuts the broadcast and airs an emergency bulletin. Events in other Regions are only listed, never dramatised.
