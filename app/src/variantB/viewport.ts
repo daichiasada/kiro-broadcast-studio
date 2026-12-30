@@ -31,13 +31,13 @@ export interface Metrics {
   scrollHeight: number
 }
 
-/** The part of the town the pane shows, in the view box units of layout.ts. */
-export function viewRect(m: Metrics): Box {
+/** The part of the map the pane shows, in the units of `world` (the city map box; A's town view box by default). */
+export function viewRect(m: Metrics, world: Box = VIEW): Box {
   const sw = Math.max(1, m.scrollWidth)
   const sh = Math.max(1, m.scrollHeight)
   const w = clamp(m.clientWidth / sw, 0, 1)
   const h = clamp(m.clientHeight / sh, 0, 1)
-  return { x: clamp(m.scrollLeft / sw, 0, 1 - w) * VIEW.w + VIEW.x, y: clamp(m.scrollTop / sh, 0, 1 - h) * VIEW.h + VIEW.y, w: w * VIEW.w, h: h * VIEW.h }
+  return { x: clamp(m.scrollLeft / sw, 0, 1 - w) * world.w + world.x, y: clamp(m.scrollTop / sh, 0, 1 - h) * world.h + world.y, w: w * world.w, h: h * world.h }
 }
 
 /** A point in the minimap (fractions 0..1 of its width and height) to the scroll offsets that centre the pane on it. */
