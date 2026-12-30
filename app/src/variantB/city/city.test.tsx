@@ -6,6 +6,7 @@ import { createElement, isValidElement, type ReactElement, type ReactNode } from
 import { KIROS } from '../../catalog'
 import { initialStation } from '../../state/kiroMachine'
 import type { Tile } from '../../awsServices'
+import { KIRO } from '../kiro'
 import { CityMap, LABEL_FONT, LEGEND_FONT } from './CityMap'
 import { HIT_R, kiroPoint } from './CityActors'
 import { CITY_VIEW, DISTRICTS, LEGEND, MIN_CITY_PX, TILE_SLOT_COUNT } from './grid'
@@ -99,7 +100,10 @@ describe('CityMap content (R9.3)', () => {
   it('marks the selection and draws the emergency frame only in an emergency', () => {
     expect(html).not.toContain('emergency-frame')
     expect(render({ emergency: true })).toContain('emergency-frame')
-    expect(render({ selected: 'bld:station' })).toContain('stroke="#c59eff"')
+    const ring = (h: string, id: string) => new RegExp(`data-building="${id}"[^]*?<polygon class="city-ring"[^>]*stroke="([^"]*)"`).exec(h)?.[1]
+    expect(ring(html, 'station')).toBe('none')
+    expect(ring(render({ selected: 'bld:station' }), 'station')).toBe(KIRO.focus)
+    expect(ring(render({ selected: 'bld:station' }), 'agency')).toBe('none')
   })
   it('puts each Kiro in the room it is in, with visitors on their own slot', () => {
     const st = initialStation()

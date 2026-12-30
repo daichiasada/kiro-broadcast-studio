@@ -10,7 +10,7 @@ const town = (page: Page) => page.locator('svg[data-town]')
 test.use({ viewport: { width: 1440, height: 900 } })
 
 test('the town has streets, three buildings, three houses with antennas, a tower and the sign', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.getByRole('img', { name: /^Kiro Town/ })).toBeVisible()
   await expect(town(page)).toHaveAttribute('role', 'img')
   expect(await page.locator('[data-street]').count()).toBeGreaterThanOrEqual(2)
@@ -39,7 +39,7 @@ test('the town has streets, three buildings, three houses with antennas, a tower
 })
 
 test('a building is a button that takes keyboard focus', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await page.locator('[data-building="station"]').focus()
   await page.keyboard.press('Enter')
   // Enter opens the station sheet (R16.16 moves focus to its heading); Esc gives focus back.
@@ -49,7 +49,7 @@ test('a building is a button that takes keyboard focus', async ({ page }) => {
 })
 
 test('every Kiro is drawn once, inside its building or house, with targets of 24 px or more', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(town(page)).toBeVisible()
   await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
   const inBox = (k: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
@@ -79,7 +79,7 @@ test('every Kiro is drawn once, inside its building or house, with targets of 24
 
 test('reduced motion: Kiros jump without a transition', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(town(page)).toBeVisible()
   const durations = await page.locator('.kiro-pos').evaluateAll((els) => els.map((e) => getComputedStyle(e).transitionDuration))
   expect(durations.length).toBe(KIROS.length)
@@ -89,7 +89,7 @@ test('reduced motion: Kiros jump without a transition', async ({ page }) => {
 const sheet = (page: Page) => page.locator('[data-sheet]')
 
 test('Master Control opens the sheet with its persona line; Esc closes it and focus returns to the Kiro', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   const mc = KIROS.find((k) => k.slug === 'master_control')!
   await page.locator('[data-kiro="master_control"]').focus()
   await page.keyboard.press('Enter')
@@ -102,7 +102,7 @@ test('Master Control opens the sheet with its persona line; Esc closes it and fo
 })
 
 test('the close button closes the sheet and returns focus to the building', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await page.locator('[data-building="agency"]').focus()
   await page.keyboard.press('Enter')
   await expect(sheet(page)).toHaveCount(1)
@@ -112,7 +112,7 @@ test('the close button closes the sheet and returns focus to the building', asyn
 })
 
 test('each building opens its own sheet (bld:<id> is observable)', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   const heading: Record<string, RegExp> = { agency: /Ad Agency/, production: /Production Company/, station: /Station schedule/ }
   for (const id of ['agency', 'production', 'station']) {
     await page.locator(`[data-building="${id}"]`).focus()
@@ -129,7 +129,7 @@ test('each building opens its own sheet (bld:<id> is observable)', async ({ page
 })
 
 test('the station sheet shows the program guide and the station log; the player stays on the page', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ })).toBeVisible({ timeout: 45_000 })
   await page.locator('[data-building="station"]').focus()
   await page.keyboard.press('Enter')
@@ -139,7 +139,7 @@ test('the station sheet shows the program guide and the station log; the player 
 })
 
 test('a service tile opens its card in the sheet', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await page.locator('.svc-tile[aria-label^="Amazon Bedrock"]').focus()
   await page.keyboard.press('Enter')
   await expect(sheet(page).getByRole('link', { name: 'Official documentation' })).toBeVisible()
@@ -148,7 +148,7 @@ test('a service tile opens its card in the sheet', async ({ page }) => {
 })
 
 test('at 1440 px the sheet is a side panel and no focused element is fully covered', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await page.locator('[data-building="station"]').focus()
   await page.keyboard.press('Enter')
   const s = sheet(page)
@@ -176,7 +176,7 @@ test('at 1440 px the sheet is a side panel and no focused element is fully cover
 test.describe('narrow', () => {
   test.use({ viewport: { width: 390, height: 844 } })
   test('the sheet is a bottom sheet of 70% of the height or less', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?ui=a')
     await page.locator('[data-building="station"]').focus()
     await page.keyboard.press('Enter')
     await expect(sheet(page)).toHaveAttribute('data-place', 'bottom')
@@ -200,7 +200,7 @@ test.describe('narrow', () => {
 
 test('the tower signal follows the channel, with rings and one flicker at the drill start (R16.3 to R16.5)', async ({ page }) => {
   test.setTimeout(120_000)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   const tower = page.locator('[data-tower]')
   await expect(tower).toHaveAttribute('data-signal', 'off')
   await expect(tower).toHaveAttribute('aria-label', 'Radio tower, off air')
@@ -237,7 +237,7 @@ test('the tower signal follows the channel, with rings and one flicker at the dr
 test('reduced motion: rings are static and never flicker, the signal still changes (R16.5)', async ({ page }) => {
   test.setTimeout(90_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.locator('[data-tower]')).toHaveAttribute('data-signal', 'on', { timeout: 45_000 })
   const names = await page.locator('[data-ring]').evaluateAll((els) => els.map((e) => getComputedStyle(e).animationName))
   expect(names.length).toBeGreaterThan(0)
@@ -252,7 +252,7 @@ test('reduced motion: rings are static and never flicker, the signal still chang
 const station = (page: Page) => page.locator('[data-building="station"]')
 
 test('Enter on the station opens the cutaway with three floors and their layers (R16.10)', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(station(page)).toHaveAttribute('aria-expanded', 'false')
   await expect(station(page)).toHaveAttribute('aria-label', 'Broadcast Station, open the inside view')
   await expect(page.locator('[data-cutaway]')).toHaveCount(0)
@@ -274,7 +274,7 @@ test('Enter on the station opens the cutaway with three floors and their layers 
 })
 
 test('the agency and the production company open cutaways with one room and its layer (R16.10)', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   for (const [id, room, layer] of [['agency', 'Creative Studio', 'Business'], ['production', 'Production Studio', 'Business']]) {
     await page.locator(`[data-building="${id}"]`).focus()
     await page.keyboard.press('Space')
@@ -287,7 +287,7 @@ test('the agency and the production company open cutaways with one room and its 
 })
 
 test('Back to town and Esc close the cutaway and return focus to the building (R16.11)', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await station(page).focus()
   await page.keyboard.press('Enter')
   await expect(station(page)).toHaveAttribute('aria-expanded', 'true')
@@ -305,7 +305,7 @@ test('Back to town and Esc close the cutaway and return focus to the building (R
 })
 
 test('tabbing past the last station Kiro closes the cutaway; a Kiro of the station keeps it open (R16.11)', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await station(page).focus()
   await page.keyboard.press('Enter')
   await expect(station(page)).toHaveAttribute('aria-expanded', 'true')
@@ -319,7 +319,7 @@ test('tabbing past the last station Kiro closes the cutaway; a Kiro of the stati
 })
 
 test('opening and closing a cutaway keeps the same Kiro node (R16.12)', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   const ops = page.locator('[data-kiro="ops"]')
   const handle = await ops.elementHandle()
   const count = await page.locator('[data-kiro]').count()
@@ -335,7 +335,7 @@ test('opening and closing a cutaway keeps the same Kiro node (R16.12)', async ({
 
 test('the drill with the station cutaway open shows the emergency frame and the Breaking news region (R16.13)', async ({ page }) => {
   test.setTimeout(120_000)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.getByRole('button', { name: 'Run a breaking news drill' })).toBeEnabled({ timeout: 30_000 })
   await station(page).focus()
   await page.keyboard.press('Enter')
@@ -348,7 +348,7 @@ test('the drill with the station cutaway open shows the emergency frame and the 
 
 test('reduced motion: the camera moves without a transition (R16.11)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.locator('[data-camera]')).toHaveCSS('transition-duration', '0s')
   await station(page).focus()
   await page.keyboard.press('Enter')
@@ -356,7 +356,7 @@ test('reduced motion: the camera moves without a transition (R16.11)', async ({ 
 })
 
 test('the camera zoom takes 400 ms or less (R16.11)', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   const ms = await page.locator('[data-camera]').evaluate((e) => parseFloat(getComputedStyle(e).transitionDuration) * 1000)
   expect(ms).toBeGreaterThan(0)
   expect(ms).toBeLessThanOrEqual(400)
@@ -366,7 +366,7 @@ test('the camera zoom takes 400 ms or less (R16.11)', async ({ page }) => {
 
 test('the status strip shows its three lines and the sign reads the on-air state in words (R16.14, R16.17)', async ({ page }) => {
   test.setTimeout(120_000)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   const strip = page.locator('[data-status-strip]')
   await expect(strip).toBeVisible()
   await expect(strip).toContainText(/On air: /)
@@ -386,7 +386,7 @@ test('the status strip shows its three lines and the sign reads the on-air state
 })
 
 test('the demo row keeps its three buttons in one row under the strip (R16.19)', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   const strip = (await page.locator('[data-status-strip]').boundingBox())!
   const ys: number[] = []
   for (const name of ['Run the trigger now (demo)', 'Gateway Spike', 'Run a breaking news drill']) {
@@ -398,7 +398,7 @@ test('the demo row keeps its three buttons in one row under the strip (R16.19)',
 })
 
 test('the AWS Health list is on the AWS Health tile card, not in the page (R16.19)', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.getByText('AWS Health (public events)')).toHaveCount(0)
   await page.locator('.svc-tile[aria-label^="AWS Health"]').click({ force: true })
   await expect(sheet(page).getByRole('heading', { name: 'AWS Health (public events)' })).toBeVisible()
@@ -407,7 +407,7 @@ test('the AWS Health list is on the AWS Health tile card, not in the page (R16.1
 
 test('the dock is on the page at 1440 x 900 with the town, and the iframe or dock node survives a sheet and a cutaway (R16.17)', async ({ page }) => {
   test.setTimeout(120_000)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ })).toBeVisible({ timeout: 45_000 })
   const dock = page.locator('[data-onair]')
   const vp = page.viewportSize()!
@@ -439,7 +439,7 @@ test('the dock is on the page at 1440 x 900 with the town, and the iframe or doc
 })
 
 test('150 words or fewer in the first screen with no sheet open (R16.18)', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.locator('[data-status-strip]')).toBeVisible()
   const words = await page.evaluate(() => {
     const dock = document.querySelector('[data-onair]')
@@ -464,7 +464,7 @@ test.describe('narrow dock', () => {
   test.use({ viewport: { width: 390, height: 844 } })
   test('Watch and the On air sign each bring "Skip to the next" into view (R16.17)', async ({ page }) => {
     test.setTimeout(120_000)
-    await page.goto('/')
+    await page.goto('/?ui=a')
     const skip = page.getByRole('button', { name: /Skip to the next (program|break)/ })
     await expect(skip).toBeVisible({ timeout: 45_000 })
     const inView = () =>
@@ -522,7 +522,7 @@ const reachable = async (page: Page) => {
 }
 
 test('1440 x 900: the town, the houses, the strip and the dock fit the first screen; map text is 11 px or more (R16.20, R16.22)', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(town(page)).toBeVisible()
   const vp = page.viewportSize()!
   const boxes = [town(page), page.locator('[data-status-strip]'), page.locator('[data-onair]'), ...['home1', 'home2', 'home3'].map((h) => page.locator(`[data-house="${h}"]`))]
@@ -536,7 +536,7 @@ test('1440 x 900: the town, the houses, the strip and the dock fit the first scr
 })
 
 test('1440 x 900: Tab reaches the 7 tiles, the 3 buildings and every Kiro in reading order (R16.24)', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
   const order = await reachable(page)
   expect(order.filter((o) => o.startsWith('tile:')).length).toBeGreaterThanOrEqual(7)
@@ -550,7 +550,7 @@ test.describe('phone: 390 x 844', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
   test('no sideways page scroll; the pan area starts with the station centered (R16.21)', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?ui=a')
     await expect(town(page)).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
     const pan = page.locator('[data-town-pan]')
@@ -567,7 +567,7 @@ test.describe('phone: 390 x 844', () => {
   })
 
   test('a cutaway fits the pane: no sideways pan, no page overflow, text 11 px or more', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?ui=a')
     await expect(town(page)).toBeVisible()
     for (const id of ['agency', 'production', 'station']) {
       await page.locator(`[data-building="${id}"]`).first().focus()
@@ -589,7 +589,7 @@ test.describe('phone: 390 x 844', () => {
   })
 
   test('the strip stays visible after scrolling down 600 px, and the dock keeps its player mounted (R16.21)', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?ui=a')
     await expect(page.locator('[data-onair]')).toHaveCount(1)
     await page.evaluate(() => {
       ;(window as unknown as { __dock: Element | null }).__dock = document.querySelector('[data-onair]')
@@ -604,7 +604,7 @@ test.describe('phone: 390 x 844', () => {
   })
 
   test('map text and bubbles are 11 px or more; targets are 24 px or more (R16.22, R16.23)', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?ui=a')
     await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
     for (const t of await mapTextSizes(page)) expect(t.px, t.what).toBeGreaterThanOrEqual(11)
     for (const k of KIROS) {
@@ -621,7 +621,7 @@ test.describe('phone: 390 x 844', () => {
   })
 
   test('tile text stays inside its tile', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?ui=a')
     const bad = await page.evaluate(() =>
       Array.from(document.querySelectorAll('.svc-tile')).flatMap((g) => {
         const r = g.querySelector('rect')!.getBoundingClientRect()
@@ -632,7 +632,7 @@ test.describe('phone: 390 x 844', () => {
   })
 
   test('Tab reaches the 7 tiles, the 3 buildings and every Kiro; Enter opens a sheet (R16.24)', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?ui=a')
     await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
     const order = await reachable(page)
     expect(order.filter((o) => o.startsWith('tile:')).length).toBeGreaterThanOrEqual(7)
@@ -686,7 +686,7 @@ const pct = (s: Travel) => parseFloat(s.distance)
 
 test('R16.5: the ring burst runs for 5 s at most, then every ring animation has finished and the rings stay still', async ({ page }) => {
   test.setTimeout(120_000)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.locator('[data-tower]')).toHaveAttribute('data-signal', 'on', { timeout: 45_000 })
   await expect(page.getByRole('button', { name: 'Run a breaking news drill' })).toBeEnabled()
   // A change of signal remounts the rings (R16.5), so the burst starts when data-signal turns "news".
@@ -744,7 +744,7 @@ test('R16.5: the ring burst runs for 5 s at most, then every ring animation has 
 })
 
 test('R16.7: with a cutaway open, every Kiro is still drawn once, inside its building, house or the sky', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
   for (const id of ['agency', 'production', 'station']) {
     await page.locator(`[data-building="${id}"]`).focus()
@@ -774,7 +774,7 @@ test('R16.7: with a cutaway open, every Kiro is still drawn once, inside its bui
 
 test('R16.9: the CM tape flies along the street in 3.5 s, then the library shows "aired 0/3"; the CM break shows on the sign; the report envelope flies back; then "aired 1/3"', async ({ page }) => {
   test.setTimeout(170_000)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(skipButton(page)).toBeVisible({ timeout: 45_000 })
   await expect(runTrigger(page)).toBeEnabled({ timeout: 30_000 })
   const flight = sampleTravel(page, TRAVELLER.tape, 30_000)
@@ -825,7 +825,7 @@ test('R16.9: the CM tape flies along the street in 3.5 s, then the library shows
 
 test('R16.9: the program reel flies along the street in 3 s', async ({ page }) => {
   test.setTimeout(90_000)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   const reel = await sampleTravel(page, TRAVELLER.reel, 45_000)
   const flying = reel.filter((s) => s.opacity === 1 && pct(s) > 0 && pct(s) < 100)
   expect(flying.length, 'reel seen between the door and the station').toBeGreaterThan(5)
@@ -836,7 +836,7 @@ test('R16.9: the program reel flies along the street in 3 s', async ({ page }) =
 test('R16.9: reduced motion: tape and reel jump to the station without a transition', async ({ page }) => {
   test.setTimeout(90_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(runTrigger(page)).toBeEnabled({ timeout: 30_000 })
   const reelFlight = sampleTravel(page, TRAVELLER.reel, 40_000)
   const tapeFlight = sampleTravel(page, TRAVELLER.tape, 40_000)
@@ -852,7 +852,7 @@ test('R16.9: reduced motion: tape and reel jump to the station without a transit
 
 test('R16.12: opening and closing a cutaway creates, removes and copies no tape, reel, envelope, Kiro or bubble', async ({ page }) => {
   test.setTimeout(120_000)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(skipButton(page)).toBeVisible({ timeout: 45_000 })
   await expect(runTrigger(page)).toBeEnabled({ timeout: 30_000 })
   await runTrigger(page).click()
@@ -910,7 +910,7 @@ test('R16.12: opening and closing a cutaway creates, removes and copies no tape,
 })
 
 test('R16.15: the production company sheet shows its status and the reports from the station', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await page.locator('[data-building="production"]').focus()
   await page.keyboard.press('Enter')
   const s = sheet(page)
@@ -923,7 +923,7 @@ test('R16.15: the production company sheet shows its status and the reports from
 
 test('R16.17: a YouTube iframe is on air, and it is the same node after a sheet and a cutaway open and close', async ({ page }) => {
   test.setTimeout(170_000)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(skipButton(page)).toBeVisible({ timeout: 45_000 })
   // Skip programs until one with a video is on air. If none ever is, the test fails: it must not pass without an iframe.
   const frame = page.locator('[data-onair] iframe')
@@ -959,7 +959,7 @@ test('R16.17: a YouTube iframe is on air, and it is the same node after a sheet 
 })
 
 test('R16.24: Tab reaches every tile before the first building, tiles left to right, then the buildings in map order', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
   const order = await reachable(page)
   const firstBuilding = order.findIndex((o) => o.startsWith('bld:'))
@@ -979,14 +979,14 @@ test('R16.24: Tab reaches every tile before the first building, tiles left to ri
 // BUG: Engineer Kiro, who lives in the sky, is reached by Tab after the three buildings and the station Kiros
 // (Town.tsx draws every Kiro in KIROS order after the buildings), not with the sky group (R16.24: "the sky first").
 test.fixme('R16.24: Engineer Kiro in the sky is reached by Tab before the buildings', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
   const order = await reachable(page)
   expect(order.indexOf('kiro:engineer')).toBeLessThan(order.findIndex((o) => o.startsWith('bld:')))
 })
 
 test('R16.24: every tile, building, the sign and every Kiro shows a visible focus ring when focused by keyboard', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.locator('[data-kiro]')).toHaveCount(KIROS.length)
   const style = (sel: string, inner: string, props: string[]) =>
     page.locator(sel).first().evaluate((el, a) => { const t = a.inner ? el.querySelector(a.inner)! : el; const cs = getComputedStyle(t); return a.props.map((p) => cs.getPropertyValue(p)) }, { inner, props })
@@ -1030,7 +1030,7 @@ test('R16.24: every tile, building, the sign and every Kiro shows a visible focu
 })
 
 test('R16.24: Space on a tile and on a Kiro opens its sheet without scrolling the page', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await page.locator('.svc-tile[aria-label^="Amazon Bedrock"]').focus()
   await page.keyboard.press('Space')
   await expect(sheet(page).getByRole('link', { name: 'Official documentation' })).toBeVisible()
@@ -1048,7 +1048,7 @@ test('R16.24: Space on a tile and on a Kiro opens its sheet without scrolling th
 })
 
 test('R16.25: streets, trees, lamp posts and windows are aria-hidden', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(town(page)).toBeVisible()
   const found = await page.evaluate(
     ({ tree, lamp, win }) => {
@@ -1077,7 +1077,7 @@ test('R16.25: streets, trees, lamp posts and windows are aria-hidden', async ({ 
 // Low severity: children of role="img" are presentational to assistive technology, so the rings are not exposed in practice.
 test.fixme('R16.25: the radio tower rings are aria-hidden', async ({ page }) => {
   test.setTimeout(90_000)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.locator('[data-tower]')).toHaveAttribute('data-signal', 'on', { timeout: 45_000 })
   const rings = page.locator('[data-ring]')
   expect(await rings.count()).toBeGreaterThan(0)
