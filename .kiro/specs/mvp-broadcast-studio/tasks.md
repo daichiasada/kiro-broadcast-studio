@@ -121,24 +121,24 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
   - [ ] 7.4 Final check of Rules page, then submit before the deadline.
   - [ ] 7.5 Day before judging: open app, `aws amplifygen3 backend resume` if needed.
 
-- [ ] 8. Agent activity viewer (R17). Spec change: needs owner approval (issue #5); open questions Q1 to Q6 are in R17. Nothing here is built yet. The spec pull request carries `pause-automerge` until the owner answers. Gated parts ship as their own pull requests: 8.2 (`app/migrations` and `app/scripts`) and 8.3 (`app/server`). Order: 8.1 first, merged; then 8.2 and 8.3 in parallel (8.3 needs 8.1 merged); then 8.4; then 8.5; then 8.6; then 8.7.
-  - [ ] 8.1 Pure redact and activity builder (R17.4, R17.7, R17.13, R17.20, R17.23). INDEPENDENT, no gate (new files only).
+- [ ] 8. Agent activity viewer (R17). Spec change (issue #5): the owner answered "Kiroに任せる" and accepted Q1 to Q6. Phase A1 (8.1, 8.3, 8.4 in-memory part, 8.5) is built in one change with no migration. Phase A2 (8.2, the persisted parts of 8.4, 8.6 and 8.7) is deferred and needs owner approval for the production schema migration. The server trace (8.3) is included in A1 because it adds no Bedrock call, no resource and no table; it touches `app/server`, so the owner reviews it.
+  - [x] 8.1 Pure redact and activity builder (R17.4, R17.7, R17.13, R17.20, R17.23). INDEPENDENT, no gate (new files only).
     Files: `shared/redact.mjs` (`redact(text)`), `src/activity.ts` (`buildRows`, the batching queue with an injected store, role table `ACTIVITY_AGENTS` with groups), tests next to them.
     Tests: one positive case per pattern of R17.7 and one negative case; unknown fields dropped; 200 and 1000 character cuts with the `truncated` flag; no prompt or reply rows for Master Control, Program Creator, Engineer and Viewers; failing store does not throw and sets the notice once; batch interval of 2 s; every slug of the table exists in `KIROS`.
     Done when: `npm run check` passes.
-  - [ ] 8.2 Migration `agent_activity` with RLS, trim trigger and rls-check update (R17.8, R17.9, R17.11, R17.14). GATED: `app/migrations`, own PR, label for the migration gate. It also edits `app/scripts/rls-check.mjs`, a path that defines what CI checks (`autonomy.md`), so the owner must approve for that reason too. INDEPENDENT of 8.1 and 8.3.
+  - [ ] 8.2 (Phase A2, deferred, needs owner approval) Migration `agent_activity` with RLS, trim trigger and rls-check update (R17.8, R17.9, R17.11, R17.14). GATED: `app/migrations`, own PR, label for the migration gate. It also edits `app/scripts/rls-check.mjs`, a path that defines what CI checks (`autonomy.md`), so the owner must approve for that reason too. INDEPENDENT of 8.1 and 8.3.
     Files: new file in `app/migrations/`, `app/scripts/rls-check.mjs`, and the sync step the repo already uses (`npm run migrations:check`). Do not edit existing migrations.
     Tests: `rls-check.mjs` with two guests (own = 1, other = 0, anon = 0, update denied, delete own only); 205 inserts leave 200; a row older than 7 days of another guest is removed by the next insert while that guest's rows stay unreadable to the inserter.
     Done when: `npm run check` passes and the owner approves the migration.
-  - [ ] 8.3 Server trace in `/api/cm` and `/api/react` (R17.12, R17.21). GATED: `app/server` (paid API path), own PR. No extra Bedrock call, no prompt change, no admin key, no logging of the trace. Needs 8.1 merged first (imports `shared/redact.mjs`); independent of 8.2.
+  - [x] 8.3 Server trace in `/api/cm` and `/api/react` (R17.12, R17.21). GATED: `app/server` (paid API path), own PR. No extra Bedrock call, no prompt change, no admin key, no logging of the trace. Needs 8.1 merged first (imports `shared/redact.mjs`); independent of 8.2.
     Files: `app/server/app.mjs`, `app/server/cmCopy.mjs` only if needed, `app/server/app.test.mjs`.
     Tests: trace present on success and on 502; existing response fields unchanged; fake `generate` is called once; trace passes through `redact`, including masking of an environment variable value.
     Done when: `npm run check` passes and the owner approves the server change.
-  - [ ] 8.4 Writers in the hooks (R17.13, R17.14, R17.20). Needs 8.1; the table (8.2) and the trace (8.3) are not required to merge first, because the helper drops rows silently (R17.13). No gate.
+  - [~] 8.4 (Phase A1 built in memory; reset delete and table write are Phase A2, deferred, owner approval) Writers in the hooks (R17.13, R17.14, R17.20). Needs 8.1; the table (8.2) and the trace (8.3) are not required to merge first, because the helper drops rows silently (R17.13). No gate.
     Files: `src/useCmPipeline.ts`, `src/useProduction.ts`, `src/useChannel.ts`, `src/useHealth.ts`, `src/useEvents.ts`, the reset handler in `src/App.tsx` (delete the rows, then `resetGuest()` from `src/guest.ts`), and a small `src/useActivity.ts` store. Use the `trace` when present.
     Tests: hook level unit tests for one decision row per agent; reset deletes the rows; existing tests unchanged.
     Done when: `npm run check` passes.
-  - [ ] 8.5 Viewer UI with all states (R17.1 to R17.3, R17.5, R17.6, R17.10, R17.15 to R17.19, R17.22). Needs 8.1 and 8.4. No gate.
+  - [~] 8.5 (Phase A1 built: states for empty and error; the reload read and Retry on a table read are Phase A2) Viewer UI with all states (R17.1 to R17.3, R17.5, R17.6, R17.10, R17.15 to R17.19, R17.22). Needs 8.1 and 8.4. No gate.
     First: record the baseline JS gzip size from `npm run build` in the review notes (R17.23).
     Files: `components/ActivityPanel.tsx`, the "Activity" button and layout in `App.tsx`, styles in `index.css` (reduced motion), new colour pairs in `src/town/palette.ts` `TEXT_PAIRS` if any.
     Done when: `npm run check` passes and a screenshot at 1440 x 900 and 390 x 844 is in the review notes.

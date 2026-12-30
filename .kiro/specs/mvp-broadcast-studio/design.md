@@ -160,9 +160,10 @@ One view box of 1200 x 720. Everything in it is pure data with unit tests.
 - No AWS logo or service icon: tiles stay text (factory gate). No Kiro logo in the town; characters follow `brand.md` decision 2.
 
 ## Agent activity viewer (R17)
-Spec change: needs owner approval (issue #5). Nothing here is built yet. Open questions Q1 to Q6 are in R17. This spec pull request carries `pause-automerge` until the owner answers.
+Spec change (issue #5): the owner answered "Kiroに任せる" and accepted Q1 to Q6 (D1 to D10); the owner approves this spec by merging it. Phase A1 is built: the in-session panel from client state, the additive `trace` on `/api/cm` and `/api/react`, and the shared `redact` (`shared/redact.mjs`). Phase A2 is deferred and needs owner approval because it is a production schema migration: the table, trigger, reload read and the reset delete below. Until A2, rows live in memory only (newest 200 per agent kept, newest 50 shown) and clear on reload.
 
 ### Architecture
+Steps 1 to 3 and 5 are Phase A1 (built); step 3 queue batching, step 4 (table), the reload read and step 6 (reset delete) are Phase A2 (deferred, owner approval). In A1 `record` writes to the in-memory store (`src/useActivity.ts`) only.
 1. Writers. Client hooks (`useCmPipeline`, `useProduction`, `useChannel`, `useHealth`, `useEvents`) call `record(agentSlug, kind, summary, detail)` from `src/activity.ts` (R17.13). The two Bedrock paths also return a sanitized `trace` (R17.12).
 2. Server trace. `/api/cm` and `/api/react` build `trace = { template, params, prompt, reply, latency_ms, tokens, status, error }` from values they already hold (the prompt from `buildCopyPrompt` or `buildPrompt`, the reply text, a timer around the one existing `ConverseCommand`, `res.usage` when present). It is returned on success and on failure (the 502 body gains `trace`). The server never writes the table and holds no admin key (R17.11). `callBedrock` and `callBedrockCm` change from returning text to returning `{ text, usage }`; the injected `generate` and `generateCm` in `app.test.mjs` keep working through a small adapter. The server does not log the trace (R17.21).
 3. Pure helper `src/activity.ts`: `buildRows(source, input)` turns hook input or a trace into rows (allowlisted fields, 200 character summary, 1000 character prompt and reply with a `truncated` flag, 2 KB detail), and `redact(text)` from a shared module used by server and client (`shared/redact.mjs`, new file, imported by both). The queue batches inserts at most every 2 s, under the guest's JWT, through the existing `src/backend.ts` client.
@@ -226,6 +227,7 @@ One `/api/react` call yields one prompt and one reply that all three agents shar
 The factory agents run in kiro-cli and Kiro cloud sessions. Their output holds repo content, tool output and possibly secrets, so it never goes into the guest-facing table (Q1). A later owner-only page can read pull request descriptions, issue comments and the daily report from GitHub. It needs its own requirement, its own gate for the new source, and its own redaction review.
 
 ### Risks
+The Database, trigger and reset items apply to Phase A2 only.
 - Database growth: capped by 200 rows per agent and guest, 2 KB detail, 1000 character texts, and by the 7 day rule across all guests (R17.9). The trim trigger adds work to each insert; batching keeps it to a few inserts per event.
 - Prompt leakage: prompts are built from curated data only. `redact` is a backstop, the allowlist is the main control, and the tests list one case per pattern. Raw prompts are visible to the guest by design (Q2).
 - Server change: `app/server` is an owner-gated paid path. The trace is additive, adds no Bedrock call, and `app.test.mjs` asserts the call count.
