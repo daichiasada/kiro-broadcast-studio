@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject, type UIEvent } from 'react'
-import { BUILDING_BOX, MIN_TOWN_PX, VIEW, type Box, type TownBuildingId } from '../town/layout'
+import { MIN_TOWN_PX, type Box, type TownBuildingId } from '../town/layout'
+import { CITY_VIEW, ENTITIES } from './city/grid'
 import type { StationState } from '../state/kiroMachine'
 import { useReducedMotion } from '../useReducedMotion'
 import { Minimap } from './Minimap'
@@ -20,7 +21,7 @@ const metricsOf = (pan: HTMLElement): Metrics => ({ scrollLeft: pan.scrollLeft, 
 const sameBox = (a: Box, b: Box) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h) < 0.5
 
 /**
- * Zoom and pan around the existing town (R3.3). The town is not changed: a wrapper is made wider (zoom x the pane) and the pane scrolls.
+ * Zoom and pan around the city map (R3.3). The map is not changed: a wrapper is made wider (zoom x the pane) and the pane scrolls.
  * Ctrl + wheel, trackpad pinch, two-finger pinch, + / - / 0 keys and the buttons zoom; dragging and arrow keys pan.
  * While a cutaway is open the zoom is 1, so the cutaway keeps the layout App computes for it.
  */
@@ -32,14 +33,14 @@ export function ZoomPan({ panRef, onPanScroll, openBuilding, station, children }
   const baseH = useRef(0)
   const anchor = useRef<{ fx: number; fy: number; px: number; py: number } | null>(null)
   const recenterStation = useRef(false)
-  const [view, setView] = useState<Box>(VIEW)
+  const [view, setView] = useState<Box>(CITY_VIEW)
   const shownZoom = openBuilding ? 1 : zoom
   const zoomed = shownZoom > 1
 
   const updateView = useCallback(() => {
     const pan = panRef.current
     if (!pan) return
-    const next = viewRect(metricsOf(pan))
+    const next = viewRect(metricsOf(pan), CITY_VIEW)
     setView((cur) => (sameBox(cur, next) ? cur : next))
   }, [panRef])
 
@@ -73,8 +74,7 @@ export function ZoomPan({ panRef, onPanScroll, openBuilding, station, children }
     if (!pan) return
     if (recenterStation.current) {
       recenterStation.current = false
-      const b = BUILDING_BOX.station
-      const mid = (b.x + b.w / 2 - VIEW.x) / VIEW.w
+      const mid = (ENTITIES.station.base.x - CITY_VIEW.x) / CITY_VIEW.w
       pan.scrollLeft = Math.max(0, mid * pan.scrollWidth - pan.clientWidth / 2)
       pan.scrollTop = 0
     } else if (anchor.current) {
@@ -201,7 +201,7 @@ export function ZoomPan({ panRef, onPanScroll, openBuilding, station, children }
             <button type="button" aria-label="Zoom out" title="Zoom out (-)" disabled={shownZoom <= ZOOM_MIN} onClick={() => setZoom(stepZoom(zoomRef.current, -1))}>{'\u2212'}</button>
             <button type="button" aria-label="Reset view" title="Reset view (0)" disabled={shownZoom === 1} onClick={reset}>Reset</button>
           </div>
-          {(view.w < VIEW.w - 1 || view.h < VIEW.h - 1) && <Minimap view={view} onGo={onGo} onNudge={onNudge} />}
+          {(view.w < CITY_VIEW.w - 1 || view.h < CITY_VIEW.h - 1) && <Minimap view={view} onGo={onGo} onNudge={onNudge} />}
         </>
       )}
       <div

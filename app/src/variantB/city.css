@@ -94,7 +94,7 @@
 .city-pan { touch-action: pan-x pan-y; }
 .city-pan[data-zoom]:not([data-zoom='1']) { cursor: grab; }
 .city-pan[data-drag] { cursor: grabbing; user-select: none; }
-.city-pan[data-zoom]:not([data-zoom='1']) svg[data-town] { max-height: none; }
+.city-pan[data-zoom]:not([data-zoom='1']) svg[data-town], .city-pan[data-zoom]:not([data-zoom='1']) svg[data-city-map] { max-height: none; }
 .city-zoombar { position: absolute; top: 8px; right: 8px; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 4px; background: rgb(25 22 29 / 0.92); border: 1px solid var(--c-edge); border-radius: 12px; }
 .city-zoombar button { min-width: 32px; min-height: 32px; padding: 2px 8px; font-size: 14px; font-weight: 700; color: var(--c-text); background: var(--k-raised); border: 1px solid var(--k-accent); border-radius: 8px; }
 .city-zoombar button:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -137,3 +137,9 @@
 
 /* The sheet is light; it must not inherit the light text of the dark chrome. */
 .city [data-sheet] { color: #1c1626; }
+
+.city-beacon { animation: city-blink 1.6s ease-in-out infinite; }
+@keyframes city-blink { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .city-beacon { animation: none; }
+}

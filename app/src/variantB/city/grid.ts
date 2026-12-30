@@ -1,0 +1,253 @@
+import type { RoomId } from '../../catalog'
+import type { ZoneId } from '../kiro'
+
+/**
+ * Layout of the B city (R9.1): an isometric grid of 16 x 12 tiles. Everything here is pure data in tile units, plus
+ * `iso` to project a tile point to the map. It does not read variant A's layout.ts, so A's constants stay untouched.
+ * Slice 4 places Kiros, TVs, service tiles and delivery runners from these tables.
+ *
+ * Tile axes: +gx runs down and to the right, +gy runs down and to the left. The faces a viewer sees are the +gx face
+ * (right) and the +gy face (left), so doors sit on those faces.
+ */
+export const COLS = 16
+export const ROWS = 12
+export const TILE_W = 64
+export const TILE_H = 32
+
+export interface Pt { x: number; y: number }
+/** A rectangle in tile units. */
+export interface Rect { gx: number; gy: number; gw: number; gh: number }
+export interface MapBox { x: number; y: number; w: number; h: number }
+
+export const ORIGIN: Pt = { x: (ROWS * TILE_W) / 2 + 40, y: 150 }
+/** Thickness of the land slab under the city, in map units. */
+export const SLAB = 18
+
+/** A tile point (optionally lifted by `z` map units) to a map point. */
+export const iso = (gx: number, gy: number, z = 0): Pt => ({
+  x: ORIGIN.x + ((gx - gy) * TILE_W) / 2,
+  y: ORIGIN.y + ((gx + gy) * TILE_H) / 2 - z,
+})
+/** The four corners of a rect, back, right, front, left, at height z. */
+export const corners = (r: Rect, z = 0): Pt[] => [iso(r.gx, r.gy, z), iso(r.gx + r.gw, r.gy, z), iso(r.gx + r.gw, r.gy + r.gh, z), iso(r.gx, r.gy + r.gh, z)]
+export const centre = (r: Rect): { gx: number; gy: number } => ({ gx: r.gx + r.gw / 2, gy: r.gy + r.gh / 2 })
+export const overlaps = (a: Rect, b: Rect) => a.gx < b.gx + b.gw && b.gx < a.gx + a.gw && a.gy < b.gy + b.gh && b.gy < a.gy + a.gh
+const rect = (gx: number, gy: number, gw: number, gh: number): Rect => ({ gx, gy, gw, gh })
+
+/** The land margin around the grid, in tiles. */
+export const MARGIN = 0.5
+/** The map box: the land slab, the tallest tower with its mast, and the legend corner. */
+export const CITY_VIEW: MapBox = { x: 0, y: 0, w: ORIGIN.x + ((COLS + MARGIN) * TILE_W) / 2 + (MARGIN * TILE_W) / 2 + 8, h: iso(COLS + MARGIN, ROWS + MARGIN).y + SLAB + 18 }
+/** Smallest map width in CSS px, so that map text is at least `MIN_TEXT_PX` (R16.22 as for A). */
+export const MIN_CITY_PX = 800
+
+// Roads: two vertical and two horizontal one-tile lanes between nine blocks.
+export const ROAD_COLS = [4, 9] as const
+export const ROAD_ROWS = [3, 8] as const
+export const isRoad = (gx: number, gy: number) => (ROAD_COLS as readonly number[]).includes(gx) || (ROAD_ROWS as readonly number[]).includes(gy)
+export const ROADS: Rect[] = [
+  ...ROAD_COLS.map((c) => rect(c, 0, 1, ROWS)),
+  ...ROAD_ROWS.map((r) => rect(0, r, COLS, 1)),
+]
+export const INTERSECTIONS: Rect[] = ROAD_COLS.flatMap((c) => ROAD_ROWS.map((r) => rect(c, r, 1, 1)))
+
+/** Dashed centre lines run between the intersections, in tile points. */
+export interface Lane { from: [number, number]; to: [number, number] }
+export const LANES: Lane[] = (() => {
+  const spans = (cuts: readonly number[], len: number) => {
+    const out: [number, number][] = []
+    let a = 0
+    for (const c of cuts) { out.push([a, c]); a = c + 1 }
+    out.push([a, len])
+    return out
+  }
+  return [
+    ...ROAD_COLS.flatMap((c) => spans(ROAD_ROWS, ROWS).map(([a, b]): Lane => ({ from: [c + 0.5, a], to: [c + 0.5, b] }))),
+    ...ROAD_ROWS.flatMap((r) => spans(ROAD_COLS, COLS).map(([a, b]): Lane => ({ from: [a, r + 0.5], to: [b, r + 0.5] }))),
+  ]
+})()
+
+export type DistrictId = 'broadcast' | 'agency' | 'production' | 'residential' | 'cloud' | 'park' | 'downtown-n' | 'downtown-w' | 'downtown-s'
+export interface District {
+  id: DistrictId
+  zone: ZoneId
+  /** The name drawn on the map and in the legend. */
+  name: string
+  rect: Rect
+  /** Where the label sits, as a tile point and a height in map units (labels float above roofs); null for districts without a label. */
+  label: [number, number, number] | null
+}
+
+export const DISTRICTS: District[] = [
+  { id: 'agency', zone: 'agency', name: 'Creative district', rect: rect(0, 0, 4, 3), label: [1.5, 1, 100] },
+  { id: 'broadcast', zone: 'broadcast', name: 'Broadcast district', rect: rect(5, 0, 4, 3), label: [7, 2.5, 74] },
+  { id: 'cloud', zone: 'cloud', name: 'Cloud services', rect: rect(10, 0, 6, 3), label: [15, 2, 62] },
+  { id: 'production', zone: 'production', name: 'Production lot', rect: rect(0, 4, 4, 4), label: [1.5, 6, 84] },
+  { id: 'downtown-n', zone: 'downtown', name: 'Downtown', rect: rect(5, 4, 4, 4), label: [7, 6.1, 0] },
+  { id: 'park', zone: 'park', name: 'Park', rect: rect(10, 4, 6, 4), label: [14, 4.8, 0] },
+  { id: 'downtown-w', zone: 'downtown', name: 'Downtown', rect: rect(0, 9, 4, 3), label: null },
+  { id: 'downtown-s', zone: 'downtown', name: 'Downtown', rect: rect(5, 9, 4, 3), label: null },
+  { id: 'residential', zone: 'residential', name: 'Residential', rect: rect(10, 9, 6, 3), label: [13, 10, 86] },
+]
+
+/** One entry per zone for the legend, in reading order. */
+export const LEGEND: { zone: ZoneId; name: string }[] = [
+  { zone: 'broadcast', name: 'Broadcast' },
+  { zone: 'agency', name: 'Creative / ads' },
+  { zone: 'production', name: 'Production' },
+  { zone: 'residential', name: 'Residential' },
+  { zone: 'cloud', name: 'Cloud services' },
+  { zone: 'park', name: 'Park' },
+  { zone: 'downtown', name: 'Downtown' },
+]
+
+/** An extruded block: the footprint raised by `h` map units from the base height `z`. */
+export interface Volume {
+  id: string
+  zone: ZoneId
+  rect: Rect
+  h: number
+  z?: number
+  /** Draw hints. `rack` and `home` use shared <defs>. */
+  kind?: 'rack' | 'home'
+}
+
+export type EntityId = 'station' | 'tower' | 'agency' | 'production' | 'home1' | 'home2' | 'home3' | 'datacenter'
+export interface Entity {
+  id: EntityId
+  district: DistrictId
+  name: string
+  footprint: Rect
+  /** Height of the roof in map units. */
+  height: number
+  /** Centre of the footprint on the ground. */
+  base: Pt
+  /** Centre of the roof, where badges and lamps attach. */
+  anchor: Pt
+  /** The door in tile units on a visible face, or null when the building has none (the tower is entered through the hall). */
+  doorTile: [number, number] | null
+  door: Pt | null
+}
+
+const entity = (id: EntityId, district: DistrictId, name: string, footprint: Rect, height: number, doorTile: [number, number] | null): Entity => {
+  const c = centre(footprint)
+  return { id, district, name, footprint, height, base: iso(c.gx, c.gy), anchor: iso(c.gx, c.gy, height), doorTile, door: doorTile ? iso(doorTile[0], doorTile[1]) : null }
+}
+
+const HOME_LOTS: Rect[] = [rect(10, 9, 2, 2), rect(12, 9, 2, 2), rect(14, 9, 2, 2)]
+const homeRect = (lot: Rect): Rect => rect(lot.gx + 0.3, lot.gy + 0.3, 1.4, 1.4)
+export const HOME_HEIGHT = 62
+const homeEntity = (i: number) => entity(`home${i + 1}` as EntityId, 'residential', `Home ${i + 1}`, homeRect(HOME_LOTS[i]), HOME_HEIGHT, [HOME_LOTS[i].gx + 1, HOME_LOTS[i].gy + 1.7])
+
+export const TOWER_HEIGHT = 150
+/** Radio mast above the tower, in map units. */
+export const MAST_HEIGHT = 64
+
+export const ENTITIES: Record<EntityId, Entity> = {
+  station: entity('station', 'broadcast', 'Kiro World Station', rect(5, 2, 4, 1), 54, [7, 3]),
+  tower: entity('tower', 'broadcast', 'Radio tower', rect(6, 0, 2, 2), TOWER_HEIGHT, null),
+  agency: entity('agency', 'agency', 'Ad agency', rect(0, 0, 3, 2), 76, [3, 1]),
+  production: entity('production', 'production', 'Production company', rect(0, 5, 3, 2), 62, [3, 6]),
+  home1: homeEntity(0),
+  home2: homeEntity(1),
+  home3: homeEntity(2),
+  datacenter: entity('datacenter', 'cloud', 'Data center', rect(14, 1, 2, 2), 40, [15, 3]),
+}
+
+/** The top of the radio mast in map units; the tower lamp sits here. */
+export const MAST_TOP: Pt = iso(7, 1, TOWER_HEIGHT + MAST_HEIGHT)
+
+/** Seven rack slots for the service tiles of A, in tile order: id of each tile is assigned in slice 4. */
+export const TILE_SLOT_COUNT = 7
+export interface TileSlot { index: number; footprint: Rect; /** Front top of the rack, where the tile badge attaches. */ anchor: Pt }
+export const RACK_HEIGHT = 36
+export const TILE_SLOTS: TileSlot[] = [[10, 0], [11, 0], [12, 0], [13, 0], [10, 2], [11, 2], [12, 2]].map(([gx, gy], index) => ({
+  index,
+  footprint: rect(gx + 0.1, gy + 0.1, 0.8, 0.8),
+  anchor: iso(gx + 0.5, gy + 0.5, RACK_HEIGHT),
+}))
+
+export const VOLUMES: Volume[] = [
+  // Broadcast: the hall, the two stage tower and the uplink dish base.
+  { id: 'station', zone: 'broadcast', rect: ENTITIES.station.footprint, h: ENTITIES.station.height },
+  { id: 'tower-base', zone: 'broadcast', rect: ENTITIES.tower.footprint, h: 84 },
+  { id: 'tower-top', zone: 'broadcast', rect: rect(6.4, 0.4, 1.2, 1.2), z: 84, h: TOWER_HEIGHT - 84 },
+  // Creative district: the agency and a billboard.
+  { id: 'agency', zone: 'agency', rect: ENTITIES.agency.footprint, h: ENTITIES.agency.height },
+  { id: 'agency-board', zone: 'agency', rect: rect(0.4, 2.2, 1.8, 0.3), h: 30, z: 6 },
+  // Production lot: the sound stage, trailers and crates.
+  { id: 'production', zone: 'production', rect: ENTITIES.production.footprint, h: ENTITIES.production.height },
+  { id: 'trailer-1', zone: 'production', rect: rect(0.2, 4.1, 1.3, 0.7), h: 16 },
+  { id: 'trailer-2', zone: 'production', rect: rect(1.8, 4.1, 1.1, 0.7), h: 16 },
+  { id: 'crates', zone: 'production', rect: rect(0.4, 7.2, 0.8, 0.6), h: 12 },
+  // Cloud services: seven racks, the hall and two cooling stacks.
+  ...TILE_SLOTS.map((s): Volume => ({ id: `rack-${s.index + 1}`, zone: 'cloud', rect: s.footprint, h: RACK_HEIGHT, kind: 'rack' })),
+  { id: 'datacenter', zone: 'cloud', rect: ENTITIES.datacenter.footprint, h: ENTITIES.datacenter.height },
+  { id: 'stack-1', zone: 'cloud', rect: rect(14.2, 0.15, 0.8, 0.8), h: 96 },
+  { id: 'stack-2', zone: 'cloud', rect: rect(15.05, 0.15, 0.7, 0.7), h: 72 },
+  // Residential: three homes.
+  ...(['home1', 'home2', 'home3'] as const).map((id): Volume => ({ id, zone: 'residential', rect: ENTITIES[id].footprint, h: HOME_HEIGHT, kind: 'home' })),
+  // Downtown filler blocks.
+  { id: 'dn-1', zone: 'downtown', rect: rect(5.4, 4.4, 1.6, 1.4), h: 50 },
+  { id: 'dn-2', zone: 'downtown', rect: rect(7.3, 4.3, 1.3, 1.6), h: 88 },
+  { id: 'dn-3', zone: 'downtown', rect: rect(5.3, 6.4, 1.5, 1.3), h: 34 },
+  { id: 'dn-4', zone: 'downtown', rect: rect(7.2, 6.5, 1.5, 1.2), h: 58 },
+  { id: 'dw-1', zone: 'downtown', rect: rect(0.3, 9.3, 1.5, 1.3), h: 44 },
+  { id: 'dw-2', zone: 'downtown', rect: rect(2.1, 9.3, 1.5, 1.5), h: 70 },
+  { id: 'dw-3', zone: 'downtown', rect: rect(0.5, 11, 1.3, 0.8), h: 28 },
+  { id: 'ds-1', zone: 'downtown', rect: rect(5.3, 9.3, 1.3, 1.5), h: 60 },
+  { id: 'ds-2', zone: 'downtown', rect: rect(7, 9.4, 1.6, 1.2), h: 38 },
+  { id: 'ds-3', zone: 'downtown', rect: rect(5.4, 11, 2, 0.8), h: 24 },
+]
+
+/** The plaza of the park: a pond and the trees, in tile points. */
+export const POND: Rect = rect(12, 5, 2, 2)
+export const TREES: [number, number][] = [
+  [10.6, 4.6], [11.5, 6.4], [10.7, 7.3], [12.2, 4.4], [14.8, 4.6], [15.1, 6.2], [14.6, 7.4], [11.4, 5.5], [13, 7.6], [14.6, 5.4], [10.5, 5.9], [13.4, 4.5],
+]
+/** Street trees in the residential lots and at the agency, in tile points. */
+export const YARD_TREES: [number, number][] = [[10.2, 11.4], [13.7, 11.4], [15.7, 10.2], [3.5, 2.5]]
+
+/**
+ * Where the Kiros of each room stand, as tile points on free ground (never inside a block). The first spot is the main one.
+ * Every room of catalog.ts has at least one spot; the master and infrastructure room has two for its two Kiros.
+ */
+export const KIRO_SPOT_TILE: Record<RoomId, [number, number][]> = {
+  cloud: [[12.5, 1.5]],
+  agency: [[3.5, 1.5]],
+  production: [[3.5, 6.5]],
+  home1: [[11, 11.5]],
+  home2: [[13, 11.5]],
+  home3: [[15, 11.5]],
+  programming: [[5.5, 1.5]],
+  gateway: [[8.5, 1.5]],
+  infra: [[5.5, 0.5], [8.5, 0.5]],
+}
+export const KIRO_SPOTS: Record<RoomId, Pt[]> = Object.fromEntries(
+  Object.entries(KIRO_SPOT_TILE).map(([room, tiles]) => [room, tiles.map(([gx, gy]) => iso(gx, gy))]),
+) as Record<RoomId, Pt[]>
+
+/** The TV of each home: a screen on the right face of the house, in map units. Slice 4 draws it. */
+export const HOME_TV: Record<'home1' | 'home2' | 'home3', Pt> = {
+  home1: iso(HOME_LOTS[0].gx + 1.7, HOME_LOTS[0].gy + 1, 24),
+  home2: iso(HOME_LOTS[1].gx + 1.7, HOME_LOTS[1].gy + 1, 24),
+  home3: iso(HOME_LOTS[2].gx + 1.7, HOME_LOTS[2].gy + 1, 24),
+}
+
+/** Road runs of the two deliveries to the station, in tile points: from the sender's door along the road to the station door. */
+const roadTo = (door: [number, number]): [number, number][] => [door, [4.5, door[1]], [4.5, 3.5], [7, 3.5], [7, 3]]
+export const DELIVERY_TILE: Record<'agency' | 'production', [number, number][]> = {
+  agency: roadTo([3, 1]),
+  production: roadTo([3, 6]),
+}
+export const DELIVERY: Record<'agency' | 'production', Pt[]> = {
+  agency: DELIVERY_TILE.agency.map(([gx, gy]) => iso(gx, gy)),
+  production: DELIVERY_TILE.production.map(([gx, gy]) => iso(gx, gy)),
+}
+
+/** Every rect that blocks standing: blocks, racks and the pond. */
+export const SOLIDS: Rect[] = [...VOLUMES.map((v) => v.rect), POND]
+/** The tile under a tile point. */
+export const tileOf = (gx: number, gy: number): Rect => rect(Math.floor(gx), Math.floor(gy), 1, 1)
+/** True when a tile point is on the grid and not inside a block. */
+export const isFree = (gx: number, gy: number) => gx >= 0 && gy >= 0 && gx < COLS && gy < ROWS && !SOLIDS.some((s) => overlaps(s, tileOf(gx, gy)))

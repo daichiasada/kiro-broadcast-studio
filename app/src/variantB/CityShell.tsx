@@ -7,6 +7,7 @@ import { BuildMenu } from './BuildMenu'
 import { NewsTicker } from './NewsTicker'
 import { SelectionCard } from './SelectionCard'
 import { TopHud } from './TopHud'
+import { CityMap } from './city/CityMap'
 import { ZoomPan } from './ZoomPan'
 import { tickerItems } from './ticker'
 import { selectionSummary } from './tooltip'
@@ -14,7 +15,7 @@ import { themeVars } from './theme'
 import type { CityProps } from './types'
 import './city.css'
 
-/** Variant B entry (lazy chunk). City-sim chrome around the existing town, dock and sheet. Same data and handlers as A. */
+/** Variant B entry (lazy chunk). City-sim chrome around the city map (A's town is kept for the cutaway), dock and sheet. Same data and handlers as A. */
 export default function CityShell(p: CityProps) {
   const [hidden, setHidden] = useState<string | null>(null)
   const log = p.sheet.station.log
@@ -44,7 +45,7 @@ export default function CityShell(p: CityProps) {
               <button type="button" data-back-to-town className="city-back" onClick={p.onBack}>Back to town</button>
             )}
             <ZoomPan panRef={p.panRef} onPanScroll={p.onPanScroll} openBuilding={p.openBuilding} station={p.town.station}>
-              <Town {...p.town} />
+              {p.openBuilding ? <Town {...p.town} /> : <CityMap />}
             </ZoomPan>
             <SelectionCard tip={hidden === p.town.selected ? null : selectionSummary(p.town.selected, p.town.station)} onClear={() => setHidden(p.town.selected)} />
           </section>

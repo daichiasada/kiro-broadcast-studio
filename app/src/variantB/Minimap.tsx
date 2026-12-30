@@ -1,7 +1,7 @@
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { BUILDING_BOX, GROUND_PARK, HOUSE_BOX, STREETS, TREES, VIEW, type Box } from '../town/layout'
-import { PALETTE } from '../town/palette'
-import { KIRO } from './kiro'
+import type { Box } from '../town/layout'
+import { CITY_VIEW, COLS, DISTRICTS, ENTITIES, MARGIN, ROADS, ROWS, SLAB, corners, iso, type Pt } from './city/grid'
+import { CITY, KIRO } from './kiro'
 import { miniPoint } from './viewport'
 
 interface Props {
@@ -13,7 +13,8 @@ interface Props {
   onNudge: (dx: number, dy: number) => void
 }
 
-const R = (b: Box, fill: string, key: string, extra?: object) => <rect key={key} x={b.x} y={b.y} width={b.w} height={b.h} fill={fill} {...extra} />
+const pts = (a: Pt[]) => a.map((p) => `${p.x.toFixed(0)},${p.y.toFixed(0)}`).join(' ')
+const land = pts([iso(-MARGIN, -MARGIN), iso(COLS + MARGIN, -MARGIN), iso(COLS + MARGIN, ROWS + MARGIN), iso(-MARGIN, ROWS + MARGIN)])
 
 /** A small drawn schematic of the town with the visible area outlined. Click, drag or arrow keys to move the view. */
 export function Minimap({ view, onGo, onNudge }: Props) {
@@ -36,14 +37,12 @@ export function Minimap({ view, onGo, onNudge }: Props) {
       onPointerMove={(e) => { if (e.buttons & 1) go(e, false) }}
       onKeyDown={key}
     >
-      <svg viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} aria-hidden="true" focusable="false">
-        {R(VIEW, PALETTE.ground, 'ground')}
-        {R({ x: 0, y: 0, w: VIEW.w, h: 180 }, PALETTE.sky, 'sky')}
-        {R(GROUND_PARK, PALETTE.tree, 'park', { opacity: 0.55 })}
-        {TREES.map((t, i) => <circle key={`t${i}`} cx={t.x} cy={t.y} r={22} fill={PALETTE.park.pad} />)}
-        {STREETS.map((s) => R(s.box, PALETTE.street, `s${s.id}`))}
-        {(['agency', 'production', 'station'] as const).map((id) => R(BUILDING_BOX[id], PALETTE.building[id], id, { stroke: KIRO.accent, strokeWidth: 8 }))}
-        {(['home1', 'home2', 'home3'] as const).map((id) => R(HOUSE_BOX[id], PALETTE.house, id, { stroke: KIRO.accent, strokeWidth: 6 }))}
+      <svg viewBox={`${CITY_VIEW.x} ${CITY_VIEW.y} ${CITY_VIEW.w} ${CITY_VIEW.h}`} aria-hidden="true" focusable="false">
+        <rect x={0} y={0} width={CITY_VIEW.w} height={CITY_VIEW.h} fill={KIRO.page} />
+        <polygon points={land} fill={CITY.land} stroke={KIRO.accentDeepest} strokeWidth={SLAB / 3} />
+        {DISTRICTS.map((d) => <polygon key={d.id} points={pts(corners(d.rect))} fill={CITY.zone[d.zone].top} opacity={0.8} />)}
+        {ROADS.map((r, i) => <polygon key={i} points={pts(corners(r))} fill={CITY.road} />)}
+        {(['station', 'agency', 'production'] as const).map((id) => <polygon key={id} points={pts(corners(ENTITIES[id].footprint))} fill={KIRO.text} stroke={KIRO.accent} strokeWidth={6} />)}
         <rect data-minimap-view x={view.x} y={view.y} width={view.w} height={view.h} fill="rgb(197 158 255 / 0.2)" stroke={KIRO.accentHi} strokeWidth={14} />
       </svg>
     </button>
