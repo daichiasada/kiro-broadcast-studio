@@ -45,7 +45,7 @@ export default function CityShell(p: CityProps) {
               <button type="button" data-back-to-town className="city-back" onClick={p.onBack}>Back to town</button>
             )}
             <ZoomPan panRef={p.panRef} onPanScroll={p.onPanScroll} openBuilding={p.openBuilding} station={p.town.station}>
-              {p.openBuilding ? <Town {...p.town} /> : <CityMap />}
+              {p.openBuilding ? <Town {...p.town} /> : <CityMap {...p.town} />}
             </ZoomPan>
             <SelectionCard tip={hidden === p.town.selected ? null : selectionSummary(p.town.selected, p.town.station)} onClear={() => setHidden(p.town.selected)} />
           </section>

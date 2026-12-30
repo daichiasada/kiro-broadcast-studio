@@ -4,7 +4,7 @@ import type { ZoneId } from '../kiro'
 /**
  * Layout of the B city (R9.1): an isometric grid of 16 x 12 tiles. Everything here is pure data in tile units, plus
  * `iso` to project a tile point to the map. It does not read variant A's layout.ts, so A's constants stay untouched.
- * Slice 4 places Kiros, TVs, service tiles and delivery runners from these tables.
+ * Kiros, TVs, service tiles and delivery runners are placed from these tables by CityBuildings and CityActors.
  *
  * Tile axes: +gx runs down and to the right, +gy runs down and to the left. The faces a viewer sees are the +gx face
  * (right) and the +gy face (left), so doors sit on those faces.
@@ -19,7 +19,7 @@ export interface Pt { x: number; y: number }
 export interface Rect { gx: number; gy: number; gw: number; gh: number }
 export interface MapBox { x: number; y: number; w: number; h: number }
 
-export const ORIGIN: Pt = { x: (ROWS * TILE_W) / 2 + 40, y: 150 }
+export const ORIGIN: Pt = { x: (ROWS * TILE_W) / 2 + 40, y: 170 }
 /** Thickness of the land slab under the city, in map units. */
 export const SLAB = 18
 
@@ -80,14 +80,14 @@ export interface District {
 
 export const DISTRICTS: District[] = [
   { id: 'agency', zone: 'agency', name: 'Creative district', rect: rect(0, 0, 4, 3), label: [1.5, 1, 100] },
-  { id: 'broadcast', zone: 'broadcast', name: 'Broadcast district', rect: rect(5, 0, 4, 3), label: [7, 2.5, 74] },
-  { id: 'cloud', zone: 'cloud', name: 'Cloud services', rect: rect(10, 0, 6, 3), label: [15, 2, 62] },
+  { id: 'broadcast', zone: 'broadcast', name: 'Broadcast district', rect: rect(5, 0, 4, 3), label: [6.2, 4.05, 0] },
+  { id: 'cloud', zone: 'cloud', name: 'Cloud services', rect: rect(10, 0, 6, 3), label: [13, 3.5, 0] },
   { id: 'production', zone: 'production', name: 'Production lot', rect: rect(0, 4, 4, 4), label: [1.5, 6, 84] },
   { id: 'downtown-n', zone: 'downtown', name: 'Downtown', rect: rect(5, 4, 4, 4), label: [7, 6.1, 0] },
   { id: 'park', zone: 'park', name: 'Park', rect: rect(10, 4, 6, 4), label: [14, 4.8, 0] },
   { id: 'downtown-w', zone: 'downtown', name: 'Downtown', rect: rect(0, 9, 4, 3), label: null },
   { id: 'downtown-s', zone: 'downtown', name: 'Downtown', rect: rect(5, 9, 4, 3), label: null },
-  { id: 'residential', zone: 'residential', name: 'Residential', rect: rect(10, 9, 6, 3), label: [13, 10, 86] },
+  { id: 'residential', zone: 'residential', name: 'Residential', rect: rect(10, 9, 6, 3), label: [11, 8.45, 0] },
 ]
 
 /** One entry per zone for the legend, in reading order. */
@@ -139,12 +139,14 @@ const homeRect = (lot: Rect): Rect => rect(lot.gx + 0.3, lot.gy + 0.3, 1.4, 1.4)
 export const HOME_HEIGHT = 62
 const homeEntity = (i: number) => entity(`home${i + 1}` as EntityId, 'residential', `Home ${i + 1}`, homeRect(HOME_LOTS[i]), HOME_HEIGHT, [HOME_LOTS[i].gx + 1, HOME_LOTS[i].gy + 1.7])
 
-export const TOWER_HEIGHT = 150
+/** The station hall has three floors of this height; the radio tower stands behind it and rises above. */
+export const FLOOR_H = 42
+export const TOWER_HEIGHT = 196
 /** Radio mast above the tower, in map units. */
 export const MAST_HEIGHT = 64
 
 export const ENTITIES: Record<EntityId, Entity> = {
-  station: entity('station', 'broadcast', 'Kiro World Station', rect(5, 2, 4, 1), 54, [7, 3]),
+  station: entity('station', 'broadcast', 'Kiro World Station', rect(5, 2, 4, 1), FLOOR_H * 3, [7, 3]),
   tower: entity('tower', 'broadcast', 'Radio tower', rect(6, 0, 2, 2), TOWER_HEIGHT, null),
   agency: entity('agency', 'agency', 'Ad agency', rect(0, 0, 3, 2), 76, [3, 1]),
   production: entity('production', 'production', 'Production company', rect(0, 5, 3, 2), 62, [3, 6]),
@@ -188,10 +190,10 @@ export const VOLUMES: Volume[] = [
   // Residential: three homes.
   ...(['home1', 'home2', 'home3'] as const).map((id): Volume => ({ id, zone: 'residential', rect: ENTITIES[id].footprint, h: HOME_HEIGHT, kind: 'home' })),
   // Downtown filler blocks.
-  { id: 'dn-1', zone: 'downtown', rect: rect(5.4, 4.4, 1.6, 1.4), h: 50 },
-  { id: 'dn-2', zone: 'downtown', rect: rect(7.3, 4.3, 1.3, 1.6), h: 88 },
+  { id: 'dn-1', zone: 'downtown', rect: rect(5.4, 4.4, 1.6, 1.4), h: 22 },
+  { id: 'dn-2', zone: 'downtown', rect: rect(7.3, 4.3, 1.3, 1.6), h: 26 },
   { id: 'dn-3', zone: 'downtown', rect: rect(5.3, 6.4, 1.5, 1.3), h: 34 },
-  { id: 'dn-4', zone: 'downtown', rect: rect(7.2, 6.5, 1.5, 1.2), h: 58 },
+  { id: 'dn-4', zone: 'downtown', rect: rect(7.2, 6.5, 1.5, 1.2), h: 40 },
   { id: 'dw-1', zone: 'downtown', rect: rect(0.3, 9.3, 1.5, 1.3), h: 44 },
   { id: 'dw-2', zone: 'downtown', rect: rect(2.1, 9.3, 1.5, 1.5), h: 70 },
   { id: 'dw-3', zone: 'downtown', rect: rect(0.5, 11, 1.3, 0.8), h: 28 },
@@ -251,3 +253,21 @@ export const SOLIDS: Rect[] = [...VOLUMES.map((v) => v.rect), POND]
 export const tileOf = (gx: number, gy: number): Rect => rect(Math.floor(gx), Math.floor(gy), 1, 1)
 /** True when a tile point is on the grid and not inside a block. */
 export const isFree = (gx: number, gy: number) => gx >= 0 && gy >= 0 && gx < COLS && gy < ROWS && !SOLIDS.some((s) => overlaps(s, tileOf(gx, gy)))
+
+/**
+ * The three floors of the station hall, top to bottom. Each is a glass band on the front (+gy) face of the hall, from `z`
+ * up by FLOOR_H. Kiros of the floor stand inside the band at the tile x values of `slots`, most used first.
+ */
+export interface Floor { room: 'programming' | 'gateway' | 'infra'; label: string; z: number; slots: number[] }
+export const FLOORS: Floor[] = [
+  { room: 'programming', label: '3F Programming', z: FLOOR_H * 2, slots: [7.9, 8.5, 7.3, 6.7, 6.1] },
+  { room: 'gateway', label: '2F Gateway', z: FLOOR_H, slots: [7.9, 8.5, 7.3, 6.7, 6.1] },
+  { room: 'infra', label: '1F Infra', z: 0, slots: [7.9, 8.5, 7.3, 6.7, 6.1] },
+]
+/** The front face of the hall is the line gy = FLOOR_FACE_GY. */
+export const FLOOR_FACE_GY = ENTITIES.station.footprint.gy + ENTITIES.station.footprint.gh
+/** Where a Kiro stands in the nth slot of a floor: a map point at the floor level. */
+export const floorSpot = (room: Floor['room'], n: number): Pt => {
+  const f = FLOORS.find((x) => x.room === room)!
+  return iso(f.slots[n % f.slots.length], FLOOR_FACE_GY, f.z + 2)
+}

@@ -14,7 +14,9 @@ const LIMIT_BYTES = 21_500
 // Variant B (the city UI, #177) is a React.lazy chunk (src/variantB/CityShell.tsx). Variant A visitors never download it, so the
 // +21.5 kB limit above applies to every other JS file (entry plus shared chunks) and is NOT raised. The B chunk has its own cap:
 // measured about 7.4 kB gzip when added, capped at 12 kB to leave headroom for polish without letting it grow unnoticed.
-const B_CHUNK_LIMIT_BYTES = 12_000
+// Raised to 16,700 in #192 (city content: buildings, homes with TVs, racks, every Kiro, travellers): measured 15,196 bytes gzip plus
+// about 1.5 kB. The owner said limits may be raised (「上限を上げてもYOI」). The entry limit for variant A is unchanged.
+const B_CHUNK_LIMIT_BYTES = 16_700
 const B_CHUNK_SOURCE = 'src/variantB/CityShell.tsx'
 
 // Dependency lists at the end of R16 (review-notes section 2: no change since 0177e87^).
