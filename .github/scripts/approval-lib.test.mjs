@@ -115,3 +115,16 @@ test('unticked checkbox lines are ignored in any list style; ticked ones are kep
   assert.deepEqual(matchApproval('* [ ] delete the production database\n1. [ ] add login'), []);
   assert.deepEqual(matchApproval('- [X] delete the production database'), ['deletion', 'production-data']);
 });
+
+test('lines stating that no approval condition applies are ignored', () => {
+  const ja = '承認条件には該当しません(AWS リソースの新規作成、削除、認証の変更なし)';
+  const en = 'No approval condition applies (no new AWS resource, deletion or auth change)';
+  assert.deepEqual(matchApproval(ja), []);
+  assert.deepEqual(matchApproval(en), []);
+  assert.equal(decideApproval({ labels: ['kiro'], title: 'Tile props', body: `${ja}\n${en}` }).action, 'none');
+});
+
+test('the no-condition exemption covers only that line', () => {
+  const body = 'No approval condition applies to the UI part.\nAlso create a new S3 bucket.';
+  assert.deepEqual(matchApproval(body), ['aws-resource']);
+});

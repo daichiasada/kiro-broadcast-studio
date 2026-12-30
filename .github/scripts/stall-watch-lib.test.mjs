@@ -84,3 +84,32 @@ test('comments: resume starts with /kiro, escalation mentions the owner and stat
   assert.equal(escalatedIdleMinutes(e), 130);
   assert.equal(escalatedIdleMinutes('x'), null);
 });
+
+import { STALL_MARKER, MARKER } from './kiro-status-lib.mjs';
+const silentC = (m) => ({ author: 'github-actions[bot]', body: STALL_MARKER, createdMs: at(m) });
+const askedC = (m) => ({ author: 'kiro-agent[bot]', body: `## Q\n${MARKER}`, createdMs: at(m) });
+
+test('needs-comment with a silent-session marker is resumed, then escalated', () => {
+  const labels = ['kiro', 'needs-comment'];
+  assert.deepEqual(decideStall({ ...base, labels, comments: [human(300), silentC(200)] }), { action: 'resume', attempt: 1, idleMinutes: 300 });
+  assert.equal(act({ labels, comments: [human(300), silentC(250), resume(120), resume(50)] }), 'escalate');
+});
+
+test('needs-comment after a real question from Kiro is skipped', () => {
+  const labels = ['kiro', 'needs-comment'];
+  assert.equal(act({ labels, comments: [askedC(300)] }), 'none');
+  assert.equal(act({ labels, comments: [silentC(400), askedC(300)] }), 'none');
+  assert.equal(act({ labels, comments: [askedC(400), silentC(300)] }), 'resume');
+  assert.equal(act({ labels, comments: [human(300)] }), 'none');
+});
+
+test('kiro issue without in progress is watched only with a silent-session marker', () => {
+  assert.equal(act({ labels: ['kiro'], comments: [human(300), silentC(200)] }), 'resume');
+  assert.equal(act({ labels: ['kiro'], comments: [human(300)] }), 'none');
+  assert.equal(act({ labels: ['kiro', 'in review'], comments: [human(300), silentC(200)] }), 'none');
+  assert.equal(act({ labels: ['bug'], comments: [human(300), silentC(200)] }), 'none');
+});
+
+test('the silent-session comment itself is not activity', () => {
+  assert.equal(decideStall({ ...base, labels: ['kiro'], comments: [human(300), { author: 'someone', body: STALL_MARKER, createdMs: at(10) }] }).idleMinutes, 300);
+});
