@@ -149,6 +149,10 @@ Dates: plan backward from 2027-01-16 16:59 JST. Leave the last 3 days for video 
     Tick the tasks above, record the gzip size against the 8.5 baseline (15 kB or less), check that the dependency lists are unchanged, and add one line to the README about the Activity panel.
     Done when: all of the above are recorded.
 
+- [x] 9. Run sheet (R19, issue #7). Spec change: needs owner approval. No DB, no Bedrock, no AWS resource.
+  - [x] 9.1 `src/runSheet.ts` and `runSheet.test.ts` (R19.1 to R19.4, R19.6).
+  - [x] 9.2 `components/RunSheet.tsx` in the station sheet for designs A and B, `e2e/runsheet.spec.ts` (R19.5). The e2e runs against the local stack or the PR preview.
+
 ## Deploy runbook (task 6)
 Credentials live in `app/.env` (ignored by Git). Run AWS commands through `app/scripts/aws.sh`.
 ```bash
