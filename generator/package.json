@@ -1,0 +1,10 @@
+{
+  "name": "kiro-broadcast-generator",
+  "private": true,
+  "type": "module",
+  "description": "Folktale program generator (Aozora Bunko to English TV parts). Pure ESM modules with injected AWS clients; deployed as a standalone Lambda (see infra/).",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

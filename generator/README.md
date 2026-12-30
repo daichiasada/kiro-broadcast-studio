@@ -1,0 +1,22 @@
+# generator
+
+Folktale program generator (Refs #197). Pure ESM modules, no dependencies. Every AWS client (S3, Bedrock, Polly) and its command class is injected, so tests use mocks and one real Aozora fixture (Niimi Nankichi, "Gon the Fox", work 628, author died 1943).
+
+| Module | Job |
+|---|---|
+| `aozora.mjs` | Pinned work allow-list, card parsing, license gate (copyright field, life plus 70 years), Shift_JIS text, notation clean-up |
+| `chunk.mjs` | Sentence chunks, coverage check, keyword search that mirrors the Postgres FTS use |
+| `model.mjs`, `metadata.mjs` | Nova 2 Lite (`jp.amazon.nova-2-lite-v1:0`) through Converse; genre, summary, 3+ characters |
+| `translate.mjs` | JA to EN per batch, full-coverage validation, retries with backoff |
+| `parts.mjs` | Parts of 900 s or less at chunk boundaries (Part 1/2, 前編/後編) |
+| `speech.mjs` | Polly pieces of 2,800 characters or less, mp3 join, real duration, VTT captions |
+| `characters.mjs` | Kiro-style SVG characters from the app's `kiroGhost.ts`, validated against `brand.md` |
+| `manifest.mjs`, `keys.mjs`, `s3.mjs` | `folktale` manifest, key rules, writer limited to `programs/folktales/` |
+
+Only text of a work pinned in `ALLOWED_WORKS` can reach a model (AGENTS.md exception, R1.5). Add a work only after reading its card.
+
+```
+cd generator && npm test
+```
+
+**CI:** `.github/workflows/ci.yml` does not run this yet. `.github/` is a gated path, so the step is left for the owner to add: `run: cd generator && npm test` (Node 22 or newer; no `npm ci` needed).
