@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { InfoSheet } from '../components/InfoSheet'
 import { OnAir } from '../components/OnAir'
 import { OnAirDock } from '../components/OnAirDock'
-import { Town } from '../components/Town'
 import { BuildMenu } from './BuildMenu'
 import { NewsTicker } from './NewsTicker'
 import { SelectionCard } from './SelectionCard'
 import { TopHud } from './TopHud'
+import { CityCutaway } from './city/CityCutaway'
 import { CityMap } from './city/CityMap'
 import { ZoomPan } from './ZoomPan'
 import { tickerItems } from './ticker'
@@ -15,7 +15,7 @@ import { themeVars } from './theme'
 import type { CityProps } from './types'
 import './city.css'
 
-/** Variant B entry (lazy chunk). City-sim chrome around the city map (A's town is kept for the cutaway), dock and sheet. Same data and handlers as A. */
+/** Variant B entry (lazy chunk). City-sim chrome around the city map (its own room cutaway when a building is open), dock and sheet. Same data and handlers as A. */
 export default function CityShell(p: CityProps) {
   const [hidden, setHidden] = useState<string | null>(null)
   const worldRef = useRef<HTMLElement>(null)
@@ -56,7 +56,7 @@ export default function CityShell(p: CityProps) {
               <button type="button" data-back-to-town className="city-back" onClick={p.onBack}>Back to town</button>
             )}
             <ZoomPan panRef={p.panRef} onPanScroll={p.onPanScroll} openBuilding={p.openBuilding} station={p.town.station}>
-              {p.openBuilding ? <Town {...p.town} /> : <CityMap {...p.town} />}
+              {p.openBuilding ? <CityCutaway {...p.town} openBuilding={p.openBuilding} /> : <CityMap {...p.town} />}
             </ZoomPan>
             <SelectionCard tip={hidden === p.town.selected ? null : selectionSummary(p.town.selected, p.town.station)} onClear={() => setHidden(p.town.selected)} />
           </section>

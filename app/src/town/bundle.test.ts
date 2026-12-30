@@ -16,7 +16,9 @@ const LIMIT_BYTES = 21_500
 // measured about 7.4 kB gzip when added, capped at 12 kB to leave headroom for polish without letting it grow unnoticed.
 // Raised to 16,700 in #192 (city content: buildings, homes with TVs, racks, every Kiro, travellers): measured 15,196 bytes gzip plus
 // about 1.5 kB. The owner said limits may be raised (「上限を上げてもYOI」). The entry limit for variant A is unchanged.
-const B_CHUNK_LIMIT_BYTES = 16_700
+// Raised to 22,200 in #177 (B room cutaway, R11: room boxes, furniture, floor spots): the cloud deck left 16.54 kB, the cutaway
+// measured 21,927 bytes gzip, so the cap is the measured size plus about 270 bytes. The entry limit for variant A is unchanged.
+const B_CHUNK_LIMIT_BYTES = 22_200
 const B_CHUNK_SOURCE = 'src/variantB/CityShell.tsx'
 
 // Dependency lists at the end of R16 (review-notes section 2: no change since 0177e87^).
