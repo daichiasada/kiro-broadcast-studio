@@ -4,6 +4,7 @@ import type { KiroState } from './catalog'
 import { PROGRAMS, type Program } from './programs'
 import { pickProgram, planNext, type LibProgram } from './programScheduler'
 import type { KiroRuntime } from './state/kiroMachine'
+import { record } from './useActivity'
 
 /** Demo-time steps (a real production takes weeks). */
 export const RESEARCH_MS = 3000
@@ -66,14 +67,17 @@ export function useProduction(enabled: boolean, setKiro: SetKiro, setKiroIf: Set
     nextIndexRef.current += 1
     localStorage.setItem(CURSOR_KEY, String(nextIndexRef.current % PROGRAMS.length))
 
+    record('program_creator', 'decision', 'Research: reading official AWS and Kiro sources.')
     setJob({ phase: 'researching', program: null })
     setKiro('program_creator', { state: 'work' })
     say('program_creator', 'Researching official AWS and Kiro sources...')
 
     later(RESEARCH_MS, () => {
+      record('program_creator', 'decision', `Plan: ${program.kind === 'video' ? 'air an official video, with credit' : 'retell an official post as a talk show'}.`, { ref: program.id })
       setJob({ phase: 'planning', program })
       say('program_creator', program.kind === 'video' ? 'Plan: air an official video, with credit.' : 'Plan: a talk show that retells an official post.')
       later(PLAN_MS, () => {
+        record('program_creator', 'decision', `Produce: preparing "${program.title}".`, { ref: program.id })
         setJob({ phase: 'producing', program })
         say('program_creator', program.kind === 'video' ? 'Preparing the video program...' : 'Writing the scenes in our own words...')
         later(PRODUCE_MS[program.kind], () => {
@@ -87,6 +91,8 @@ export function useProduction(enabled: boolean, setKiro: SetKiro, setKiroIf: Set
             setKiroIf('gateway', 'work', { state: 'idle' })
             setKiroIf('program_creator', 'work', { state: 'idle' })
             deliveredCountRef.current += 1
+            record('program_creator', 'decision', `Deliver: "${program.title}" sent to the station.`, { ref: program.id })
+            record('gateway', 'decision', 'Received a program from the production company.', { ref: program.id })
             setLib([...libRef.current, { program, plays: 0, deliveredAt: Date.now() }])
             const moreToMake = deliveredCountRef.current < PROGRAMS.length
             setJob(moreToMake ? { phase: 'resting', program: null } : null)
@@ -118,6 +124,7 @@ export function useProduction(enabled: boolean, setKiro: SetKiro, setKiroIf: Set
     setLib(libRef.current.map((l) => (l.program.id === program.id ? { ...l, plays: playNo } : l)))
     lastRef.current = { id: program.id, kind: program.kind }
     setLastAired(lastRef.current)
+    record('producer', 'decision', `Picked "${program.title}": ${playNo === 1 ? 'first airing' : `airing ${playNo}`}, fewest plays first.`, { ref: program.id })
     setKiro('program_creator', { state: 'happy' })
     say('program_creator', 'Our show is on air!')
     later(5000, () => say('program_creator', null))
@@ -132,6 +139,7 @@ export function useProduction(enabled: boolean, setKiro: SetKiro, setKiroIf: Set
       lastRef.current = { id: null, kind: null }
       setLastAired(lastRef.current)
     }
+    record('program_creator', 'decision', `"${program.title}" was cut off for the news.`, { ref: program.id })
     say('program_creator', 'Our show was cut off for the news!')
     later(5000, () => say('program_creator', null))
   }, [later, say])
@@ -139,6 +147,7 @@ export function useProduction(enabled: boolean, setKiro: SetKiro, setKiroIf: Set
   /** After a program airs, the station reports back to the production company. */
   const sendReport = useCallback(
     (program: Program, playNo: number) => {
+      record('producer', 'decision', `Sent the airing report of "${program.title}" to the production company.`, { ref: program.id })
       say('producer', 'Reporting the broadcast to the production company.')
       setReportFlying(true)
       later(REPORT_PROGRAM_MS, () => {

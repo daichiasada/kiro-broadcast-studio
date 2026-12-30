@@ -7,6 +7,7 @@ import { createHealthReader } from './health.mjs'
 import { createFactoryReader } from './factory.mjs'
 import { createStorageFromEnv } from './storage.mjs'
 import { buildCopyPrompt, findUpdates, parseCopy } from './cmCopy.mjs'
+import { envValuesToMask, redact } from '../shared/redact.mjs'
 
 const KIRO_ROLES = {
   producer: 'Programming Kiro (Business layer: decides what airs and when, books CM slots)',
@@ -109,7 +110,27 @@ export function validateAb(b) {
 
 const CM_STORE_TIMEOUT_MS = 2000
 
-export function createApp({ verifyUser, generate = callBedrock, generateCm = callBedrockCm, readHealth = createHealthReader(), readFactory = createFactoryReader(), storage = createStorageFromEnv(process.env) } = {}) {
+/**
+ * The sanitized trace of one model call (R17.12). Built only from values the handler already holds.
+ * Every text passes through redact (with the environment values masked). Never logged.
+ * On failure it carries the error name and status only: no stack, no partial reply.
+ */
+export function makeTrace(env, { template, prompt, reply, startedAt, status, error }) {
+  const envValues = envValuesToMask(env)
+  const trace = {
+    template,
+    prompt: redact(prompt, { envValues }),
+    reply: error ? '' : redact(reply, { envValues }),
+    latency_ms: Math.max(0, Date.now() - startedAt),
+    status,
+    error: error ? redact(error, { envValues }).slice(0, 60) : null,
+  }
+  return trace
+}
+
+const errorName = (e, unusable) => (unusable ? 'UnusableOutput' : typeof e?.name === 'string' ? e.name : 'Error')
+
+export function createApp({ verifyUser, generate = callBedrock, generateCm = callBedrockCm, readHealth = createHealthReader(), readFactory = createFactoryReader(), storage = createStorageFromEnv(process.env), env = process.env } = {}) {
   const app = new Hono()
 
   // Public AWS Health events, cleaned. Needs a signed-in guest so strangers cannot use us as a proxy.
@@ -146,9 +167,17 @@ export function createApp({ verifyUser, generate = callBedrock, generateCm = cal
     const body = await c.req.json().catch(() => null)
     const list = findUpdates(body?.updateIds)
     if (!list) return c.json({ error: 'Unknown updates.' }, 400)
+    const prompt = buildCopyPrompt(list).user
+    const startedAt = Date.now()
+    let reply = ''
+    let unusable = false
     try {
-      const items = parseCopy(list, await generateCm(list))
-      if (!items) throw new Error('Unusable script')
+      reply = await generateCm(list)
+      const items = parseCopy(list, reply)
+      if (!items) {
+        unusable = true
+        throw new Error('Unusable script')
+      }
       // Best effort: the key comes from the validated curated ids only. Storage never fails the response.
       // The wait is bounded by CM_STORE_TIMEOUT_MS so a slow S3 never delays the response.
       if (storage) {
@@ -166,10 +195,11 @@ export function createApp({ verifyUser, generate = callBedrock, generateCm = cal
           clearTimeout(timer)
         }
       }
-      return c.json({ items, source: 'bedrock' })
+      return c.json({ items, source: 'bedrock', trace: makeTrace(env, { template: 'cm_copy', prompt, reply, startedAt, status: 200 }) })
     } catch (e) {
       console.error('cm script failed', e?.name, e?.$metadata?.httpStatusCode, e?.message)
-      return c.json({ error: 'AI unavailable.' }, 502)
+      const trace = makeTrace(env, { template: 'cm_copy', prompt, startedAt, status: 502, error: errorName(e, unusable) })
+      return c.json({ error: 'AI unavailable.', trace }, 502)
     }
   })
 
@@ -208,14 +238,23 @@ export function createApp({ verifyUser, generate = callBedrock, generateCm = cal
       if (!update) return c.json({ error: 'Unknown update.' }, 400)
     }
 
+    const prompt = buildPrompt(type, update).user
+    const startedAt = Date.now()
+    let reply = ''
+    let unusable = false
     try {
-      const lines = parseLines(type, await generate(type, update))
-      if (!lines) throw new Error('Unusable model output')
-      return c.json({ lines, source: 'bedrock' })
+      reply = await generate(type, update)
+      const lines = parseLines(type, reply)
+      if (!lines) {
+        unusable = true
+        throw new Error('Unusable model output')
+      }
+      return c.json({ lines, source: 'bedrock', trace: makeTrace(env, { template: type, prompt, reply, startedAt, status: 200 }) })
     } catch (e) {
       // Log the provider error body, not only the message: "Forbidden" alone is not enough to debug.
       console.error('bedrock failed', e?.name, e?.$metadata?.httpStatusCode, e?.message)
-      return c.json({ error: 'AI unavailable.' }, 502)
+      const trace = makeTrace(env, { template: type, prompt, startedAt, status: 502, error: errorName(e, unusable) })
+      return c.json({ error: 'AI unavailable.', trace }, 502)
     }
   })
 

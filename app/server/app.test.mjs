@@ -142,3 +142,65 @@ describe('POST /api/ab', () => {
     expect((await post(createApp({ verifyUser: ok }), JSON.stringify({ ...valid, detail: 'a'.repeat(600) }))).status).toBe(413)
   })
 })
+
+describe('trace on /api/react and /api/cm (R17.12)', () => {
+  const ok = async () => true
+  const react = (app) => app.request('/api/react', { method: 'POST', body: JSON.stringify({ type: 'gateway_spike' }), headers: { authorization: 'Bearer t' } })
+  const cm = (app) => app.request('/api/cm', { method: 'POST', body: JSON.stringify({ updateIds: ['kiro-cli-kmux'] }), headers: { authorization: 'Bearer t' } })
+
+  it('adds a trace on /api/react success and keeps the existing fields', async () => {
+    const gen = vi.fn(async (type) => JSON.stringify({ lines: parseTargets(type) }))
+    const res = await react(createApp({ verifyUser: ok, generate: gen, env: {} }))
+    const json = await res.json()
+    expect(res.status).toBe(200)
+    expect(json.source).toBe('bedrock')
+    expect(json.lines.length).toBeGreaterThan(0)
+    expect(json.trace).toMatchObject({ template: 'gateway_spike', status: 200, error: null })
+    expect(json.trace.prompt).toMatch(/^Event:/)
+    expect(json.trace.reply).toContain('kiro_slug')
+    expect(typeof json.trace.latency_ms).toBe('number')
+    expect(gen).toHaveBeenCalledTimes(1)
+  })
+  it('adds a trace on a 502 with the error name and status only', async () => {
+    const gen = vi.fn(async () => { throw Object.assign(new Error('secret detail'), { name: 'ThrottlingException' }) })
+    const res = await react(createApp({ verifyUser: ok, generate: gen, env: {} }))
+    const json = await res.json()
+    expect(res.status).toBe(502)
+    expect(json.error).toBe('AI unavailable.')
+    expect(json.trace).toMatchObject({ status: 502, error: 'ThrottlingException', reply: '' })
+    expect(JSON.stringify(json)).not.toContain('secret detail')
+    expect(gen).toHaveBeenCalledTimes(1)
+  })
+  it('names unusable output on a 502 and hides the partial reply', async () => {
+    const res = await react(createApp({ verifyUser: ok, generate: async () => 'junk reply', env: {} }))
+    const json = await res.json()
+    expect(json.trace).toMatchObject({ error: 'UnusableOutput', reply: '' })
+  })
+  it('masks environment values but not the model id', async () => {
+    const env = { BEDROCK_MODEL_ID: 'jp.amazon.nova-2-lite-v1:0', SOME_SECRET: 'hunter2-hunter2' }
+    const gen = async (type) => JSON.stringify({ lines: parseTargets(type), note: 'hunter2-hunter2 jp.amazon.nova-2-lite-v1:0' })
+    const json = await (await react(createApp({ verifyUser: ok, generate: gen, env }))).json()
+    expect(json.trace.reply).not.toContain('hunter2')
+    expect(json.trace.reply).toContain('jp.amazon.nova-2-lite-v1:0')
+  })
+  it('adds a trace on /api/cm for success and failure', async () => {
+    const gen = vi.fn(async (list) => JSON.stringify({ items: list.map((u) => ({ id: u.id, headline: 'H', line: 'L' })) }))
+    const okJson = await (await cm(createApp({ verifyUser: ok, generateCm: gen, storage: null, env: {} }))).json()
+    expect(okJson.source).toBe('bedrock')
+    expect(okJson.items).toHaveLength(1)
+    expect(okJson.trace).toMatchObject({ template: 'cm_copy', status: 200 })
+    expect(okJson.trace.prompt).toContain('kiro-cli-kmux')
+    expect(gen).toHaveBeenCalledTimes(1)
+
+    const bad = vi.fn(async () => { throw new Error('x') })
+    const res = await cm(createApp({ verifyUser: ok, generateCm: bad, storage: null, env: {} }))
+    expect(res.status).toBe(502)
+    expect((await res.json()).trace).toMatchObject({ status: 502, error: 'Error', reply: '' })
+    expect(bad).toHaveBeenCalledTimes(1)
+  })
+})
+
+function parseTargets(type) {
+  const slugs = buildPrompt(type).user.match(/^- (\w+):/gm).map((m) => m.slice(2, -1))
+  return slugs.map((s) => ({ kiro_slug: s, message: 'hi' }))
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { InfoSheet } from '../components/InfoSheet'
 import { OnAir } from '../components/OnAir'
 import { OnAirDock } from '../components/OnAirDock'
+import { ActivityPanel } from '../components/ActivityPanel'
 import { BuildMenu } from './BuildMenu'
 import { NewsTicker } from './NewsTicker'
 import { SelectionCard } from './SelectionCard'
@@ -63,6 +64,7 @@ export default function CityShell(p: CityProps) {
           <div className="city-dock">
             <OnAirDock>
               <OnAir {...p.onAir} />
+              <ActivityPanel />
             </OnAirDock>
           </div>
         </div>
