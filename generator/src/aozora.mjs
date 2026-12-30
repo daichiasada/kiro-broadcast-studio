@@ -10,10 +10,11 @@ const LIFE_PLUS_YEARS = 70
 /**
  * Works are pinned by ID (R1.5). Only works listed here are ever fetched or sent to a model.
  * Add a work only after reading its card (author, death year, copyright) and recording it in the PR.
+ * titleEn is the English program title, chosen by a person, not a model.
  */
 export const ALLOWED_WORKS = Object.freeze({
   // Niimi Nankichi, Gon the Fox (ごん狐). Author died 1943.
-  '628': Object.freeze({ authorId: '000121', zipName: '628_ruby_649.zip' }),
+  '628': Object.freeze({ authorId: '000121', zipName: '628_ruby_649.zip', titleEn: 'Gon the Fox' }),
 })
 
 export const isPinnedWork = (workId) => typeof workId === 'string' && Object.hasOwn(ALLOWED_WORKS, workId)

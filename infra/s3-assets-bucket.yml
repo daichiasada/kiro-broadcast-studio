@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Private S3 bucket for Kiro Broadcast Studio (CM scripts and CI screenshots). Deploy in ap-northeast-1.
+Description: Private S3 bucket for Kiro Broadcast Studio (CM scripts, CI screenshots and generated folktale programs). Deploy in ap-northeast-1.
 
 Resources:
   AssetsBucket:
@@ -65,6 +65,11 @@ Resources:
             Resource:
               - !Sub '${AssetsBucket.Arn}/scripts/*'
               - !Sub '${AssetsBucket.Arn}/screenshots/*'
+          # Folktale media is written only by the generator Lambda (infra/folktale-generator.yml). The app reads it to sign short-lived GET URLs.
+          - Sid: ReadFolktaleObjects
+            Effect: Allow
+            Action: s3:GetObject
+            Resource: !Sub '${AssetsBucket.Arn}/programs/folktales/*'
           - Sid: ListBucket
             Effect: Allow
             Action: s3:ListBucket

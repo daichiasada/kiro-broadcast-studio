@@ -6,16 +6,16 @@
   - [x] 1.1 requirements.md, design.md, tasks.md (R1 to R10)
   - [x] 1.2 README Content policy, `product.md` content policy, `AGENTS.md` Never-rule exception, `tech.md` Lambda and Remotion notes
 - [ ] 2. Infrastructure and data (owner gates: new AWS resources, migrations, cost)
-  - [ ] 2.1 `infra/folktale-generator.yml`: Lambda(s), role limited to `programs/folktales/*`, bilingual `infra/README.md` section (R7.1, R7.2)
+  - [x] 2.1 `infra/folktale-generator.yml`: Lambda(s), role limited to `programs/folktales/*`, bilingual `infra/README.md` section (R7.1, R7.2)
   - [ ] 2.2 Verify how the Lambda reaches the Data API and the S3/Bedrock variable names; record in design.md
-  - [ ] 2.3 Migration for `folktale_*` tables with RLS and `grant`, `npm run migrations:sync`, extend `rls-check.mjs` (R3)
+  - [x] 2.3 Migration for `folktale_*` tables with RLS and `grant`, `npm run migrations:sync`, extend `rls-check.mjs` (R3)
   - [ ] 2.4 Server: start job (async invoke), read manifest, presigned URLs, feature off when unset (R7)
 - [ ] 3. Pipeline
   - [ ] 3.1 Fetch and index one Aozora work by ID, with the R1.2 exclusion check and unit tests
   - [ ] 3.2 Translation with validation and glossary (R2, R4)
   - [ ] 3.3 Characters and art (R5)
   - [ ] 3.4 Polly speech, captions, loudness (R6)
-  - [ ] 3.5 Remotion composition, part splitting
+  - [x] 3.5 Remotion composition, part splitting
   - [ ] 3.6 Render-fit measurement on a short tale and a 15-minute tale; report time, memory, `/tmp` (design.md plan)
 - [ ] 4. Release 1 (R8)
   - [ ] 4.1 Generate one tale; report real cost against the estimate (R10.2)

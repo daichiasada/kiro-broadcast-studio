@@ -1,0 +1,7 @@
+**/node_modules
+**/out
+.git
+.agents
+research
+app/dist
+app/e2e

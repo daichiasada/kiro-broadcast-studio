@@ -40,3 +40,19 @@ test('requires its dependencies', () => {
   assert.throws(() => createFolktaleWriter({ bucket: 'b', Command: Put }))
   assert.throws(() => createFolktaleWriter({ client: {}, Command: Put }))
 })
+
+test('reader returns null for a missing key, refuses keys outside the prefix, and uses HEAD for exists', async () => {
+  const { createFolktaleReader } = await import('../src/s3.mjs')
+  const sent = []
+  class Get { constructor(i) { this.i = i; this.kind = 'get' } }
+  class Head { constructor(i) { this.i = i; this.kind = 'head' } }
+  const client = { send: async (c) => { sent.push(c.kind); if (c.i.Key.endsWith('translation-9.json')) throw Object.assign(new Error('x'), { name: c.kind === 'head' ? 'NotFound' : 'NoSuchKey' }); return { Body: Buffer.from('{"a":1}') } } }
+  const r = createFolktaleReader({ client, bucket: 'b', Command: Get, HeadCommand: Head })
+  assert.deepEqual(await r.getJson('programs/folktales/628/job.json'), { a: 1 })
+  assert.equal(await r.get('programs/folktales/628/work/translation-9.json'), null)
+  assert.equal(await r.exists('programs/folktales/628/work/translation-9.json'), false)
+  assert.equal(await r.exists('programs/folktales/628/job.json'), true)
+  assert.deepEqual(sent.slice(-2), ['head', 'head'])
+  await assert.rejects(r.get('programs/other/628/job.json'), /outside/)
+  await assert.rejects(r.exists('../x'), /outside/)
+})

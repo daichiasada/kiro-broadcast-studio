@@ -3,7 +3,7 @@
 ## 日本語
 
 ### 概要
-CMスクリプト(`scripts/cm/`)と、将来のCIスクリーンショット(`screenshots/`)を保存する非公開S3バケットです。既存のLambdaはなく、Amplify Gen 3には単独の関数もありません。そのため、バックエンドの計算環境である `adapter-nodejs` 上のHonoサーバーが、AWS SDKで直接S3に書き込みます。ゲストが鍵(キー)を選ぶことも、任意のバイト列を書き込むこともできません。`S3_BUCKET_NAME` が未設定なら機能はオフで、従来どおり動きます。
+CMスクリプト(`scripts/cm/`)、将来のCIスクリーンショット(`screenshots/`)、生成した童話番組(`programs/folktales/`)を保存する非公開S3バケットです。既存のLambdaはなく、Amplify Gen 3には単独の関数もありません。そのため、バックエンドの計算環境である `adapter-nodejs` 上のHonoサーバーが、AWS SDKで直接S3に書き込みます。ゲストが鍵(キー)を選ぶことも、任意のバイト列を書き込むこともできません。`S3_BUCKET_NAME` が未設定なら機能はオフで、従来どおり動きます。
 
 ### オーナーの作業
 1. バケットを作成します(新しいAWSリソースなので承認が必要です)。
@@ -37,10 +37,21 @@ CMスクリプト(`scripts/cm/`)と、将来のCIスクリーンショット(`sc
 - バケットは `DeletionPolicy: Retain` です。スタックを削除してもバケットは残ります。
 - CIにはAWS認証情報がないため、スクリーンショットのS3移行(#33)は未配線です。`storage.putScreenshot` は準備済みです。
 
+### 童話プログラム(`programs/folktales/`)と生成Lambda
+- 青空文庫の童話から生成した番組(動画・音声・字幕・マニフェスト)は `programs/folktales/<作品ID>/` にだけ保存します。`AppAccessPolicy` には、このプレフィックスの `GetObject`(署名付きURLの発行用)だけを追加しました。書き込みは下記のLambdaだけが行います。
+- 生成Lambdaは `infra/folktale-generator.yml` です(コンテナイメージ、タイムアウト1800秒、メモリ10,240 MB、一時領域10,240 MB、非同期呼び出しの再試行0)。ロールの権限は、Nova用の `bedrock:InvokeModel`、`polly:SynthesizeSpeech`、`programs/folktales/*` への `s3:PutObject`/`s3:GetObject`、同プレフィックスに限定した `s3:ListBucket`(無いキーを404で判定するため)、自分自身への `lambda:InvokeFunction`(次の段階の呼び出し)、ログだけです。DynamoDBは使いません。
+- **オーナーの作業(新しいAWSリソースなので承認が必要です。エージェントは適用しません):**
+  1. ECRリポジトリを用意し、リポジトリのルートで `docker build -f generator/Dockerfile --build-arg FFMPEG_SHA256=<ハッシュ> -t folktale-generator .` を実行してイメージをプッシュします。このイメージはクラウド作業環境ではビルドしていません(Dockerがないため)。
+  2. `aws cloudformation deploy --stack-name kiro-broadcast-studio-folktale --template-file infra/folktale-generator.yml --region ap-northeast-1 --capabilities CAPABILITY_IAM --parameter-overrides AssetsBucketName=<バケット名> ImageUri=<イメージURI>`
+  3. 出力 `InvokePolicyArn` のポリシーをAmplifyアプリのコンピュートロールにアタッチします(このLambda1つだけを呼べます)。
+  4. データベース(Data API)の3つのパラメータは任意です。AmplifyのPostgreSQLが標準のRDS Data APIを公開するかは**未確認**です。空のままなら、ジョブ状態は `job.json`(S3)だけに保存されます。
+  5. Remotionのライセンス(3人以下など)をオーナーが確認します(`design.md`)。
+- 費用の目安は `.kiro/specs/folktale-programs/design.md` の「Per-tale cost estimate」を参照してください(見積もりであり、実測ではありません)。
+
 ## English
 
 ### Overview
-A private S3 bucket for CM scripts (`scripts/cm/`) and future CI screenshots (`screenshots/`). There is no existing Lambda, and Amplify Gen 3 has no standalone functions. The Hono server running on `adapter-nodejs` is the backend compute, so it writes to S3 directly with the AWS SDK. Guests cannot choose a key or upload arbitrary bytes. With `S3_BUCKET_NAME` unset the feature is off and the app behaves as before.
+A private S3 bucket for CM scripts (`scripts/cm/`), future CI screenshots (`screenshots/`) and generated folktale programs (`programs/folktales/`). There is no existing Lambda, and Amplify Gen 3 has no standalone functions. The Hono server running on `adapter-nodejs` is the backend compute, so it writes to S3 directly with the AWS SDK. Guests cannot choose a key or upload arbitrary bytes. With `S3_BUCKET_NAME` unset the feature is off and the app behaves as before.
 
 ### Owner steps
 1. Create the bucket (a new AWS resource, so it needs approval).
@@ -73,3 +84,14 @@ A 6 MB request cap applies to requests through the app. Large files (future audi
 ### Notes
 - The bucket has `DeletionPolicy: Retain`. Deleting the stack leaves the bucket in place.
 - CI has no AWS credentials, so moving screenshots to S3 (#33) is not wired. `storage.putScreenshot` is ready.
+
+### Folktale programs (`programs/folktales/`) and the generator Lambda
+- Programs generated from Aozora Bunko folktales (video, audio, captions, manifest) are stored only under `programs/folktales/<work-id>/`. `AppAccessPolicy` gains `GetObject` on that prefix only, so the app can sign GET URLs. Only the Lambda below writes there.
+- The generator Lambda is `infra/folktale-generator.yml` (container image, timeout 1,800 s, memory 10,240 MB, ephemeral storage 10,240 MB, no retries for asynchronous invokes). Its role allows: `bedrock:InvokeModel` for the Nova model, `polly:SynthesizeSpeech`, `s3:PutObject` and `s3:GetObject` on `programs/folktales/*`, `s3:ListBucket` limited to the same prefix (so a missing key answers 404 instead of 403), `lambda:InvokeFunction` on itself (to start the next stage), and logs. No DynamoDB.
+- **Owner steps (new AWS resources, so approval is needed; agents do not apply them):**
+  1. Create an ECR repository, run `docker build -f generator/Dockerfile --build-arg FFMPEG_SHA256=<hash> -t folktale-generator .` from the repository root and push the image. The image has NOT been built in the cloud workspace (no Docker there).
+  2. `aws cloudformation deploy --stack-name kiro-broadcast-studio-folktale --template-file infra/folktale-generator.yml --region ap-northeast-1 --capabilities CAPABILITY_IAM --parameter-overrides AssetsBucketName=<bucket-name> ImageUri=<image-uri>`
+  3. Attach the policy in the output `InvokePolicyArn` to the Amplify app compute role (it can invoke this one function only).
+  4. The three database parameters are optional. It is **UNVERIFIED** that Amplify PostgreSQL exposes the standard RDS Data API. With them empty, job state lives only in `job.json` in S3.
+  5. The owner confirms the Remotion license status (3 people or fewer, and so on; see `design.md`).
+- For cost, see "Per-tale cost estimate" in `.kiro/specs/folktale-programs/design.md` (an estimate, not a measurement).
