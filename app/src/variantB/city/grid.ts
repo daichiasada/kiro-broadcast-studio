@@ -19,7 +19,7 @@ export interface Pt { x: number; y: number }
 export interface Rect { gx: number; gy: number; gw: number; gh: number }
 export interface MapBox { x: number; y: number; w: number; h: number }
 
-export const ORIGIN: Pt = { x: (ROWS * TILE_W) / 2 + 40, y: 170 }
+export const ORIGIN: Pt = { x: (ROWS * TILE_W) / 2 + 40, y: 205 }
 /** Thickness of the land slab under the city, in map units. */
 export const SLAB = 18
 
@@ -79,15 +79,15 @@ export interface District {
 }
 
 export const DISTRICTS: District[] = [
-  { id: 'agency', zone: 'agency', name: 'Creative district', rect: rect(0, 0, 4, 3), label: [1.5, 1, 100] },
-  { id: 'broadcast', zone: 'broadcast', name: 'Broadcast district', rect: rect(5, 0, 4, 3), label: [6.2, 4.05, 0] },
+  { id: 'agency', zone: 'agency', name: 'Creative district', rect: rect(0, 0, 4, 3), label: [0.3, 1.4, 100] },
+  { id: 'broadcast', zone: 'broadcast', name: 'Broadcast district', rect: rect(5, 0, 4, 3), label: [5.3, 4.25, 0] },
   { id: 'cloud', zone: 'cloud', name: 'Cloud services', rect: rect(10, 0, 6, 3), label: [13, 3.5, 0] },
   { id: 'production', zone: 'production', name: 'Production lot', rect: rect(0, 4, 4, 4), label: [1.5, 6, 84] },
   { id: 'downtown-n', zone: 'downtown', name: 'Downtown', rect: rect(5, 4, 4, 4), label: [7, 6.1, 0] },
   { id: 'park', zone: 'park', name: 'Park', rect: rect(10, 4, 6, 4), label: [14, 4.8, 0] },
   { id: 'downtown-w', zone: 'downtown', name: 'Downtown', rect: rect(0, 9, 4, 3), label: null },
   { id: 'downtown-s', zone: 'downtown', name: 'Downtown', rect: rect(5, 9, 4, 3), label: null },
-  { id: 'residential', zone: 'residential', name: 'Residential', rect: rect(10, 9, 6, 3), label: [11, 8.45, 0] },
+  { id: 'residential', zone: 'residential', name: 'Residential', rect: rect(10, 9, 6, 3), label: [11, 8.8, 0] },
 ]
 
 /** One entry per zone for the legend, in reading order. */
@@ -140,8 +140,8 @@ export const HOME_HEIGHT = 62
 const homeEntity = (i: number) => entity(`home${i + 1}` as EntityId, 'residential', `Home ${i + 1}`, homeRect(HOME_LOTS[i]), HOME_HEIGHT, [HOME_LOTS[i].gx + 1, HOME_LOTS[i].gy + 1.7])
 
 /** The station hall has three floors of this height; the radio tower stands behind it and rises above. */
-export const FLOOR_H = 42
-export const TOWER_HEIGHT = 196
+export const FLOOR_H = 54
+export const TOWER_HEIGHT = 228
 /** Radio mast above the tower, in map units. */
 export const MAST_HEIGHT = 64
 
@@ -172,8 +172,8 @@ export const TILE_SLOTS: TileSlot[] = [[10, 0], [11, 0], [12, 0], [13, 0], [10, 
 export const VOLUMES: Volume[] = [
   // Broadcast: the hall, the two stage tower and the uplink dish base.
   { id: 'station', zone: 'broadcast', rect: ENTITIES.station.footprint, h: ENTITIES.station.height },
-  { id: 'tower-base', zone: 'broadcast', rect: ENTITIES.tower.footprint, h: 84 },
-  { id: 'tower-top', zone: 'broadcast', rect: rect(6.4, 0.4, 1.2, 1.2), z: 84, h: TOWER_HEIGHT - 84 },
+  { id: 'tower-base', zone: 'broadcast', rect: ENTITIES.tower.footprint, h: 110 },
+  { id: 'tower-top', zone: 'broadcast', rect: rect(6.4, 0.4, 1.2, 1.2), z: 110, h: TOWER_HEIGHT - 110 },
   // Creative district: the agency and a billboard.
   { id: 'agency', zone: 'agency', rect: ENTITIES.agency.footprint, h: ENTITIES.agency.height },
   { id: 'agency-board', zone: 'agency', rect: rect(0.4, 2.2, 1.8, 0.3), h: 30, z: 6 },

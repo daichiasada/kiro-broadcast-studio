@@ -36,8 +36,8 @@ export function TownTooltip({ paneRef, stageRef, station, openBuilding }: { pane
     }
     const targetOf = (t: EventTarget | null) => {
       const el = t instanceof Element ? t : null
-      const k = el?.closest('[data-kiro]')
-      if (k) return { el: k, kiro: k.getAttribute('data-kiro') }
+      const k = el?.closest('[data-kiro],[data-kiro-hit]')
+      if (k) return { el: k, kiro: k.getAttribute('data-kiro') ?? k.getAttribute('data-kiro-hit') }
       const b = el?.closest('[data-building]')
       return b ? { el: b, building: b.getAttribute('data-building') } : null
     }

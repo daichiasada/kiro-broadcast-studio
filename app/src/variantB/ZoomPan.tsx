@@ -86,6 +86,15 @@ export function ZoomPan({ panRef, onPanScroll, openBuilding, station, children }
     updateView()
   }, [zoom, panRef, updateView])
 
+  // On a phone the map is wider than the pane (it keeps its smallest legible width). Start on the station, not on the empty land edge.
+  useLayoutEffect(() => {
+    const pan = panRef.current
+    if (!pan || pan.scrollLeft > 0 || pan.scrollWidth <= pan.clientWidth) return
+    const mid = (ENTITIES.station.base.x + 30 - CITY_VIEW.x) / CITY_VIEW.w
+    pan.scrollLeft = Math.max(0, mid * pan.scrollWidth - pan.clientWidth / 2)
+    updateView()
+  }, [panRef, updateView])
+
   useEffect(() => {
     const pan = panRef.current
     if (!pan) return
