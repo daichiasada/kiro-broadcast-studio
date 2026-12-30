@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ROOMS } from '../../catalog'
 import {
-  CITY_VIEW, CLOUD_DECK, COLS, DELIVERY_TILE, DISTRICTS, ENTITIES, HOME_TV, INTERSECTIONS, KIRO_SPOT_TILE, KIRO_SPOTS, LANES, MIN_CITY_PX, POND, ROADS, ROWS,
-  TILE_SLOTS, TILE_SLOT_COUNT, TREES, VOLUMES, isFree, isRoad, iso, overlaps, type Rect,
+  CITY_VIEW, CLOUD_DECK, COLS, DELIVERY_TILE, DISTRICTS, ENTITIES, HOME_TV, INTERSECTIONS, APERTURES, HOME_WALL, ROOM_BOUNDS, LANES, MIN_CITY_PX, POND, ROADS, ROWS,
+  TILE_SLOTS, TILE_SLOT_COUNT, TREES, VOLUMES, isRoad, iso, overlaps, type Rect,
 } from './grid'
 
 const inside = (r: Rect, o: Rect) => r.gx >= o.gx && r.gy >= o.gy && r.gx + r.gw <= o.gx + o.gw && r.gy + r.gh <= o.gy + o.gh
@@ -92,26 +92,23 @@ describe('districts and blocks (R9.2)', () => {
   })
 })
 
-describe('Kiro spots (R9.3)', () => {
-  it('gives every room of the catalog a spot on free ground, apart from the others', () => {
-    const all: { x: number; y: number }[] = []
+describe('Kiro openings (R12)', () => {
+  it('gives every room of the catalog an opening in the front wall of its building', () => {
     for (const r of ROOMS) {
-      expect(KIRO_SPOT_TILE[r.id]?.length, r.id).toBeGreaterThanOrEqual(1)
-      for (const [gx, gy] of KIRO_SPOT_TILE[r.id]) expect(isFree(gx, gy), `${r.id} ${gx},${gy}`).toBe(true)
-      all.push(...KIRO_SPOTS[r.id])
-    }
-    expect(KIRO_SPOT_TILE.infra.length).toBe(2)
-    for (let i = 0; i < all.length; i++) {
-      expect(onMap(all[i])).toBe(true)
-      for (let j = i + 1; j < all.length; j++) expect(Math.hypot(all[i].x - all[j].x, all[i].y - all[j].y)).toBeGreaterThan(30)
+      const a = APERTURES[r.id]
+      expect(a, r.id).toBeTruthy()
+      expect(a.gx1 - a.gx0, r.id).toBeGreaterThan(1)
+      expect(ROOM_BOUNDS[r.id], r.id).toHaveLength(4)
+      for (const q of ROOM_BOUNDS[r.id]) expect(onMap(q), r.id).toBe(true)
     }
   })
-  it('keeps each home spot in front of its own home', () => {
+  it('keeps each home window in the front wall of its own home', () => {
     for (const id of ['home1', 'home2', 'home3'] as const) {
-      const [gx] = KIRO_SPOT_TILE[id][0]
       const f = ENTITIES[id].footprint
-      expect(gx).toBeGreaterThanOrEqual(f.gx)
-      expect(gx).toBeLessThanOrEqual(f.gx + f.gw + 0.5)
+      expect(APERTURES[id].gy).toBeCloseTo(f.gy + f.gh, 5)
+      expect(APERTURES[id].gx0).toBeGreaterThan(f.gx)
+      expect(APERTURES[id].gx1).toBeLessThan(f.gx + f.gw)
+      expect(APERTURES[id].z1).toBeLessThan(HOME_WALL)
     }
   })
 })

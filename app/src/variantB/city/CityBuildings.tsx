@@ -5,6 +5,7 @@ import { PALETTE } from '../../town/palette'
 import type { TownBuildingId } from '../../town/layout'
 import type { TvState } from '../../components/TownBuildings'
 import { CITY, KIRO } from '../kiro'
+import { Opening } from './Opening'
 import { Block, HALO, at, faces, frontPlate, frontText, pts, silhouette, sidePlate } from './draw'
 import { ENTITIES, FLOORS, FLOOR_FACE_GY, FLOOR_H, HOME_TV, ORIGIN, CLOUD_DECK, POD_H, TILE_SLOTS, VOLUMES, iso, type Pt } from './grid'
 
@@ -50,7 +51,8 @@ export function Company({ id, open, selected, onSelect }: Pick & { id: 'agency' 
   return (
     <Hit id={id} open={open} selected={selected} onSelect={onSelect} ring={silhouette(f, e.height)}>
       <Block v={vol(id)} />
-      <Billboard text={id === 'agency' ? 'Ad agency' : 'Production co.'} gx={f.gx + 0.2} gy={f.gy + f.gh} z={e.height - 18} />
+      <Opening room={id} />
+      <Billboard text={id === 'agency' ? 'Ad agency' : 'Production co.'} gx={f.gx + 0.2} gy={f.gy + f.gh} z={e.height - 12} />
       <Door id={id} />
     </Hit>
   )
@@ -93,8 +95,8 @@ export function Station({ open, shelf, programShelf, selected, onSelect }: Pick 
         <polygon points={pts(f.right)} fill={t.right} />
         {FLOORS.map((fl) => (
           <g key={fl.room} data-floor={fl.room}>
-            <polygon points={pts(frontPlate(gx + 0.08, gx + 3.92, FLOOR_FACE_GY, fl.z + 2, fl.z + FLOOR_H - 2))} fill={t.ground} stroke={t.edge} strokeWidth={1.5} />
-            <text transform={frontText(iso(gx + 0.2, FLOOR_FACE_GY, fl.z + FLOOR_H - 12))} fontSize={14} fontWeight={700} fill={KIRO.text} stroke="none">{fl.label}</text>
+            <Opening room={fl.room} />
+            <text transform={frontText(iso(gx + 0.2, FLOOR_FACE_GY, fl.z + FLOOR_H - 11))} fontSize={14} fontWeight={700} fill={KIRO.text} stroke="none">{fl.label}</text>
           </g>
         ))}
         <polygon points={pts(f.top)} fill={t.top} />
@@ -131,13 +133,14 @@ function StationSign() {
 /** A house with its TV on the right wall. The screen glow and the state word follow `tv`. */
 export function Home({ id, tv }: { id: 'home1' | 'home2' | 'home3'; tv: TvState }) {
   const e = ENTITIES[id]
-  const p = at(Math.round(e.footprint.gx - 0.3), Math.round(e.footprint.gy - 0.3))
+  const p = at(Math.floor(e.footprint.gx), Math.floor(e.footprint.gy))
   const gx = e.footprint.gx + e.footprint.gw
   const gy = e.footprint.gy + e.footprint.gh / 2
   const label = HOME_TV[id]
   return (
     <g data-house={id} aria-hidden="true">
       <use data-block={id} href="#city-home" x={ORIGIN.x + p.x} y={ORIGIN.y + p.y} />
+      <Opening room={id} />
       <g data-tv={id} data-tv-state={tv}>
         <polygon points={pts(sidePlate(gx, gy - 0.5, gy + 0.5, 10, 36))} fill={KIRO.page} stroke={KIRO.tint} strokeWidth={1.5} />
         <polygon points={pts(sidePlate(gx, gy - 0.4, gy + 0.4, 13, 33))} fill={PALETTE.tvGlow[tv]} />

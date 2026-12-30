@@ -55,9 +55,9 @@ Slices map to GitHub child issues of #177. Each slice is one PR.
 - [x] 13. B room interiors (R11)
   - [x] 13.1 `CityCutaway` with isometric room boxes and purpose furniture
   - [x] 13.2 Station as three stacked rooms; focus, Escape and labels
-- [ ] 14. Kiros inside rooms (R12)
-  - [ ] 14.1 Roof-off room windows on the map, Kiros on room floors
-  - [ ] 14.2 Cutaway Kiro scale and position-in-bounds test
+- [x] 14. Kiros inside rooms (R12)
+  - [x] 14.1 Roof-off room windows on the map, Kiros on room floors
+  - [x] 14.2 Cutaway Kiro scale and position-in-bounds test
 - [ ] 15. Phone map width, docs, final checks (R13)
   - [ ] 15.1 Phone map width and minimap, bundle cap rationale
   - [ ] 15.2 Tick this file, screenshots at 1440x900 and 390x844

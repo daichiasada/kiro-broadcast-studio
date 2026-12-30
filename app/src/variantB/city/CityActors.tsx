@@ -1,38 +1,30 @@
 import type { ReactNode } from 'react'
-import { KIROS, type RoomId } from '../../catalog'
+import { KIROS } from '../../catalog'
 import { bubbleFor, type AmbientBubble } from '../../ambient'
 import { KiroCharacter } from '../../components/KiroCharacter'
 import type { StationState } from '../../state/kiroMachine'
 import type { HabitPlay } from '../../useAlive'
 import { PALETTE } from '../../town/palette'
 import { KIRO } from '../kiro'
-import { DELIVERY, FLOORS, KIRO_SPOTS, floorSpot, type Pt } from './grid'
+import { CITY_KIRO_SCALE, DELIVERY, KIRO_H, standPoint, type Pt } from './grid'
 
-/** Kiros are about 90 units tall; on the city map they are drawn at this scale (about 29 units, a floor band holds 38). */
-export const CITY_KIRO_SCALE = 0.32
-/** Radius of the invisible tap area of a Kiro, in map units. */
+export { CITY_KIRO_SCALE }
+/** Radius of the invisible tap area of a Kiro, in map units: 56 wide, 44 CSS px or more at the smallest map width (checked in city.test.tsx). */
 export const HIT_R = 28
 const BUBBLE_W = 240
 const BUBBLE_H = 90
 
-const FAN = [0, -16, 16, -32, 32, -48]
-const isFloor = (r: RoomId): r is (typeof FLOORS)[number]['room'] => FLOORS.some((f) => f.room === r)
-
 /**
- * Where a Kiro stands: the slot of its room. Residents come first, visitors after them, so a Kiro that walks to another
- * room takes the next free slot there (the same idea as A's visit index). Floors use the bands of the station hall;
- * other rooms use the spot of grid.ts and fan out sideways.
+ * Where a Kiro stands: the slot of its room inside the opening of the room (grid.ts APERTURES). Residents come first,
+ * visitors after them, so a Kiro that walks to another room takes the next free slot there (the same idea as A's visit
+ * index). Slots beyond the width of the opening wrap around and shift a little, so every point stays inside ROOM_BOUNDS.
  */
 export function kiroPoint(slug: string, station: StationState): Pt {
   const room = station[slug].room
   const here = KIROS.filter((k) => station[k.slug].room === room)
   const ordered = [...here.filter((k) => k.homeRoom === room), ...here.filter((k) => k.homeRoom !== room)]
   const n = Math.max(0, ordered.findIndex((k) => k.slug === slug))
-  if (isFloor(room)) return floorSpot(room, n)
-  const spots = KIRO_SPOTS[room]
-  const base = spots[n % spots.length]
-  const round = Math.floor(n / spots.length)
-  return { x: base.x + FAN[round % FAN.length], y: base.y + (round > 0 ? 6 : 0) }
+  return standPoint(room, n)
 }
 
 interface KirosProps {
@@ -54,7 +46,7 @@ export function CityKiros({ station, selected, bubbles, blinking, habit, ambient
         const p = kiroPoint(k.slug, station)
         return (
           <g key={k.slug} className="kiro-pos" style={{ transform: `translate(${p.x}px, ${p.y}px)` }} aria-hidden="true">
-            <circle data-kiro-hit={k.slug} cx={0} cy={-12} r={HIT_R} fill="transparent" className="city-kiro-hit" onClick={() => onSelect(k.slug)} />
+            <circle data-kiro-hit={k.slug} cx={0} cy={-(KIRO_H * CITY_KIRO_SCALE) / 2} r={HIT_R} fill="transparent" className="city-kiro-hit" onClick={() => onSelect(k.slug)} />
           </g>
         )
       })}
@@ -86,7 +78,7 @@ export function CityKiros({ station, selected, bubbles, blinking, habit, ambient
         const p = kiroPoint(k.slug, station)
         return (
           <g key={k.slug} className="kiro-pos" style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
-            <foreignObject x={-BUBBLE_W / 2} y={-90 * CITY_KIRO_SCALE - BUBBLE_H - 4} width={BUBBLE_W} height={BUBBLE_H} style={{ pointerEvents: 'none' }}>
+            <foreignObject x={-BUBBLE_W / 2} y={-KIRO_H * CITY_KIRO_SCALE - BUBBLE_H - 4} width={BUBBLE_W} height={BUBBLE_H} style={{ pointerEvents: 'none' }}>
               <div className="bubble-wrap">
                 {bubble.ambient ? <div className="bubble" data-ambient="true" aria-live="off">{bubble.text}</div> : <div className="bubble" role="status">{bubble.text}</div>}
               </div>
