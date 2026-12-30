@@ -6,20 +6,21 @@ import { PALETTE } from '../../town/palette'
 import { signalOf, type Signal } from '../../town/signal'
 import { CITY, KIRO, type ZoneId } from '../kiro'
 import {
-  CITY_VIEW, COLS, DISTRICTS, ENTITIES, INTERSECTIONS, LANES, LEGEND, MARGIN, MAST_TOP, MIN_CITY_PX, POND, ROADS, ROWS, SLAB, TREES, VOLUMES, YARD_TREES,
+  CITY_VIEW, COLS, DISTRICTS, ENTITIES, INTERSECTIONS, LANES, LEGEND, MARGIN, MAST_TOP, MIN_CITY_PX, POD_H, POND, ROADS, ROWS, SLAB, TILE_SLOTS, TREES, VOLUMES, YARD_TREES,
   centre, corners, iso, type Pt, type Volume,
 } from './grid'
-import { Block, at, faces, pts, rel } from './draw'
-import { Company, Home, OnAirPlate, Rack, RackNames, Station } from './CityBuildings'
+import { Block, faces, pts, rel } from './draw'
+import { Company, Home, OnAirPlate, Pod, RackNames, Station } from './CityBuildings'
+import { Beams, CloudDeck, CloudShadow } from './CityClouds'
 import { CityKiros, CityTravellers } from './CityActors'
 
 /** Map text sizes in map units. At the smallest map width (MIN_CITY_PX) they are 11 CSS px or more (checked in city.test.tsx). */
 export const LABEL_FONT = 16
 export const LEGEND_FONT = 15
 
-/** Shared shapes, drawn once and placed with <use>: a rack of the cloud district, a house, a tree. Positions are relative to a tile corner. */
+/** Shared shapes, drawn once and placed with <use>: a service pod of the cloud deck, a house, a tree. Positions are relative to a tile corner. */
 function Defs() {
-  const rack = faces({ gx: 0.1, gy: 0.1, gw: 0.8, gh: 0.8 }, 0, 36)
+  const pod = faces({ gx: 0, gy: 0, gw: 0.8, gh: 0.8 }, 0, POD_H)
   const home = faces({ gx: 0.3, gy: 0.3, gw: 1.4, gh: 1.4 }, 0, 34)
   const roofTop = rel(iso(1, 1, 62))
   const rr = CITY.zone.residential
@@ -35,11 +36,11 @@ function Defs() {
       <pattern id="city-win-l" width="12" height="14" patternUnits="userSpaceOnUse" patternTransform="skewY(-26.565)">
         <rect x="3" y="4" width="5" height="6" fill={KIRO.tint} opacity="0.4" />
       </pattern>
-      <g id="city-rack" stroke={CITY.slabSide} strokeWidth={1} strokeLinejoin="round">
-        <polygon points={shift(rack.left)} fill={cl.left} />
-        <polygon points={shift(rack.right)} fill={cl.right} />
-        <polygon points={shift(rack.top)} fill={cl.top} />
-        <path d={`M${at(0.2, 0.9).x} ${at(0.2, 0.9).y - 8}l17 8.5M${at(0.2, 0.9).x} ${at(0.2, 0.9).y - 15}l17 8.5M${at(0.2, 0.9).x} ${at(0.2, 0.9).y - 22}l17 8.5`} stroke={KIRO.tint} strokeWidth={2} fill="none" />
+      <g id="city-pod" stroke={CITY.slabSide} strokeWidth={1} strokeLinejoin="round">
+        <polygon points={shift(pod.left)} fill={cl.left} />
+        <polygon points={shift(pod.right)} fill={cl.right} />
+        <polygon points={shift(pod.top)} fill={cl.top} />
+        <path d={[8, 14, 20].map((z) => `M${rel(iso(0.1, 0.8, z)).x} ${rel(iso(0.1, 0.8, z)).y}L${rel(iso(0.7, 0.8, z)).x} ${rel(iso(0.7, 0.8, z)).y}`).join('')} stroke={KIRO.tint} strokeWidth={2} fill="none" />
       </g>
       <g id="city-home" stroke={CITY.slabSide} strokeWidth={1} strokeLinejoin="round">
         <polygon points={shift(home.left)} fill={rr.left} />
@@ -57,14 +58,17 @@ function Defs() {
   )
 }
 
+/** Slot indices in drawing order: far pods first, so near ones cover them. */
+const PODS_BACK_TO_FRONT = TILE_SLOTS.map((_, i) => i).sort((a, b) => TILE_SLOTS[a].footprint.gx + TILE_SLOTS[a].footprint.gy - TILE_SLOTS[b].footprint.gx - TILE_SLOTS[b].footprint.gy)
+
 type MapProps = Omit<ComponentProps<typeof Town>, 'openBuilding'> & { openBuilding?: ComponentProps<typeof Town>['openBuilding'] }
 
 const centreOf = (v: Volume) => { const c = centre(v.rect); return c.gx + c.gy + ((v.z ?? 0) > 0 ? 0.01 : 0) }
-const HANDLED = new Set(['station', 'tower-base', 'tower-top', 'agency', 'production', 'home1', 'home2', 'home3', ...Array.from({ length: 7 }, (_, i) => `rack-${i + 1}`)])
+const HANDLED = new Set(['station', 'tower-base', 'tower-top', 'agency', 'production', 'home1', 'home2', 'home3'])
 
 interface Item { depth: number; key: string; node: ReactNode }
 
-/** Blocks, buildings, houses, racks and trees in back-to-front order so near ones cover far ones. */
+/** Blocks, buildings, houses and trees in back-to-front order so near ones cover far ones. */
 function scene(p: MapProps): Item[] {
   const open = p.openBuilding ?? null
   const pick = { selected: p.selected, onSelect: p.onSelect }
@@ -72,7 +76,6 @@ function scene(p: MapProps): Item[] {
   items.push({ depth: 9.5, key: 'station', node: <Station open={open === 'station'} shelf={Math.min(p.shelf, 5)} programShelf={Math.min(p.programShelf, 6)} {...pick} /> })
   for (const id of ['agency', 'production'] as const) items.push({ depth: centreOf(VOLUMES.find((v) => v.id === id)!), key: id, node: <Company id={id} open={open === id} {...pick} /> })
   for (const id of ['home1', 'home2', 'home3'] as const) { const c = centre(ENTITIES[id].footprint); items.push({ depth: c.gx + c.gy, key: id, node: <Home id={id} tv={p.tv} /> }) }
-  VOLUMES.filter((v) => v.kind === 'rack').forEach((v, i) => { const c = centre(v.rect); items.push({ depth: c.gx + c.gy, key: v.id, node: <Rack index={i} tile={p.tiles[i]} {...pick} /> }) })
   const tree = ([gx, gy]: [number, number], i: number, tag: string): Item => {
     const q = iso(gx, gy)
     return { depth: gx + gy, key: `${tag}${i}`, node: <use href="#city-tree" x={q.x} y={q.y} /> }
@@ -181,7 +184,7 @@ function Legend() {
 /**
  * The B whole-town view (R9.1): an isometric grid city. It takes A's town props and offers everything A's town does:
  * the station hall with its three floors, the ad agency and production buildings (click opens the cutaway), three homes
- * with a TV each, the cloud district with a rack per service tile, every Kiro, bubbles, the emergency frame and the
+ * with a TV each, the cloud deck with a pod per service tile, every Kiro, bubbles, the emergency frame and the
  * CM tape, program reel and report runners on the roads. No timers or per-frame code (R9.6); motion is CSS only.
  */
 export function CityMap(p: MapProps) {
@@ -194,14 +197,17 @@ export function CityMap(p: MapProps) {
       className="mx-auto w-full lg:max-h-[calc(100vh-170px)]"
       style={{ minWidth: MIN_CITY_PX }}
       role="img"
-      aria-label="Kiro city map: broadcast station with three floors and a radio tower, creative district, production lot, residential district with three homes, cloud services district with seven racks, a park and downtown blocks"
+      aria-label="Kiro city map: broadcast station with three floors and a radio tower, creative district, production lot, residential district with three homes, cloud services on a floating cloud deck with seven service pods, a park and downtown blocks"
     >
       <Defs />
       <Land />
       <Ground />
       {/* Before the buildings in the tab order, as in A */}
       <OnAirPlate line={p.onAirLine ?? 'On air: Stand by'} onWatch={p.onWatch ?? (() => {})} x={sign.x - 250} y={52} />
+      <CloudShadow />
       {items.map((i) => <g key={i.key}>{i.node}</g>)}
+      <Beams />
+      <CloudDeck>{PODS_BACK_TO_FRONT.map((i) => <Pod key={i} index={i} tile={p.tiles[i]} {...{ selected: p.selected, onSelect: p.onSelect }} />)}</CloudDeck>
       <Mast signal={signalOf(p.block)} />
       <RackNames tiles={p.tiles} />
       <Labels />

@@ -49,7 +49,7 @@ Slices map to GitHub child issues of #177. Each slice is one PR.
   - [x] 10.3 Tick this file, README, final screenshots
 - [ ] 11. Baseline, options and spec (#177, `factory/<child1>-b-feedback-options`) (R10 to R13)
   - [ ] 11.1 Baseline `npm run check` green, options comment, spec update
-- [ ] 12. Cloud deck (R10)
+- [x] 12. Cloud deck (R10)
   - [ ] 12.1 Isometric cloud deck, racks on it, decorative beams, beacon kept
   - [ ] 12.2 Tests and screenshots
 - [ ] 13. B room interiors (R11)

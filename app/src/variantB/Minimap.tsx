@@ -1,6 +1,6 @@
 import type { KeyboardEvent, PointerEvent } from 'react'
 import type { Box } from '../town/layout'
-import { CITY_VIEW, COLS, DISTRICTS, ENTITIES, MARGIN, ROADS, ROWS, SLAB, corners, iso, type Pt } from './city/grid'
+import { BEAMS, CITY_VIEW, CLOUD_DECK, COLS, DISTRICTS, ENTITIES, MARGIN, ROADS, ROWS, SLAB, corners, iso, type Pt } from './city/grid'
 import { CITY, KIRO } from './kiro'
 import { miniPoint } from './viewport'
 
@@ -43,6 +43,8 @@ export function Minimap({ view, onGo, onNudge }: Props) {
         {DISTRICTS.map((d) => <polygon key={d.id} points={pts(corners(d.rect))} fill={CITY.zone[d.zone].top} opacity={0.8} />)}
         {ROADS.map((r, i) => <polygon key={i} points={pts(corners(r))} fill={CITY.road} />)}
         {(['station', 'agency', 'production'] as const).map((id) => <polygon key={id} points={pts(corners(ENTITIES[id].footprint))} fill={KIRO.text} stroke={KIRO.accent} strokeWidth={6} />)}
+        {BEAMS.map((b) => <line key={b.id} x1={b.from.x} y1={b.from.y} x2={b.to.x} y2={b.to.y} stroke={KIRO.accentHi} strokeWidth={5} />)}
+        <polygon data-minimap-cloud points={pts(corners(CLOUD_DECK.rect, CLOUD_DECK.z))} fill={KIRO.tint} stroke={KIRO.accentHi} strokeWidth={10} strokeLinejoin="round" />
         <rect data-minimap-view x={view.x} y={view.y} width={view.w} height={view.h} fill="rgb(197 158 255 / 0.2)" stroke={KIRO.accentHi} strokeWidth={14} />
       </svg>
     </button>

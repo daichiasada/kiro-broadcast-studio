@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ROOMS } from '../../catalog'
 import {
-  CITY_VIEW, COLS, DELIVERY_TILE, DISTRICTS, ENTITIES, HOME_TV, INTERSECTIONS, KIRO_SPOT_TILE, KIRO_SPOTS, LANES, MIN_CITY_PX, POND, ROADS, ROWS,
+  CITY_VIEW, CLOUD_DECK, COLS, DELIVERY_TILE, DISTRICTS, ENTITIES, HOME_TV, INTERSECTIONS, KIRO_SPOT_TILE, KIRO_SPOTS, LANES, MIN_CITY_PX, POND, ROADS, ROWS,
   TILE_SLOTS, TILE_SLOT_COUNT, TREES, VOLUMES, isFree, isRoad, iso, overlaps, type Rect,
 } from './grid'
 
@@ -70,7 +70,7 @@ describe('districts and blocks (R9.2)', () => {
     expect((VOLUMES.find((v) => v.id === 'tower-top')!.z ?? 0) + VOLUMES.find((v) => v.id === 'tower-top')!.h).toBe(top)
     expect(onMap(iso(7, 1, top + 64))).toBe(true)
   })
-  it('has three home lots with a TV each and seven rack slots in the cloud district', () => {
+  it('has three home lots with a TV each and seven pod slots on the cloud deck', () => {
     for (const id of ['home1', 'home2', 'home3'] as const) {
       expect(ENTITIES[id].district).toBe('residential')
       expect(onMap(HOME_TV[id])).toBe(true)
@@ -78,7 +78,9 @@ describe('districts and blocks (R9.2)', () => {
     expect(TILE_SLOTS).toHaveLength(TILE_SLOT_COUNT)
     expect(TILE_SLOT_COUNT).toBe(7)
     const cloud = DISTRICTS.find((d) => d.id === 'cloud')!.rect
-    for (const s of TILE_SLOTS) expect(inside(s.footprint, cloud)).toBe(true)
+    for (const s of TILE_SLOTS) expect(inside(s.footprint, CLOUD_DECK.rect)).toBe(true)
+    expect(inside(CLOUD_DECK.rect, cloud)).toBe(true)
+    expect(VOLUMES.some((v) => v.id.startsWith('rack-'))).toBe(false)
     expect(new Set(TILE_SLOTS.map((s) => `${s.anchor.x},${s.anchor.y}`)).size).toBe(7)
   })
   it('keeps trees in the park and off the pond', () => {
