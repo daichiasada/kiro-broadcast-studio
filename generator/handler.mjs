@@ -229,8 +229,8 @@ export function createHandler(deps) {
         if (!audio) throw new StageError('internal', `Missing audio for part ${p.n}`)
         let res
         try {
-          const work = renderPart({ workId, part: p, characters, audio, title: ALLOWED_WORKS[workId].titleEn, credits })
-          res = await withDeadline(work, remaining() - RENDER_DEADLINE_MARGIN_MS, `Render of part ${p.n} ran past the time left in this invocation`)
+          const render = renderPart({ workId, part: p, characters, audio, title: ALLOWED_WORKS[workId].titleEn, credits })
+          res = await withDeadline(render, remaining() - RENDER_DEADLINE_MARGIN_MS, `Render of part ${p.n} ran past the time left in this invocation`)
           if (!res?.video?.length) throw new Error('Renderer returned no video')
         } catch (e) {
           throw new StageError('render_failed', e.message)

@@ -64,7 +64,8 @@ A private S3 bucket for CM scripts (`scripts/cm/`), future CI screenshots (`scre
      --capabilities CAPABILITY_IAM
    ```
    `--capabilities CAPABILITY_IAM` is needed because the template contains an IAM managed policy (it is unnamed, so `CAPABILITY_NAMED_IAM` is not needed).
-   To let browsers load folktale captions from presigned URLs, add `--parameter-overrides AppOrigins=https://<app-origin>` (comma separated for several origins). Without it the bucket has no CORS rule and captions will not load.
+   Add `--parameter-overrides AppOrigins=https://<app-origin>` (required, comma separated for several origins; S3 allows one `*` per origin, so `https://*.amplifyapp.com` covers branch previews). The player loads the video and captions with `crossOrigin="anonymous"`, so a missing or non-matching CORS rule makes the video itself fail to play (the player then skips the program), not only the captions.
+   The presigned URL lasts 3,600 s but stops working earlier if the signing credentials expire first. Check the Amplify compute role's session lifetime.
 2. Read the stack outputs `BucketName` and `AppAccessPolicyArn`.
 3. Attach the policy in `AppAccessPolicyArn` to the Amplify app compute role.
 4. Add the Amplify s3 integration to the app/environment and point it at this bucket. The exact CLI subcommand is **UNVERIFIED** because `integration-aws.md` is not available. Use the console, or run `aws amplifygen3 help`.
