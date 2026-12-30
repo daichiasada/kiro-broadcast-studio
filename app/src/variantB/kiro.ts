@@ -56,3 +56,50 @@ export const CITY = {
     downtown: { edge: '#a39eb0', ground: '#35313a', top: '#928e9e', left: '#494552', right: '#696573', label: '#c3c0cc' },
   } satisfies Record<ZoneId, ZoneTone>,
 } as const
+
+export type RoomTheme = 'broadcast' | 'agency' | 'production' | 'residential' | 'cloud'
+export interface RoomTone {
+  /** Floor tiles (two tones in a checker), the two back walls, and the trim line along their feet and tops. */
+  floor: string
+  floorAlt: string
+  back: string
+  left: string
+  trim: string
+}
+/** The three lit faces of a piece of furniture: roof, face towards +gx and face towards +gy. */
+export interface Mat { top: string; right: string; left: string }
+export type MatId = 'pale' | 'violet' | 'pink' | 'teal' | 'blue' | 'slate' | 'leaf' | 'dark'
+
+/**
+ * Room sub-palette (R11.4): the interiors of the cutaway. Floors and walls are dark tints of each zone hue; furniture is
+ * lighter so it stands out from them. Pairs are checked in city/rooms.test.ts: trim and furniture tops 3:1 against the
+ * floor and walls they sit on, screen text 4.5:1.
+ */
+export const ROOM = {
+  ink: CITY.slabSide,
+  theme: {
+    broadcast: { floor: '#47253c', floorAlt: '#512b45', back: '#6c2d55', left: '#55223f', trim: '#ff97d1' },
+    agency: { floor: '#36294a', floorAlt: '#40305a', back: '#4b3570', left: '#3b2a5a', trim: '#c7a5ff' },
+    production: { floor: '#26294a', floorAlt: '#2e3258', back: '#2d3570', left: '#232a5a', trim: '#94a5ff' },
+    residential: { floor: '#322c3a', floorAlt: '#3b3444', back: '#4a4256', left: '#3b3447', trim: '#ebdeff' },
+    cloud: { floor: '#1f3a46', floorAlt: '#264856', back: '#1f5667', left: '#18424f', trim: '#7cdcf0' },
+  } satisfies Record<RoomTheme, RoomTone>,
+  mat: {
+    pale: { top: '#e0ccff', right: '#b79be6', left: '#8d72c0' },
+    violet: { top: '#c59eff', right: '#7f56c8', left: '#5f3fa0' },
+    pink: { top: '#ff7cc4', right: '#e356a5', left: '#a03f78' },
+    teal: { top: '#7cdcf0', right: '#32b4d0', left: '#277f95' },
+    blue: { top: '#94a5ff', right: '#5269e4', left: '#3d4ca3' },
+    slate: { top: '#c3c0cc', right: '#928e9e', left: '#696573' },
+    leaf: { top: '#85dcc1', right: '#3fb490', left: '#307f6a' },
+    dark: { top: '#5e5966', right: '#3f3a47', left: '#2b2733' },
+  } satisfies Record<MatId, Mat>,
+  /** Window glass and clouds, a lit screen, a screen that is off, the rug and its border. */
+  glass: '#32b4d0',
+  cloudPuff: '#e0ccff',
+  screen: '#7cdcf0',
+  screenAlt: '#c59eff',
+  screenOff: '#120f18',
+  rug: '#471d86',
+  rugEdge: '#622ab7',
+} as const

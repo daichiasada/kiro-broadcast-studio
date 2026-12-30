@@ -178,3 +178,14 @@ svg[data-city-map] .bubble { font-size: 15px; }
   .city-build { position: static; }
   .city-stage { grid-template-rows: auto auto; }
 }
+
+/* Room cutaway (R11): focus rings, bubble size, and the tape or reel carried in at the door */
+svg[data-city-cutaway] .kiro:focus-visible .kiro-body { filter: drop-shadow(0 0 5px var(--k-focus)) drop-shadow(0 0 2px var(--k-text)); }
+svg[data-city-cutaway] .city-cut { outline: none; cursor: pointer; }
+svg[data-city-cutaway] .city-cut:focus-visible > rect:first-child { stroke: var(--k-focus); stroke-width: 4; }
+svg[data-city-cutaway] .bubble { font-size: 14px; }
+.city-carry { animation: city-carry 1.2s ease-in-out infinite alternate; }
+@keyframes city-carry { to { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .city-carry { animation: none; }
+}

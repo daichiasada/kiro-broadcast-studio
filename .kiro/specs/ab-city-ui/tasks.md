@@ -52,9 +52,9 @@ Slices map to GitHub child issues of #177. Each slice is one PR.
 - [x] 12. Cloud deck (R10)
   - [ ] 12.1 Isometric cloud deck, racks on it, decorative beams, beacon kept
   - [ ] 12.2 Tests and screenshots
-- [ ] 13. B room interiors (R11)
-  - [ ] 13.1 `CityCutaway` with isometric room boxes and purpose furniture
-  - [ ] 13.2 Station as three stacked rooms; focus, Escape and labels
+- [x] 13. B room interiors (R11)
+  - [x] 13.1 `CityCutaway` with isometric room boxes and purpose furniture
+  - [x] 13.2 Station as three stacked rooms; focus, Escape and labels
 - [ ] 14. Kiros inside rooms (R12)
   - [ ] 14.1 Roof-off room windows on the map, Kiros on room floors
   - [ ] 14.2 Cutaway Kiro scale and position-in-bounds test
