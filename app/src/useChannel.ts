@@ -90,7 +90,7 @@ export function useChannel(
     }
     const playNo = prodRef.current.markAired(program)
     const startedAt = Date.now()
-    const endsAt = startedAt + program.seconds * 1000 + (program.kind === 'video' ? VIDEO_GRACE_MS : 0)
+    const endsAt = startedAt + program.seconds * 1000 + (program.kind === 'article' ? 0 : VIDEO_GRACE_MS)
     put({ type: 'program', program, startedAt, endsAt })
     setSceneIndex(0)
     setNow(startedAt)

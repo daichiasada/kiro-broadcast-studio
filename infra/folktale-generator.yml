@@ -1,0 +1,132 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Folktale generator Lambda (container image) for Kiro Broadcast Studio. Deploy in ap-northeast-1. The owner applies this stack; creating it is an approval gate.
+
+Parameters:
+  AssetsBucketName:
+    Type: String
+    Description: Name of the private assets bucket (output BucketName of infra/s3-assets-bucket.yml)
+    AllowedPattern: '^[a-z0-9][a-z0-9.-]{2,62}$'
+  ImageUri:
+    Type: String
+    Description: ECR image URI built from generator/Dockerfile (for example 123456789012.dkr.ecr.ap-northeast-1.amazonaws.com/folktale-generator:1)
+    AllowedPattern: '^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/[a-z0-9._/-]+(:[A-Za-z0-9._-]+|@sha256:[a-f0-9]{64})$'
+  FunctionName:
+    Type: String
+    Default: kiro-broadcast-folktale-generator
+    AllowedPattern: '^[A-Za-z0-9-_]{1,64}$'
+  BedrockModelId:
+    Type: String
+    Default: jp.amazon.nova-2-lite-v1:0
+    Description: Cross-region inference profile ID used for translation
+  BedrockFoundationModelId:
+    Type: String
+    Default: amazon.nova-2-lite-v1:0
+    Description: Foundation model behind the profile. UNVERIFIED which regions the jp profile routes to; the policy allows this model in any region.
+  PollyVoiceId:
+    Type: String
+    Default: Joanna
+
+Resources:
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${FunctionName}
+      RetentionInDays: 30
+
+  GeneratorRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: folktale-generator
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: TranslateWithNova
+                Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockModelId}'
+                  - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/${BedrockFoundationModelId}'
+              - Sid: Narrate
+                Effect: Allow
+                Action: polly:SynthesizeSpeech
+                Resource: '*'
+              - Sid: ReadWriteFolktales
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${AssetsBucketName}/programs/folktales/*'
+              # Without ListBucket, S3 answers 403 instead of 404 for a missing key, and the stage-resume checks would fail.
+              # No s3:prefix condition: that key is sent only with ListObjects requests, so with it HeadObject would still get 403.
+              # Object reads and writes stay limited to the prefix above. The Lambda cannot list anything it was not already told about.
+              - Sid: ListFolktalePrefix
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${AssetsBucketName}'
+              - Sid: ContinueWithTheNextStage
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${FunctionName}'
+              - Sid: Logs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub '${LogGroup.Arn}:*'
+
+  GeneratorFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: LogGroup
+    Properties:
+      FunctionName: !Ref FunctionName
+      PackageType: Image
+      Code:
+        ImageUri: !Ref ImageUri
+      Role: !GetAtt GeneratorRole.Arn
+      Architectures: [x86_64]
+      Timeout: 1800
+      MemorySize: 10240
+      EphemeralStorage:
+        Size: 10240
+      Environment:
+        Variables:
+          S3_BUCKET_NAME: !Ref AssetsBucketName
+          BEDROCK_REGION: !Ref AWS::Region
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+          POLLY_VOICE_ID: !Ref PollyVoiceId
+
+  # Asynchronous invokes are never retried by Lambda: the handler records a failure itself and a person decides to run it again.
+  GeneratorAsyncConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref GeneratorFunction
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 0
+      MaximumEventAgeInSeconds: 21600
+
+  InvokePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Lets the app start folktale jobs (attach to the Amplify app compute role). Limited to this one function.
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: lambda:InvokeFunction
+            Resource: !GetAtt GeneratorFunction.Arn
+
+Outputs:
+  FunctionName:
+    Value: !Ref GeneratorFunction
+  FunctionArn:
+    Value: !GetAtt GeneratorFunction.Arn
+  InvokePolicyArn:
+    Value: !Ref InvokePolicy

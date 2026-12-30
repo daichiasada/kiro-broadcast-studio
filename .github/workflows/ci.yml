@@ -9,6 +9,18 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres: # throw-away database for app/scripts/folktale-migration-check.py
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: app
@@ -27,6 +39,18 @@ jobs:
       - name: Workflow script tests
         working-directory: .
         run: node --test ".github/scripts/*.test.mjs"
+      - name: Generator tests
+        working-directory: generator
+        run: |
+          npm ci
+          npm test
+      - name: Folktale migration check (throw-away PostgreSQL)
+        env:
+          PGHOST: localhost
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: ci-only
+        run: python3 scripts/folktale-migration-check.py
       - name: Secret scan (full history)
         working-directory: .
         run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact --no-banner --config /repo/.gitleaks.toml /repo

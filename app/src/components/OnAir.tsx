@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { embedUrl, formatTime, type Program } from '../programs'
+import { embedUrl, folktaleCredit, formatTime, type Program } from '../programs'
+import { useFolktaleMedia } from '../useFolktaleMedia'
 import type { Block } from '../useChannel'
 import type { Spot } from '../useCmPipeline'
 import { CmPlayer } from './CmPlayer'
@@ -40,6 +41,29 @@ function VideoPlayer({ program, onEnded }: { program: Program; onEnded: () => vo
           ref.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT_ORIGIN)
         }
       />
+    </div>
+  )
+}
+
+/** Plays one part of a folktale from short-lived presigned URLs. The browser loads media straight from S3. */
+function FolktaleScreen({ program, onEnded }: { program: Program; onEnded: () => void }) {
+  const f = program.folktale!
+  const media = useFolktaleMedia(f.workId, f.part)
+  if (media.status === 'error') {
+    return (
+      <div className="flex min-h-44 items-center justify-center rounded-lg bg-indigo-950 p-4 text-center text-sm text-white" role="status">
+        This folktale cannot be played right now.
+      </div>
+    )
+  }
+  if (media.status === 'loading') {
+    return <div className="flex min-h-44 items-center justify-center rounded-lg bg-indigo-950 p-4 text-sm text-white" role="status">Loading the folktale...</div>
+  }
+  return (
+    <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
+      <video key={program.id} crossOrigin="anonymous" className="h-full w-full" src={media.videoUrl} autoPlay muted playsInline controls onEnded={onEnded} onError={onEnded} aria-label={program.title}>
+        <track kind="captions" srcLang="en" label="English" src={media.captionsUrl} default />
+      </video>
     </div>
   )
 }
@@ -144,11 +168,13 @@ export function OnAir({ block, sceneIndex, remaining, spot, cmWaiting, onSkip, o
   return (
     <section className="w-full rounded-xl border border-amber-300 bg-white p-3 shadow-sm" aria-label="Program on air">
       <p className="mb-1 flex items-center justify-between text-xs font-bold text-pink-700">
-        <span>{program.kind === 'video' ? 'SHOW · OFFICIAL VIDEO' : 'SHOW · KIRO TALK'}</span>
+        <span>{program.kind === 'video' ? 'SHOW · OFFICIAL VIDEO' : program.kind === 'folktale' ? 'SHOW · FOLKTALE' : 'SHOW · KIRO TALK'}</span>
         <span className="text-gray-500">{remaining} left of {formatTime(program.seconds)}</span>
       </p>
       {program.kind === 'video' ? (
         <VideoPlayer program={program} onEnded={() => onVideoEnded(program.id)} />
+      ) : program.kind === 'folktale' ? (
+        <FolktaleScreen program={program} onEnded={() => onVideoEnded(program.id)} />
       ) : (
         <ArticleScreen program={program} sceneIndex={sceneIndex} startedAt={block.startedAt} />
       )}
@@ -160,6 +186,7 @@ export function OnAir({ block, sceneIndex, remaining, spot, cmWaiting, onSkip, o
           {program.source.name}
         </a>
       </p>
+      {program.folktale && <p className="text-xs text-gray-600" data-testid="folktale-credit">{folktaleCredit(program.folktale)}</p>}
       {program.kind === 'video' && <p className="text-xs text-gray-500">The video starts muted. Use the player to turn the sound on.</p>}
       <button
         onClick={onSkip}

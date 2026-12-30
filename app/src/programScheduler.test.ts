@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Program } from './programs'
+import sample from '../test/folktale-sample.json'
+import { expandProgram, type Program, type RawProgram } from './programs'
 import { pickProgram, planNext, type LibProgram } from './programScheduler'
 
 const prog = (id: string, kind: Program['kind']): Program => ({
@@ -38,5 +39,21 @@ describe('planNext', () => {
   it('does not run past what exists and can repeat after a full round', () => {
     expect(planNext([lib('a', 'video')], null, null, 3).map((p) => p.id)).toEqual(['a', 'a', 'a'])
     expect(planNext([], null, null, 3)).toEqual([])
+  })
+})
+
+describe('folktale parts', () => {
+  const parts = expandProgram(structuredClone(sample) as unknown as RawProgram)
+  const asLib = (plays = 0) => parts.map((p, i) => ({ program: p, plays, deliveredAt: i }))
+
+  it('airs each part as its own program, in order, with its own length', () => {
+    const plan = planNext(asLib(), null, null, 2)
+    expect(plan.map((p) => p.id)).toEqual(['f-628-p1', 'f-628-p2'])
+    expect(plan.map((p) => p.seconds)).toEqual([750, 600])
+  })
+  it('never repeats the part that just aired and mixes with other kinds', () => {
+    const l = [...asLib(), lib('v1', 'video', 0, 10)]
+    expect(pickProgram(l, 'f-628-p1', 'folktale')?.program.id).toBe('v1')
+    expect(pickProgram(asLib(), 'f-628-p1', 'folktale')?.program.id).toBe('f-628-p2')
   })
 })

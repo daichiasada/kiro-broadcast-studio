@@ -23,12 +23,14 @@ const B_CHUNK_SOURCE = 'src/variantB/CityShell.tsx'
 
 // Dependency lists at the end of R16 (review-notes section 2: no change since 0177e87^).
 // Adding a package fails this test; update the list only with a reviewed reason.
+// client-lambda: the server starts folktale jobs with an async Lambda invoke (folktale-programs design.md, #197).
 const DEPENDENCIES = [
   '@aws-amplifygen3/auth-js',
   '@aws-amplifygen3/backend-client-js',
   '@aws-amplifygen3/db-js',
   '@aws-amplifygen3/postgrest-js',
   '@aws-sdk/client-bedrock-runtime',
+  '@aws-sdk/client-lambda',
   '@aws-sdk/client-s3',
   '@aws-sdk/s3-request-presigner',
   '@hono/node-server',

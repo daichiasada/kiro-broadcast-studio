@@ -1,5 +1,10 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Private S3 bucket for Kiro Broadcast Studio (CM scripts and CI screenshots). Deploy in ap-northeast-1.
+Description: Private S3 bucket for Kiro Broadcast Studio (CM scripts, CI screenshots and generated folktale programs). Deploy in ap-northeast-1.
+
+Parameters:
+  AppOrigins:
+    Type: CommaDelimitedList
+    Description: Required, no default. Origins of the web app, comma separated (for example https://main.d1234.amplifyapp.com,https://*.amplifyapp.com for branch previews). Folktale video and captions load cross-origin from presigned URLs with crossOrigin="anonymous", so without a matching CORS rule the video fails to play.
 
 Resources:
   AssetsBucket:
@@ -21,6 +26,14 @@ Resources:
       OwnershipControls:
         Rules:
           - ObjectOwnership: BucketOwnerEnforced
+      # Folktale video and captions load cross-origin (crossOrigin="anonymous") from presigned GET URLs. Read-only methods, no credentials.
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: !Ref AppOrigins
+            AllowedMethods: [GET, HEAD]
+            AllowedHeaders: ['Range']
+            ExposedHeaders: [Content-Length, Content-Range, Accept-Ranges]
+            MaxAge: 3600
       LifecycleConfiguration:
         Rules:
           - Id: abort-incomplete-multipart
@@ -65,6 +78,11 @@ Resources:
             Resource:
               - !Sub '${AssetsBucket.Arn}/scripts/*'
               - !Sub '${AssetsBucket.Arn}/screenshots/*'
+          # Folktale media is written only by the generator Lambda (infra/folktale-generator.yml). The app reads it to sign short-lived GET URLs.
+          - Sid: ReadFolktaleObjects
+            Effect: Allow
+            Action: s3:GetObject
+            Resource: !Sub '${AssetsBucket.Arn}/programs/folktales/*'
           - Sid: ListBucket
             Effect: Allow
             Action: s3:ListBucket

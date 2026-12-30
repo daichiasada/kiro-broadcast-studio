@@ -1,0 +1,37 @@
+{
+  "id": "f-628",
+  "kind": "folktale",
+  "title": "Gon the Fox",
+  "genre": "Folktale",
+  "source": {
+    "name": "Aozora Bunko",
+    "url": "https://www.aozora.gr.jp/cards/000121/card628.html",
+    "aozoraCardUrl": "https://www.aozora.gr.jp/cards/000121/card628.html",
+    "author": "Niimi Nankichi",
+    "authorDeathYear": 1943,
+    "copyrightField": "なし"
+  },
+  "parts": [
+    {
+      "title": "Part 1",
+      "seconds": 750,
+      "videoKey": "programs/folktales/628/part-1.mp4",
+      "audioKey": "programs/folktales/628/part-1.mp3",
+      "captionsKey": "programs/folktales/628/part-1.vtt"
+    },
+    {
+      "title": "Part 2",
+      "seconds": 600,
+      "videoKey": "programs/folktales/628/part-2.mp4",
+      "audioKey": "programs/folktales/628/part-2.mp3",
+      "captionsKey": "programs/folktales/628/part-2.vtt"
+    }
+  ],
+  "characters": [
+    { "name": "Gon", "description": "A lonely young fox who plays tricks and later regrets them." },
+    { "name": "Hyoju", "description": "A villager whose mother has just died." },
+    { "name": "Village folk", "description": "Neighbours who gather for the funeral." }
+  ],
+  "summary": "TEST FIXTURE. A fox learns too late what its pranks cost a grieving man.",
+  "credits": "Original work: \"Gon the Fox\" by Niimi Nankichi (public domain), from Aozora Bunko: https://www.aozora.gr.jp/cards/000121/card628.html. Translation and narration by Kiro Broadcast Studio. Shown in 2 parts."
+}
