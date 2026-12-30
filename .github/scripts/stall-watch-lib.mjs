@@ -1,12 +1,14 @@
-// Pure rules for stall-watch: finds `in progress` Issues where nothing has happened for a while, resumes Kiro with
-// a bounded number of /kiro comments, then escalates to the owner. No I/O here, so the rules are unit-tested.
+// Pure rules for stall-watch: finds stalled Issues (`in progress`, or a silent Kiro session) and notifies the owner
+// once per stall episode. It never posts /kiro: the Kiro app ignores /kiro comments written by bots. No I/O here,
+// so the rules are unit-tested.
 
 export const STALLED_LABEL = 'stalled';
-export const RESUME_MARKER = '<!-- stall-watch:resume -->';
-export const ESCALATE_MARKER = '<!-- stall-watch:escalated -->';
+export const NOTIFY_MARKER = '<!-- stall-watch:notify -->';
+// Markers of the earlier auto-resume version; old comments are still recognised so they never count as activity.
+export const LEGACY_MARKERS = ['<!-- stall-watch:resume -->', '<!-- stall-watch:escalated -->'];
 export const ACTIONS_BOT = 'github-actions[bot]';
 
-import { MARKER as ASKED_MARKER, STALL_MARKER as SILENT_MARKER } from './kiro-status-lib.mjs';
+import { MARKER as ASKED_MARKER, STALL_MARKER as SILENT_MARKER, sessionUrl } from './kiro-status-lib.mjs';
 
 const MIN = 60000;
 
@@ -15,21 +17,19 @@ const positiveInt = (v, fallback, min) => {
   return Number.isInteger(n) && n >= min ? n : fallback;
 };
 
-/** thresholdMin (default 45, minimum 15) and maxRetries (default 2, minimum 0) from STALL_WATCH_* variables. */
+/** thresholdMin (default 45, minimum 15) from STALL_WATCH_MINUTES. */
 export function stallConfig(env = {}) {
-  return {
-    thresholdMin: positiveInt(env.STALL_WATCH_MINUTES, 45, 15),
-    maxRetries: positiveInt(env.STALL_WATCH_MAX_RETRIES, 2, 0),
-  };
+  return { thresholdMin: positiveInt(env.STALL_WATCH_MINUTES, 45, 15) };
 }
 
-const hasMarker = (c) => (c.body ?? '').includes(RESUME_MARKER) || (c.body ?? '').includes(ESCALATE_MARKER);
+const isNotify = (c) => (c.body ?? '').includes(NOTIFY_MARKER);
+const hasMarker = (c) => isNotify(c) || LEGACY_MARKERS.some((m) => (c.body ?? '').includes(m));
 /** Comments from this workflow never count as activity, even when posted with a personal token. */
 const isReal = (c) => c.author !== ACTIONS_BOT && !hasMarker(c) && !(c.body ?? '').includes(SILENT_MARKER);
 
 /**
  * True when the latest kiro-status comment is the silent-session marker (kiro-status:stalled), not a question from
- * Kiro (kiro:needs-comment). A silent session can be resumed; a real question waits for the owner.
+ * Kiro (kiro:needs-comment). A silent session is reported; a real question waits for the owner.
  */
 export function silentSession(comments = []) {
   const status = comments
@@ -39,22 +39,28 @@ export function silentSession(comments = []) {
   return !!last && (last.body ?? '').includes(SILENT_MARKER) && !(last.body ?? '').includes(ASKED_MARKER);
 }
 
+/** The app.kiro.dev session link found in any comment (the latest one wins), or null. */
+export function findSessionUrl(comments = []) {
+  const urls = [...comments].sort((a, b) => a.createdMs - b.createdMs).map((c) => sessionUrl(c.body)).filter(Boolean);
+  return urls.length ? urls[urls.length - 1] : null;
+}
+
 /**
  * comments: [{ author, body, createdMs }]. eventsMs: times of issue events not caused by github-actions[bot].
  * openPrUpdatedMs: latest update of an open PR that references the issue, or null.
- * Returns { action: 'none'|'resume'|'escalate'|'recover', attempt, idleMinutes }.
+ * Returns { action: 'none'|'notify'|'recover', idleMinutes }. 'notify' is returned once per stall episode: not again
+ * until real activity happens and the issue goes idle for another threshold.
  */
-export function decideStall({ labels = [], comments = [], eventsMs = [], openPrUpdatedMs = null, nowMs, thresholdMin = 45, maxRetries = 2 }) {
+export function decideStall({ labels = [], comments = [], eventsMs = [], openPrUpdatedMs = null, nowMs, thresholdMin = 45 }) {
   const real = comments.filter(isReal).map((c) => c.createdMs);
   const lastActivity = Math.max(-Infinity, ...real, ...eventsMs, ...(openPrUpdatedMs == null ? [] : [openPrUpdatedMs]));
-  const none = { action: 'none', attempt: 0, idleMinutes: 0 };
+  const none = { action: 'none', idleMinutes: 0 };
   if (lastActivity === -Infinity) return none; // nothing to measure from
   const idleMinutes = Math.floor((nowMs - lastActivity) / MIN);
-  const ours = comments.filter(hasMarker).map((c) => c.createdMs);
-  const lastOurs = Math.max(-Infinity, ...ours);
+  const lastOurs = Math.max(-Infinity, ...comments.filter(hasMarker).map((c) => c.createdMs));
 
   if (labels.includes(STALLED_LABEL) && lastOurs !== -Infinity && lastActivity > lastOurs) {
-    return { action: 'recover', attempt: 0, idleMinutes };
+    return { action: 'recover', idleMinutes };
   }
   if (labels.includes('in review')) return none;
   const silent = silentSession(comments);
@@ -64,40 +70,28 @@ export function decideStall({ labels = [], comments = [], eventsMs = [], openPrU
     ? !labels.includes('needs-comment') || silent
     : silent && (labels.includes('needs-comment') || labels.includes('kiro'));
   if (!watched) return none;
-  // Waiting for the owner's approval: a /kiro comment could restart the agent past the gate.
+  // Waiting for the owner's approval: nothing has stalled.
   if (labels.includes('needs-approval') && !labels.includes('approved')) return none;
 
-  const resumes = comments.filter((c) => (c.body ?? '').includes(RESUME_MARKER) && c.createdMs > lastActivity);
-  const escalated = comments.some((c) => (c.body ?? '').includes(ESCALATE_MARKER) && c.createdMs > lastActivity);
-  if (escalated) return { action: 'none', attempt: resumes.length, idleMinutes };
-  const idleSince = Math.max(lastActivity, ...resumes.map((c) => c.createdMs));
-  if ((nowMs - idleSince) / MIN < thresholdMin) return { action: 'none', attempt: resumes.length, idleMinutes };
-  if (resumes.length < maxRetries) return { action: 'resume', attempt: resumes.length + 1, idleMinutes };
-  return { action: 'escalate', attempt: resumes.length, idleMinutes };
+  if ((nowMs - lastActivity) / MIN < thresholdMin) return { action: 'none', idleMinutes };
+  const notified = comments.some((c) => (isNotify(c) || (c.body ?? '').includes(LEGACY_MARKERS[1])) && c.createdMs > lastActivity);
+  if (notified) return { action: 'none', idleMinutes };
+  return { action: 'notify', idleMinutes };
 }
 
-/** The first line starts with /kiro so that the Kiro app can parse it. */
-export function resumeComment(attempt, max, minutes) {
-  return `/kiro 作業を続けてください。Please continue.
-
-${RESUME_MARKER}
-**自動再開 ${attempt}/${max} / Automatic resume ${attempt}/${max}**
-
-${minutes} 分間動きがないため、Kiroに再開を依頼しました。
-No activity for ${minutes} minutes, so Kiro is asked to resume.`;
-}
-
-export function escalateComment(owner, idleMinutes, attempts) {
-  return `${ESCALATE_MARKER}
+/** One comment per stall episode. It does not start with /kiro: Kiro ignores /kiro comments posted by bots. */
+export function notifyComment(owner, idleMinutes, sessionLink = null) {
+  const link = sessionLink ? `\n\nセッション / Session: ${sessionLink}` : '';
+  return `${NOTIFY_MARKER}
 <!-- stall-watch:idle-minutes=${idleMinutes} -->
-**Kiroが止まっています / Kiro seems stuck**
+**Kiroのセッションが止まっています / The Kiro session has stopped**
 
-@${owner} ${idleMinutes} 分間動きがなく、自動再開を ${attempts} 回試しましたが再開しませんでした。\`/kiro\` とコメントするか、app.kiro.dev からセッションを再開してください。Actionsのトークンで投稿した \`/kiro\` コメントは、Kiroアプリに無視される可能性があります(未確認)。
-@${owner} No activity for ${idleMinutes} minutes and ${attempts} automatic resume attempts did not restart Kiro. Please comment \`/kiro\` or restart the session from app.kiro.dev. A \`/kiro\` comment posted with the Actions token may be ignored by the Kiro app (unconfirmed).`;
+@${owner} ${idleMinutes} 分間動きがありません。\`/kiro\` とコメントして再開するか、オーケストレーターのエージェントに直接完了を依頼してください。ボットが投稿した \`/kiro\` はKiroに無視されるため、この通知は自動では再開しません。
+@${owner} No activity for ${idleMinutes} minutes. Comment \`/kiro\` yourself to resume, or ask the orchestrator agent to finish it directly. Kiro ignores \`/kiro\` posted by bots, so this notice does not resume anything.${link}`;
 }
 
-/** Idle minutes recorded in an escalation comment, or null. */
-export function escalatedIdleMinutes(body) {
+/** Idle minutes recorded in a notification (or legacy escalation) comment, or null. */
+export function notifiedIdleMinutes(body) {
   const m = /<!-- stall-watch:idle-minutes=(\d+) -->/.exec(body ?? '');
   return m ? Number(m[1]) : null;
 }

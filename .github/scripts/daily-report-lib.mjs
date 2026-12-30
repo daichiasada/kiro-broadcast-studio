@@ -26,7 +26,7 @@ export function reconcile(prs) {
 
 const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 
-/** stalled: optional [{ number, title, idleMinutes }], issues that stall-watch escalated to the owner. */
+/** stalled: optional [{ number, title, idleMinutes }], issues that stall-watch notified the owner about. */
 export function formatReport(day, prs, repoName, stalled = []) {
   const r = reconcile(prs);
   const link = (n) => (repoName ? `[#${n}](https://github.com/${repoName}/pull/${n})` : `#${n}`);

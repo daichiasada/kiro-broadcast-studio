@@ -1,14 +1,14 @@
-// Finds open `in progress` Issues with no activity, resumes Kiro with bounded /kiro comments, then escalates to
-// the owner. Runs from the default branch only and reads data through the API; it never checks out PR code.
-// Env: STALL_WATCH_MINUTES, STALL_WATCH_MAX_RETRIES, OWNER, DRY_RUN. RESUME_TOKEN (optional, a personal token)
-// is used for the single call that posts the /kiro comment; it is never printed.
+// Finds stalled open Issues, adds the `stalled` label and notifies the owner once per stall episode. It never posts
+// /kiro: Kiro ignores /kiro comments written by bots, so resuming is up to the owner or the orchestrator agent.
+// Runs from the default branch only and reads data through the API; it never checks out PR code.
+// Env: STALL_WATCH_MINUTES, OWNER, DRY_RUN. Uses github.token only.
 import { api, gh, repo } from './gh.mjs';
-import { STALLED_LABEL, ACTIONS_BOT, stallConfig, decideStall, resumeComment, escalateComment } from './stall-watch-lib.mjs';
+import { STALLED_LABEL, ACTIONS_BOT, stallConfig, decideStall, findSessionUrl, notifyComment } from './stall-watch-lib.mjs';
 
 const R = repo();
 const DRY = process.env.DRY_RUN === 'true';
 const OWNER = process.env.OWNER || R.split('/')[0];
-const { thresholdMin, maxRetries } = stallConfig(process.env);
+const { thresholdMin } = stallConfig(process.env);
 
 function ensureLabel() {
   try {
@@ -18,25 +18,8 @@ function ensureLabel() {
   }
 }
 
-function post(n, body, token) {
-  const env = token ? { ...process.env, GH_TOKEN: token } : undefined;
-  gh(['api', `repos/${R}/issues/${n}/comments`, '-F', 'body=@-'], body, env);
-}
-
-/** Posts with the personal token first; on failure falls back to github.token. Logs which one, never the token. */
-function postWithFallback(n, body) {
-  const token = process.env.RESUME_TOKEN || undefined;
-  if (token) {
-    try {
-      post(n, body, token);
-      console.log(`#${n}: comment posted with STALL_WATCH_TOKEN`);
-      return;
-    } catch (e) {
-      console.log(`#${n}: STALL_WATCH_TOKEN failed (${firstLine(e)}); falling back to github.token`);
-    }
-  }
-  post(n, body);
-  console.log(`#${n}: comment posted with github.token`);
+function post(n, body) {
+  gh(['api', `repos/${R}/issues/${n}/comments`, '-F', 'body=@-'], body);
 }
 
 const firstLine = (e) => String(e?.stderr || e?.message || e).trim().split('\n')[0].slice(0, 200);
@@ -65,18 +48,15 @@ function scan(issue) {
     .map((e) => Date.parse(e.source.issue.updated_at));
   const d = decideStall({
     labels, comments, eventsMs, openPrUpdatedMs: openPrs.length ? Math.max(...openPrs) : null,
-    nowMs: Date.now(), thresholdMin, maxRetries,
+    nowMs: Date.now(), thresholdMin,
   });
-  if (d.action !== 'none') console.log(`#${n}: ${d.action} (idle ${d.idleMinutes} min, attempt ${d.attempt})`);
+  if (d.action !== 'none') console.log(`#${n}: ${d.action} (idle ${d.idleMinutes} min)`);
   if (DRY || d.action === 'none') return;
   if (d.action === 'recover') {
     gh(['api', '-X', 'DELETE', `repos/${R}/issues/${n}/labels/${encodeURIComponent(STALLED_LABEL)}`]);
-  } else if (d.action === 'resume') {
+  } else if (d.action === 'notify') {
     if (!labels.includes(STALLED_LABEL)) gh(['api', `repos/${R}/issues/${n}/labels`, '-f', `labels[]=${STALLED_LABEL}`]);
-    postWithFallback(n, resumeComment(d.attempt, maxRetries, d.idleMinutes));
-  } else if (d.action === 'escalate') {
-    if (!labels.includes(STALLED_LABEL)) gh(['api', `repos/${R}/issues/${n}/labels`, '-f', `labels[]=${STALLED_LABEL}`]);
-    post(n, escalateComment(OWNER, d.idleMinutes, d.attempt));
+    post(n, notifyComment(OWNER, d.idleMinutes, findSessionUrl(comments)));
   }
 }
 
@@ -89,7 +69,7 @@ for (const issue of issues) {
     console.log(`#${issue.number}: ERROR ${firstLine(e)}`);
   }
 }
-console.log(`${issues.length} issues scanned (threshold ${thresholdMin} min, max retries ${maxRetries}), ${failures.length} failed`);
+console.log(`${issues.length} issues scanned (threshold ${thresholdMin} min), ${failures.length} failed`);
 if (failures.length) {
   console.log(`Failed issues: ${failures.map((n) => `#${n}`).join(', ')}`);
   process.exit(1);
