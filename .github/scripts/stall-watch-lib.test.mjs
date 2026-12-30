@@ -1,42 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decideStall, stallConfig, resumeComment, escalateComment, escalatedIdleMinutes, RESUME_MARKER, ESCALATE_MARKER } from './stall-watch-lib.mjs';
+import { decideStall, stallConfig, notifyComment, notifiedIdleMinutes, findSessionUrl, NOTIFY_MARKER } from './stall-watch-lib.mjs';
 
 const MIN = 60000;
 const now = Date.parse('2026-01-01T12:00:00Z');
 const at = (m) => now - m * MIN;
 const human = (m, body = 'hi') => ({ author: 'kiro-agent[bot]', body, createdMs: at(m) });
-const resume = (m, author = 'github-actions[bot]') => ({ author, body: `/kiro x\n${RESUME_MARKER}`, createdMs: at(m) });
-const esc = (m) => ({ author: 'github-actions[bot]', body: ESCALATE_MARKER, createdMs: at(m) });
-const base = { labels: ['kiro', 'in progress'], comments: [], eventsMs: [], openPrUpdatedMs: null, nowMs: now, thresholdMin: 45, maxRetries: 2 };
+const notify = (m, author = 'github-actions[bot]') => ({ author, body: `${NOTIFY_MARKER}\nx`, createdMs: at(m) });
+const legacyResume = (m) => ({ author: 'github-actions[bot]', body: '/kiro x\n<!-- stall-watch:resume -->', createdMs: at(m) });
+const legacyEsc = (m) => ({ author: 'github-actions[bot]', body: '<!-- stall-watch:escalated -->', createdMs: at(m) });
+const base = { labels: ['kiro', 'in progress'], comments: [], eventsMs: [], openPrUpdatedMs: null, nowMs: now, thresholdMin: 45 };
 const act = (over) => decideStall({ ...base, ...over }).action;
 
 test('no action before the threshold', () => {
   assert.equal(act({ comments: [human(30)] }), 'none');
 });
 
-test('resume at the threshold, attempt 1, then attempt 2 after another threshold', () => {
-  assert.deepEqual(decideStall({ ...base, comments: [human(50)] }), { action: 'resume', attempt: 1, idleMinutes: 50 });
-  assert.equal(act({ comments: [human(100), resume(30)] }), 'none');
-  assert.deepEqual(decideStall({ ...base, comments: [human(100), resume(50)] }), { action: 'resume', attempt: 2, idleMinutes: 100 });
+test('notify at the threshold, and only once per stall episode', () => {
+  assert.deepEqual(decideStall({ ...base, comments: [human(50)] }), { action: 'notify', idleMinutes: 50 });
+  assert.equal(act({ comments: [human(200), notify(100)] }), 'none');
+  assert.equal(act({ comments: [human(200), legacyEsc(100)] }), 'none');
 });
 
-test('escalate after retries are exhausted and the threshold passed, only once', () => {
-  assert.equal(act({ comments: [human(200), resume(120), resume(50)] }), 'escalate');
-  assert.equal(act({ comments: [human(200), resume(120), resume(30)] }), 'none');
-  assert.equal(act({ comments: [human(200), resume(120), resume(50), esc(10)] }), 'none');
-  assert.equal(act({ comments: [human(60)], maxRetries: 0 }), 'escalate');
+test('new activity starts a new episode that may notify again', () => {
+  assert.equal(act({ comments: [human(300), notify(250), human(60)] }), 'notify');
+  assert.equal(act({ comments: [human(300), notify(250), human(20)] }), 'none');
+});
+
+test('legacy resume comments never count as activity and never block the notification', () => {
+  assert.equal(act({ comments: [human(100), legacyResume(10)] }), 'notify');
 });
 
 test('github-actions[bot] comments and events do not reset idleness, even with a personal token', () => {
-  assert.equal(act({ comments: [human(100), { author: 'github-actions[bot]', body: 'note', createdMs: at(1) }] }), 'resume');
-  assert.equal(act({ comments: [human(100), resume(1, 'owner')] }), 'none'); // resume just posted by the owner token: waits a threshold
-  assert.equal(act({ comments: [human(100), resume(50, 'owner')] }), 'resume');
-});
-
-test('real activity resets the attempts', () => {
-  assert.deepEqual(decideStall({ ...base, comments: [human(200), resume(150), resume(100), human(50)] }), { action: 'resume', attempt: 1, idleMinutes: 50 });
-  assert.equal(act({ comments: [human(200), resume(150), resume(100), human(10)] }), 'none');
+  assert.equal(act({ comments: [human(100), { author: 'github-actions[bot]', body: 'note', createdMs: at(1) }] }), 'notify');
+  assert.equal(act({ comments: [human(100), notify(1, 'owner')] }), 'none'); // marker comments are never activity
 });
 
 test('needs-comment and in review are skipped; in progress is required', () => {
@@ -48,8 +45,8 @@ test('needs-comment and in review are skipped; in progress is required', () => {
 test('needs-approval without approved is skipped; with approved it is watched', () => {
   const comments = [human(100)];
   assert.equal(act({ labels: ['kiro', 'in progress', 'needs-approval'], comments }), 'none');
-  assert.equal(act({ labels: ['kiro', 'in progress', 'needs-approval', 'approved'], comments }), 'resume');
-  assert.equal(act({ labels: ['kiro', 'in progress', 'stalled', 'needs-approval'], comments: [resume(60), human(10)] }), 'recover');
+  assert.equal(act({ labels: ['kiro', 'in progress', 'needs-approval', 'approved'], comments }), 'notify');
+  assert.equal(act({ labels: ['kiro', 'in progress', 'stalled', 'needs-approval'], comments: [notify(60), human(10)] }), 'recover');
 });
 
 test('open PR updates and other events count as activity', () => {
@@ -60,51 +57,59 @@ test('open PR updates and other events count as activity', () => {
 
 test('recover when stalled and real activity came after the last stall-watch comment', () => {
   const labels = ['in progress', 'stalled'];
-  assert.equal(act({ labels, comments: [human(100), resume(60), human(5)] }), 'recover');
-  assert.equal(act({ labels, comments: [human(100), esc(60)] }), 'none');
+  assert.equal(act({ labels, comments: [human(100), notify(60), human(5)] }), 'recover');
+  assert.equal(act({ labels, comments: [human(100), notify(60)] }), 'none');
+  assert.equal(act({ labels, comments: [human(100), legacyResume(60), human(5)] }), 'recover');
 });
 
-test('stallConfig defaults, minimums and invalid values', () => {
-  assert.deepEqual(stallConfig({}), { thresholdMin: 45, maxRetries: 2 });
-  assert.deepEqual(stallConfig({ STALL_WATCH_MINUTES: '90', STALL_WATCH_MAX_RETRIES: '0' }), { thresholdMin: 90, maxRetries: 0 });
-  assert.deepEqual(stallConfig({ STALL_WATCH_MINUTES: '5', STALL_WATCH_MAX_RETRIES: '-1' }), { thresholdMin: 45, maxRetries: 2 });
-  assert.deepEqual(stallConfig({ STALL_WATCH_MINUTES: 'abc', STALL_WATCH_MAX_RETRIES: '' }), { thresholdMin: 45, maxRetries: 2 });
+test('stallConfig defaults, minimum and invalid values', () => {
+  assert.deepEqual(stallConfig({}), { thresholdMin: 45 });
+  assert.deepEqual(stallConfig({ STALL_WATCH_MINUTES: '90' }), { thresholdMin: 90 });
+  assert.deepEqual(stallConfig({ STALL_WATCH_MINUTES: '5' }), { thresholdMin: 45 });
+  assert.deepEqual(stallConfig({ STALL_WATCH_MINUTES: 'abc' }), { thresholdMin: 45 });
 });
 
-test('comments: resume starts with /kiro, escalation mentions the owner and states the limitation', () => {
-  const r = resumeComment(1, 2, 50);
-  assert.ok(r.split('\n')[0].startsWith('/kiro'));
-  assert.ok(r.includes(RESUME_MARKER));
-  assert.match(r, /Automatic resume 1\/2/);
-  const e = escalateComment('owner', 130, 2);
-  assert.ok(e.includes(ESCALATE_MARKER));
+test('notification: no /kiro first line, mentions the owner, bilingual, optional session link', () => {
+  const e = notifyComment('owner', 130, 'https://app.kiro.dev/session/abc-1');
+  assert.ok(e.includes(NOTIFY_MARKER));
+  assert.ok(!e.trimStart().startsWith('/kiro'));
+  assert.ok(e.split('\n').every((l) => !l.startsWith('/kiro')));
   assert.match(e, /@owner/);
-  assert.match(e, /app\.kiro\.dev/);
-  assert.match(e, /ignored by the Kiro app/);
-  assert.equal(escalatedIdleMinutes(e), 130);
-  assert.equal(escalatedIdleMinutes('x'), null);
+  assert.match(e, /130/);
+  assert.match(e, /orchestrator/);
+  assert.match(e, /オーケストレーター/);
+  assert.match(e, /Session: https:\/\/app\.kiro\.dev\/session\/abc-1/);
+  assert.ok(!notifyComment('owner', 5).includes('Session:'));
+  assert.equal(notifiedIdleMinutes(e), 130);
+  assert.equal(notifiedIdleMinutes('x'), null);
+});
+
+test('findSessionUrl returns the latest session link or null', () => {
+  const c = (m, b) => ({ author: 'x', body: b, createdMs: at(m) });
+  assert.equal(findSessionUrl([c(9, 'https://app.kiro.dev/session/aaa'), c(5, 'https://app.kiro.dev/session/bbb')]), 'https://app.kiro.dev/session/bbb');
+  assert.equal(findSessionUrl([c(1, 'none')]), null);
 });
 
 import { STALL_MARKER, MARKER } from './kiro-status-lib.mjs';
 const silentC = (m) => ({ author: 'github-actions[bot]', body: STALL_MARKER, createdMs: at(m) });
 const askedC = (m) => ({ author: 'kiro-agent[bot]', body: `## Q\n${MARKER}`, createdMs: at(m) });
 
-test('needs-comment with a silent-session marker is resumed, then escalated', () => {
+test('needs-comment with a silent-session marker is notified once', () => {
   const labels = ['kiro', 'needs-comment'];
-  assert.deepEqual(decideStall({ ...base, labels, comments: [human(300), silentC(200)] }), { action: 'resume', attempt: 1, idleMinutes: 300 });
-  assert.equal(act({ labels, comments: [human(300), silentC(250), resume(120), resume(50)] }), 'escalate');
+  assert.deepEqual(decideStall({ ...base, labels, comments: [human(300), silentC(200)] }), { action: 'notify', idleMinutes: 300 });
+  assert.equal(act({ labels, comments: [human(300), silentC(250), notify(50)] }), 'none');
 });
 
 test('needs-comment after a real question from Kiro is skipped', () => {
   const labels = ['kiro', 'needs-comment'];
   assert.equal(act({ labels, comments: [askedC(300)] }), 'none');
   assert.equal(act({ labels, comments: [silentC(400), askedC(300)] }), 'none');
-  assert.equal(act({ labels, comments: [askedC(400), silentC(300)] }), 'resume');
+  assert.equal(act({ labels, comments: [askedC(400), silentC(300)] }), 'notify');
   assert.equal(act({ labels, comments: [human(300)] }), 'none');
 });
 
 test('kiro issue without in progress is watched only with a silent-session marker', () => {
-  assert.equal(act({ labels: ['kiro'], comments: [human(300), silentC(200)] }), 'resume');
+  assert.equal(act({ labels: ['kiro'], comments: [human(300), silentC(200)] }), 'notify');
   assert.equal(act({ labels: ['kiro'], comments: [human(300)] }), 'none');
   assert.equal(act({ labels: ['kiro', 'in review'], comments: [human(300), silentC(200)] }), 'none');
   assert.equal(act({ labels: ['bug'], comments: [human(300), silentC(200)] }), 'none');
