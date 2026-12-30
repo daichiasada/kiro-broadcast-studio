@@ -64,8 +64,11 @@ const PODS_BACK_TO_FRONT = TILE_SLOTS.map((_, i) => i).sort((a, b) => TILE_SLOTS
 
 type MapProps = Omit<ComponentProps<typeof Town>, 'openBuilding'> & { openBuilding?: ComponentProps<typeof Town>['openBuilding'] }
 
-const centreOf = (v: Volume) => { const c = centre(v.rect); return c.gx + c.gy + ((v.z ?? 0) > 0 ? 0.01 : 0) }
+export const centreOf = (v: Volume) => { const c = centre(v.rect); return c.gx + c.gy + ((v.z ?? 0) > 0 ? 0.01 : 0) }
 const HANDLED = new Set(['datacenter', 'station', 'tower-base', 'tower-top', 'agency', 'production', 'home1', 'home2', 'home3'])
+
+/** Draw depth of the station hall; the beams sit just behind it. Exported so the tests can check what is drawn over each opening. */
+export const STATION_DEPTH = 9.5
 
 interface Item { depth: number; key: string; node: ReactNode }
 
@@ -74,7 +77,7 @@ function scene(p: MapProps): Item[] {
   const open = p.openBuilding ?? null
   const pick = { selected: p.selected, onSelect: p.onSelect }
   const items: Item[] = VOLUMES.filter((v) => !HANDLED.has(v.id)).map((v) => ({ depth: centreOf(v), key: v.id, node: <Block v={v} /> }))
-  items.push({ depth: 9.5, key: 'station', node: <Station open={open === 'station'} shelf={Math.min(p.shelf, 5)} programShelf={Math.min(p.programShelf, 6)} {...pick} /> })
+  items.push({ depth: STATION_DEPTH, key: 'station', node: <Station open={open === 'station'} shelf={Math.min(p.shelf, 5)} programShelf={Math.min(p.programShelf, 6)} {...pick} /> })
   items.push({ depth: centreOf(VOLUMES.find((v) => v.id === 'datacenter')!), key: 'datacenter', node: <><Block v={VOLUMES.find((v) => v.id === 'datacenter')!} /><Opening room="cloud" /></> })
   for (const id of ['agency', 'production'] as const) items.push({ depth: centreOf(VOLUMES.find((v) => v.id === id)!), key: id, node: <Company id={id} open={open === id} {...pick} /> })
   for (const id of ['home1', 'home2', 'home3'] as const) { const c = centre(ENTITIES[id].footprint); items.push({ depth: c.gx + c.gy, key: id, node: <Home id={id} tv={p.tv} /> }) }

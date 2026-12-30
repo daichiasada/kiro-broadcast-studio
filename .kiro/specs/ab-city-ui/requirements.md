@@ -72,7 +72,7 @@ Owner feedback on the first B release: 「新しいUIはいいと思うが、も
 - R9.2 Districts SHALL be: a broadcast district with the station tower as its landmark; an ad agency district; a production lot; a residential district with a TV in every home; a cloud service district drawn as a data-center style zone.
 - R9.3 Everything A offers SHALL remain present and working in B: every Kiro, every role, every building, selection, hover and focus, tooltip, info panel, hit targets (at least 44px on phone), the building cutaway, and every data binding (on air state, programs, CM, service health, event log).
 - R9.4 The city SHALL add no game mechanics, data, tables or AWS calls (R3.9).
-- R9.5 The building cutaway MAY reuse A's interiors framed in Kiro colours. The chosen approach is recorded in design.md.
+- R9.5 (superseded by R11.5, B draws its own cutaway) The building cutaway MAY reuse A's interiors framed in Kiro colours. The chosen approach is recorded in design.md.
 - R9.6 Timers and day and night: `.kiro/specs/mvp-broadcast-studio` R16.6 forbids building day and night now, and R16.30 forbids per-frame JavaScript (`requestAnimationFrame`, `setInterval`) in the town sources. These rules apply to B as they do to A: B SHALL add no new timers and no day and night. Motion is CSS only, and is off under reduced motion (R6.3). Check: a unit test reads `src/variantB/city/` sources and finds no `requestAnimationFrame`, `setInterval` or `setTimeout`.
 - R9.7 A SHALL be unchanged, and the entry set that A loads SHALL NOT grow. Only the B chunk cap may be raised, with the reason written down (R7.2).
 

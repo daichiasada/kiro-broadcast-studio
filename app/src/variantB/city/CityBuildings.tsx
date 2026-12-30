@@ -203,7 +203,7 @@ export function Pod({ index, tile, selected, onSelect }: Pick & { index: number;
       <circle cx={slot.anchor.x} cy={slot.anchor.y + 6} r={POD_HIT_R} fill="transparent" />
       <polygon className="city-ring" points={pts(silhouette(fp, POD_H, CLOUD_DECK.z))} fill="none" stroke={on ? KIRO.focus : 'none'} strokeWidth={4} strokeLinejoin="round" />
       <circle cx={lamp.x} cy={lamp.y} r={5} fill={color} stroke={KIRO.page} strokeWidth={1.5} className={tile.state === 'alert' ? 'beacon-alert' : undefined} />
-      <circle cx={slot.anchor.x} cy={slot.anchor.y - 12} r={11} fill={color} stroke={KIRO.text} strokeWidth={1.5} />
+      <circle cx={slot.anchor.x} cy={slot.anchor.y - 12} r={11} fill={color} stroke={KIRO.accentDeepest} strokeWidth={1.5} />
       <text x={slot.anchor.x} y={slot.anchor.y - 7} textAnchor="middle" fontSize={14} fontWeight={700} fill={GLYPH_INK[tile.state]}>{GLYPH[tile.state]}</text>
       <title>{`${tile.name}: ${STATE_WORD[tile.state]}`}</title>
     </g>
