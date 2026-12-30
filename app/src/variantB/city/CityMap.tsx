@@ -11,8 +11,8 @@ import {
 } from './grid'
 import { Block, faces, pts, rel } from './draw'
 import { Opening } from './Opening'
-import { Company, Home, OnAirPlate, Pod, RackNames, Station } from './CityBuildings'
-import { Beams, CloudDeck, CloudShadow } from './CityClouds'
+import { Company, Home, HomeChips, OnAirPlate, Pod, RackNames, Station } from './CityBuildings'
+import { BeamEnds, Beams, CloudDeck, CloudShadow } from './CityClouds'
 import { CityKiros, CityTravellers } from './CityActors'
 
 /** Map text sizes in map units. At the smallest map width (MIN_CITY_PX) they are 11 CSS px or more (checked in city.test.tsx). */
@@ -83,6 +83,8 @@ function scene(p: MapProps): Item[] {
     return { depth: gx + gy, key: `${tag}${i}`, node: <use href="#city-tree" x={q.x} y={q.y} /> }
   }
   items.push(...TREES.map((t, i) => tree(t, i, 'tree')), ...YARD_TREES.map((t, i) => tree(t, i, 'yard')))
+  // The beams run between the roofs and the deck, in front of the agency and production lots but behind the station hall, so its walls, openings and Kiros stay clear.
+  items.push({ depth: 9.4, key: 'beams', node: <Beams /> })
   return items.sort((a, b) => a.depth - b.depth)
 }
 
@@ -208,7 +210,8 @@ export function CityMap(p: MapProps) {
       <OnAirPlate line={p.onAirLine ?? 'On air: Stand by'} onWatch={p.onWatch ?? (() => {})} x={sign.x - 250} y={52} />
       <CloudShadow />
       {items.map((i) => <g key={i.key}>{i.node}</g>)}
-      <Beams />
+      <BeamEnds />
+      <HomeChips tv={p.tv} />
       <CloudDeck>{PODS_BACK_TO_FRONT.map((i) => <Pod key={i} index={i} tile={p.tiles[i]} {...{ selected: p.selected, onSelect: p.onSelect }} />)}</CloudDeck>
       <Mast signal={signalOf(p.block)} />
       <RackNames tiles={p.tiles} />

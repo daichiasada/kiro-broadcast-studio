@@ -7,7 +7,7 @@ import type { TvState } from '../../components/TownBuildings'
 import { CITY, KIRO } from '../kiro'
 import { Opening } from './Opening'
 import { Block, HALO, at, faces, frontPlate, frontText, pts, silhouette, sidePlate } from './draw'
-import { ENTITIES, FLOORS, FLOOR_FACE_GY, FLOOR_H, HOME_TV, ORIGIN, CLOUD_DECK, POD_H, TILE_SLOTS, VOLUMES, iso, type Pt } from './grid'
+import { ENTITIES, FLOORS, FLOOR_FACE_GY, FLOOR_H, ORIGIN, CLOUD_DECK, POD_H, TILE_SLOTS, VOLUMES, iso, type Pt } from './grid'
 
 /** The words the TV shows, as in variant A. */
 export const TV_TEXT: Record<TvState, string> = { show: 'SHOW', cm: 'CM', standby: 'STANDBY', news: 'NEWS' }
@@ -52,7 +52,7 @@ export function Company({ id, open, selected, onSelect }: Pick & { id: 'agency' 
     <Hit id={id} open={open} selected={selected} onSelect={onSelect} ring={silhouette(f, e.height)}>
       <Block v={vol(id)} />
       <Opening room={id} />
-      <Billboard text={id === 'agency' ? 'Ad agency' : 'Production co.'} gx={f.gx + 0.2} gy={f.gy + f.gh} z={e.height - 12} />
+      <Billboard text={id === 'agency' ? 'Ad agency' : 'Production co.'} gx={f.gx + 0.2} gy={f.gy + f.gh} z={e.height - 18} />
       <Door id={id} />
     </Hit>
   )
@@ -96,7 +96,8 @@ export function Station({ open, shelf, programShelf, selected, onSelect }: Pick 
         {FLOORS.map((fl) => (
           <g key={fl.room} data-floor={fl.room}>
             <Opening room={fl.room} />
-            <text transform={frontText(iso(gx + 0.2, FLOOR_FACE_GY, fl.z + FLOOR_H - 11))} fontSize={14} fontWeight={700} fill={KIRO.text} stroke="none">{fl.label}</text>
+            <title>{fl.label}</title>
+            <text data-floor-badge={fl.room} transform={frontText(iso(gx + 0.12, FLOOR_FACE_GY, fl.z + FLOOR_H / 2 - 5))} fontSize={14} fontWeight={700} fill={KIRO.text} stroke="none">{fl.label.slice(0, 2)}</text>
           </g>
         ))}
         <polygon points={pts(f.top)} fill={t.top} />
@@ -136,7 +137,6 @@ export function Home({ id, tv }: { id: 'home1' | 'home2' | 'home3'; tv: TvState 
   const p = at(Math.floor(e.footprint.gx), Math.floor(e.footprint.gy))
   const gx = e.footprint.gx + e.footprint.gw
   const gy = e.footprint.gy + e.footprint.gh / 2
-  const label = HOME_TV[id]
   return (
     <g data-house={id} aria-hidden="true">
       <use data-block={id} href="#city-home" x={ORIGIN.x + p.x} y={ORIGIN.y + p.y} />
@@ -144,8 +144,33 @@ export function Home({ id, tv }: { id: 'home1' | 'home2' | 'home3'; tv: TvState 
       <g data-tv={id} data-tv-state={tv}>
         <polygon points={pts(sidePlate(gx, gy - 0.5, gy + 0.5, 10, 36))} fill={KIRO.page} stroke={KIRO.tint} strokeWidth={1.5} />
         <polygon points={pts(sidePlate(gx, gy - 0.4, gy + 0.4, 13, 33))} fill={PALETTE.tvGlow[tv]} />
-        <text x={label.x - 16} y={label.y - 82} textAnchor="middle" fontSize={14} fontWeight={700} fill={KIRO.text} {...HALO}>{`TV ${TV_TEXT[tv]}`}</text>
       </g>
+    </g>
+  )
+}
+
+/**
+ * The TV state of the three homes as chips on the ground right under each front window, so the state reads next to the
+ * opening. They are drawn after the scene (trees and houses never cover them). Each house is 32 map units lower than the
+ * one before, so the chips, 22 high, never touch.
+ */
+export function HomeChips({ tv }: { tv: TvState }) {
+  const word = `TV ${TV_TEXT[tv]}`
+  const w = Math.round(word.length * 8.6 + 34)
+  return (
+    <g data-tv-chips aria-hidden="true">
+      {(['home1', 'home2', 'home3'] as const).map((id) => {
+        const e = ENTITIES[id]
+        const f = iso(e.footprint.gx + e.footprint.gw / 2, e.footprint.gy + e.footprint.gh + 0.3)
+        const cy = f.y + 6
+        return (
+          <g key={id} data-tv-chip={id}>
+            <rect x={f.x - w / 2} y={cy} width={w} height={22} rx={6} fill={KIRO.surface} stroke={KIRO.accentHi} strokeWidth={1.5} />
+            <rect x={f.x - w / 2 + 6} y={cy + 5} width={12} height={12} rx={2} fill={PALETTE.tvGlow[tv]} stroke={KIRO.tint} strokeWidth={1} />
+            <text x={f.x + 9} y={cy + 16} textAnchor="middle" fontSize={14} fontWeight={700} fill={KIRO.text}>{word}</text>
+          </g>
+        )
+      })}
     </g>
   )
 }

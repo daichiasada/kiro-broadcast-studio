@@ -46,7 +46,10 @@ export function CloudDeck({ children }: { children: ReactNode }) {
   )
 }
 
-/** Thin dashed cables from the underside of the deck to the roofs of the station, agency and production. Decorative, no pointer events. */
+/**
+ * Thin dashed cables from the underside of the deck to the right roof corners of the station, agency and production. They are
+ * drawn in the scene before the near buildings, so walls, openings, floor badges and Kiros cover them. Decorative, no pointer events.
+ */
 export function Beams() {
   return (
     <g data-beams aria-hidden="true" pointerEvents="none" fill="none" strokeLinecap="round">
@@ -54,9 +57,17 @@ export function Beams() {
         <g key={b.id} data-beam={b.id}>
           <line x1={b.from.x} y1={b.from.y} x2={b.to.x} y2={b.to.y} stroke={KIRO.page} strokeWidth={5} opacity={0.6} />
           <line className="city-beam" x1={b.from.x} y1={b.from.y} x2={b.to.x} y2={b.to.y} stroke={KIRO.accentHi} strokeWidth={2.5} strokeDasharray="8 7" />
-          <circle cx={b.to.x} cy={b.to.y} r={5} fill={KIRO.accentHi} stroke={KIRO.page} strokeWidth={1.5} />
         </g>
       ))}
+    </g>
+  )
+}
+
+/** The landing dots of the beams, on the roof corners, drawn after the buildings so they stay visible. */
+export function BeamEnds() {
+  return (
+    <g data-beam-ends aria-hidden="true" pointerEvents="none">
+      {BEAMS.map((b) => <circle key={b.id} data-beam-end={b.id} cx={b.to.x} cy={b.to.y} r={5} fill={KIRO.accentHi} stroke={KIRO.page} strokeWidth={1.5} />)}
     </g>
   )
 }
