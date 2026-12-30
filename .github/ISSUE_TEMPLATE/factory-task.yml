@@ -1,19 +1,19 @@
 name: Factory task
-description: Ask the software factory to build, fix or change one thing. Add the "kiro" label (or comment /kiro) to start the Kiro agent.
+description: "Ask the software factory to build, fix or change one thing. The owner adds the label kiro to start the Kiro agent. Approval (label approved) is needed only if the work matches an approval condition below. / 1つの変更を依頼します。オーナーがラベル kiro を付けるとKiroエージェントが起動します。下の承認条件に該当する場合だけ、ラベル approved による承認が必要です。"
 labels: ["factory"]
 body:
   - type: textarea
     id: intent
     attributes:
-      label: Intent
-      description: What should change, and why. One task per issue.
+      label: Intent / 目的
+      description: What should change, and why. One task per issue. / 何をなぜ変えるか。1Issue=1タスク。
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
-      label: Acceptance criteria
-      description: How we will know it is done. Prefer WHEN ... THEN the system SHALL ... and how to check it (unit test, e2e, browser).
+      label: Acceptance criteria / 受け入れ基準
+      description: How we will know it is done. / 完了の判定方法。 Prefer WHEN ... THEN the system SHALL ... and how to check it (unit test, e2e, browser).
       placeholder: |
         - WHEN ... THEN the system SHALL ... (check: e2e)
     validations:
@@ -21,12 +21,23 @@ body:
   - type: input
     id: spec
     attributes:
-      label: Spec reference
-      description: Requirement or task id if it exists (for example R15, 3h.3, backlog A5). Leave empty for new work.
+      label: Spec reference / 仕様参照
+      description: Requirement or task id if it exists (for example R15, 3h.3, backlog A5). Leave empty for new work. / 既存の要件・タスクID。新規なら空。
+  - type: checkboxes
+    id: approval
+    attributes:
+      label: Needs owner approval before work / 着手前にオーナー承認が必要
+      description: Tick every condition that applies. Visual or UI changes need none. / 該当するものすべてにチェック。見た目・UIの変更は不要。
+      options:
+        - label: Creating new AWS resources / 新しいAWSリソースの作成
+        - label: Changes that incur cost or billing / 費用・課金が発生する変更
+        - label: Deleting data or resources / データやリソースの削除
+        - label: Changing production data / 本番データの変更
+        - label: Authentication or authorization changes / 認証・認可の変更
   - type: checkboxes
     id: gates
     attributes:
-      label: Gates this touches (the owner decides)
+      label: Gates this touches (the owner decides) / 触れるゲート(オーナーが判断)
       options:
         - label: New or changed requirement (scope)
         - label: Paid AWS API, new integration, IAM or account change

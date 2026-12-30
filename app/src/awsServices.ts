@@ -1,4 +1,5 @@
 import type { BeaconState } from './health'
+import type { FactoryInfo } from './factory'
 
 export type TileState = 'on' | 'warn' | 'off' | 'alert'
 
@@ -60,6 +61,14 @@ export const SERVICES: AwsService[] = [
     docUrl: 'https://kiro.dev/',
     buildTool: true,
   },
+  {
+    id: 'factory',
+    name: 'Software factory',
+    what: 'The agents that build this app from GitHub issues. The state comes from the public GitHub issues, pull requests and Actions runs of this repository, read through our server and cached for 5 minutes. The status of Kiro cloud sessions is not shown.',
+    where: 'This tile. It says Working, Idle, Stopped or Unavailable in words.',
+    docUrl: 'https://kiro.dev/docs/',
+    buildTool: true,
+  },
 ]
 
 export const serviceById = (id: string) => SERVICES.find((s) => s.id === id)
@@ -70,8 +79,9 @@ export interface Tile { id: string; name: string; sub: string; state: TileState 
 export function serviceTiles(input: {
   beacon: { state: BeaconState; text: string }
   lastSource: 'bedrock' | 'fallback' | null
+  factory: Pick<FactoryInfo, 'state' | 'sub'>
 }): Tile[] {
-  const { beacon, lastSource } = input
+  const { beacon, lastSource, factory: fac } = input
   const health: Tile =
     beacon.state === 'alert'
       ? { id: 'health', name: 'AWS Health', sub: beacon.text, state: 'alert' }
@@ -85,11 +95,12 @@ export function serviceTiles(input: {
         ? { id: 'bedrock', name: 'Amazon Bedrock', sub: 'Offline replies', state: 'warn' }
         : { id: 'bedrock', name: 'Amazon Bedrock', sub: 'Not used yet', state: 'off' }
   return [
-    { id: 'amplify', name: 'AWS Amplify', sub: 'Hosting and backend', state: 'on' },
+    { id: 'amplify', name: 'AWS Amplify', sub: 'Hosting, backend', state: 'on' },
     { id: 'postgres', name: 'PostgreSQL 17', sub: 'Kiros, events, logs', state: 'on' },
     { id: 'auth', name: 'Better Auth', sub: 'Guest sign-in', state: 'on' },
     bedrock,
     health,
     { id: 'kiro', name: 'Kiro', sub: 'Built with specs', state: 'on' },
+    { id: 'factory', name: 'Factory', sub: fac.sub, state: fac.state },
   ]
 }

@@ -1,0 +1,178 @@
+/* Variant B chrome: Kiro dark violet panels with a purple glow, drawn with CSS only. Loaded with the lazy chunk, so variant A never downloads it. */
+.city { min-height: 100vh; background: radial-gradient(90% 55% at 50% 0%, rgb(145 71 255 / 0.22) 0%, transparent 70%), var(--c-page); color: var(--c-text); font-size: 14px; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.city-chip-value, .city-zoom-level, .city-tile, .city-ticker-tag, .city-cat-label { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.city :focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.city-bevel, .city-hud, .city-world, .city-dock, .city-build, .city-status, .city-footer {
+  background: linear-gradient(180deg, var(--c-glass-hi), var(--c-glass));
+  border: 1px solid var(--c-edge);
+  box-shadow: inset 0 1px 0 rgb(197 158 255 / 0.12), 0 0 0 1px rgb(145 71 255 / 0.12), 0 6px 20px rgb(71 29 134 / 0.35);
+  border-radius: 14px;
+}
+
+/* Top HUD */
+.city-hud { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px auto 0; max-width: 1500px; width: calc(100% - 16px); padding: 8px 12px; border-radius: 16px; backdrop-filter: blur(6px); }
+.city-title h1 { font-size: 18px; font-weight: 700; color: var(--c-gold); line-height: 1.2; }
+.city-title p { font-size: 12px; color: var(--c-dim); }
+.city-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; list-style: none; padding: 0; }
+.city-chip { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 10px; background: var(--k-page); border: 1px solid var(--c-edge); border-radius: 10px; }
+.city-chip-icon { display: grid; place-items: center; color: var(--c-gold); }
+.city-chip-text { display: grid; line-height: 1.15; }
+.city-chip-label { font-size: 11px; color: var(--c-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+.city-chip-value { font-size: 14px; font-weight: 700; color: var(--c-text); font-variant-numeric: tabular-nums; }
+.city-lamp { width: 10px; height: 10px; border-radius: 50%; background: var(--c-off); box-shadow: 0 0 0 2px var(--k-page); }
+.city-chip[data-tone='on'] .city-lamp { background: var(--c-on); }
+.city-chip[data-tone='warn'] .city-lamp { background: var(--c-warn); }
+.city-chip[data-tone='alert'] .city-lamp { background: var(--c-alert); animation: city-pulse 1s ease-in-out infinite; }
+.city-chip[data-chip='clock'] .city-lamp { display: none; }
+
+/* Body */
+.city-body { display: grid; gap: 10px; max-width: 1500px; margin: 0 auto; padding: 10px 8px 16px; }
+.city-note { padding: 8px 12px; background: var(--c-glass); border: 1px solid var(--c-edge); border-radius: 8px; color: var(--c-text); }
+.city-error { border-color: var(--c-alert); }
+.city-link { color: var(--c-focus); text-decoration: underline; min-height: 24px; }
+.city-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 6px 12px; color: var(--c-text); }
+.city-status-main { font-weight: 700; color: var(--c-gold); }
+.city-watch { margin-left: auto; padding: 6px 14px; font-weight: 600; text-decoration: none; border: 1px solid var(--c-edge); border-radius: 10px; background: var(--k-accent-deep); border-color: var(--k-accent-hi); min-height: 36px; }
+.city-grid { display: grid; gap: 10px; align-items: start; }
+.city-world { position: relative; padding: 8px; display: grid; gap: 6px; min-width: 0; }
+.city-pan { min-width: 0; border-radius: 6px; border: 2px solid var(--k-accent); box-shadow: 0 0 24px rgb(145 71 255 / 0.35); background: var(--k-page); overflow: hidden; scroll-margin-top: 80px; }
+.city-back { justify-self: start; min-height: 36px; padding: 4px 14px; font-weight: 600; color: var(--c-text); background: var(--k-page); border: 1px solid var(--c-edge); border-radius: 10px; }
+.city-dock { padding: 8px 10px 10px; color: var(--c-text); background: var(--k-surface); border-color: var(--k-accent); }
+
+/* Build menu */
+.city-build { display: flex; flex-wrap: wrap; gap: 10px 14px; padding: 8px 10px; }
+.city-cat { display: grid; gap: 4px; }
+.city-cat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-dim); }
+.city-tiles { display: flex; gap: 8px; }
+.city-tile { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 96px; min-height: 64px; padding: 6px 10px; font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; color: #fff; background: var(--cat); border: 1px solid var(--k-accent-hi); border-radius: 12px; box-shadow: 0 0 0 1px rgb(145 71 255 / 0.2), 0 2px 10px rgb(71 29 134 / 0.5); transition: transform 0.12s ease-out; }
+.city-tile[data-cat='broadcast'] { --cat: var(--k-accent-deep); }
+.city-tile[data-cat='agency'] { --cat: var(--k-accent-deepest); }
+.city-tile[data-cat='emergency'] { --cat: #b91c1c; border-color: #fecaca; }
+.city-tile[data-cat='system'] { --cat: #3d3648; }
+.city-tile:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--k-accent-hi), 0 4px 16px rgb(145 71 255 / 0.55); }
+.city-tile:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.5); }
+.city-tile:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.city-footer { padding: 8px 12px; background: var(--k-surface); border-color: var(--k-border); box-shadow: none; }
+.city-footer footer { padding-bottom: 0; color: var(--k-muted); }
+.city-footer button { min-height: 24px; min-width: 24px; }
+
+/* The side sheet starts under the HUD so the chips stay visible. */
+.city [data-sheet][data-place='right'], .city [data-sheet][data-place='left'] { top: 84px; border-top: 2px solid var(--k-accent); border-radius: 14px 0 0 0; box-shadow: -8px 0 28px rgb(71 29 134 / 0.5); }
+
+@keyframes city-pulse { 50% { opacity: 0.4; } }
+@media (min-width: 1024px) {
+  .city-grid { grid-template-columns: minmax(0, 1fr) 360px; }
+}
+@media (max-width: 639px) {
+  .city-hud { padding: 6px 8px; gap: 6px; width: calc(100% - 8px); }
+  .city-title p { display: none; }
+  /* Two rows of chips (R6.4): three per row. */
+  .city-chips { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 6px; width: 100%; margin-left: 0; }
+  .city-chip { padding: 4px 6px; gap: 4px; min-width: 0; }
+  .city-chip-label { letter-spacing: 0; }
+  .city-lamp { width: 8px; height: 8px; flex: none; }
+  .city-chip-text { min-width: 0; }
+  .city-chip-value { font-size: 12px; }
+  .city-chip-icon svg { width: 16px; height: 16px; }
+  .city-body { padding: 8px 4px 16px; }
+  /* Horizontal scroll strip with 44px or larger targets (R6.2, R6.4). */
+  .city-build { flex-wrap: nowrap; overflow-x: auto; gap: 14px; scroll-snap-type: x proximity; position: sticky; bottom: 4px; z-index: 15; }
+  .city-cat { flex: none; scroll-snap-align: start; }
+  .city-tile { min-width: 88px; min-height: 56px; }
+  .city-watch { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .city-tile { transition: none; }
+  .city-tile:hover:not(:disabled), .city-tile:active:not(:disabled) { transform: none; }
+  .city-chip[data-tone='alert'] .city-lamp { animation: none; }
+}
+
+/* Zoom, minimap, tooltip, selection card, ticker (#181) */
+.city-stage { position: relative; min-width: 0; }
+.city-pan { touch-action: pan-x pan-y; }
+.city-pan[data-zoom]:not([data-zoom='1']) { cursor: grab; }
+.city-pan[data-drag] { cursor: grabbing; user-select: none; }
+.city-pan[data-zoom]:not([data-zoom='1']) svg[data-town], .city-pan[data-zoom]:not([data-zoom='1']) svg[data-city-map] { max-height: none; }
+.city-zoombar { position: absolute; top: 8px; right: 8px; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 4px; background: rgb(25 22 29 / 0.92); border: 1px solid var(--c-edge); border-radius: 12px; }
+.city-zoombar button { min-width: 32px; min-height: 32px; padding: 2px 8px; font-size: 14px; font-weight: 700; color: var(--c-text); background: var(--k-raised); border: 1px solid var(--k-accent); border-radius: 8px; }
+.city-zoombar button:disabled { opacity: 0.5; cursor: not-allowed; }
+.city-zoom-level { min-width: 44px; text-align: center; font-size: 12px; font-weight: 700; color: var(--c-text); font-variant-numeric: tabular-nums; }
+.city-mini { position: absolute; right: 12px; bottom: 12px; z-index: 5; width: 168px; padding: 0; line-height: 0; background: var(--k-page); border: 2px solid var(--k-accent); border-radius: 10px; box-shadow: 0 0 16px rgb(145 71 255 / 0.4); overflow: hidden; touch-action: none; cursor: crosshair; }
+.city-mini svg { display: block; width: 100%; height: auto; }
+.city-tip { position: absolute; z-index: 30; display: grid; gap: 2px; width: max-content; max-width: 220px; padding: 8px 10px; transform: translate(-50%, calc(-100% - 8px)); font-size: 12px; line-height: 1.3; color: var(--c-text); background: var(--k-surface); border: 1px solid var(--k-accent-hi); border-radius: 12px; box-shadow: 0 4px 20px rgb(145 71 255 / 0.4); pointer-events: none; }
+.city-tip[data-below] { transform: translate(-50%, 8px); }
+.city-tip strong { font-size: 13px; color: var(--c-gold); }
+.city-selection { position: relative; display: grid; gap: 4px; padding: 8px 12px; background: var(--k-surface); border: 1px solid var(--k-accent); border-radius: 12px; }
+.city-selection h2 { font-size: 14px; font-weight: 700; color: var(--c-gold); }
+.city-selection ul { display: flex; flex-wrap: wrap; gap: 2px 16px; list-style: none; padding: 0; font-size: 12px; color: var(--c-text); }
+.city-selection .city-link { position: absolute; top: 6px; right: 10px; font-size: 12px; }
+
+.city-ticker { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 10px; overflow: hidden; background: var(--k-surface); border: 1px solid var(--c-edge); border-radius: 12px; font-size: 13px; }
+.city-ticker-tag { flex: none; padding: 2px 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--k-text); background: var(--k-accent-deep); border: 1px solid var(--k-accent-hi); border-radius: 6px; }
+.city-ticker-view { flex: 1; min-width: 0; overflow: hidden; border-radius: 4px; }
+.city-ticker-track { display: flex; width: max-content; animation: city-ticker var(--ticker-s, 40s) linear infinite; }
+.city-ticker[data-paused] .city-ticker-track, .city-ticker-view:hover .city-ticker-track, .city-ticker-view:focus .city-ticker-track, .city-ticker:focus-within .city-ticker-track { animation-play-state: paused; }
+.city-ticker-list, .city-ticker-static { display: flex; gap: 32px; padding: 0 16px 0 0; list-style: none; white-space: nowrap; }
+.city-ticker-static { flex: 1; min-width: 0; flex-wrap: wrap; gap: 2px 24px; white-space: normal; padding: 0; }
+.city-ticker li::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--c-on); }
+.city-ticker li[data-tone='warn']::before { background: var(--c-warn); }
+.city-ticker li[data-tone='alert']::before { background: var(--c-alert); }
+.city-ticker-btn { flex: none; min-height: 28px; padding: 2px 10px; font-size: 12px; font-weight: 600; color: var(--c-text); background: var(--k-raised); border: 1px solid var(--k-accent); border-radius: 8px; }
+@keyframes city-ticker { to { transform: translateX(-50%); } }
+@media (max-width: 639px) {
+  /* On a phone the controls sit in a slim bar above the map, so they never cover the sky title. */
+  .city-stage { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'mini zoom' 'pan pan'; gap: 6px; align-items: center; }
+  .city-stage > .city-pan { grid-area: pan; }
+  .city-mini { position: static; grid-area: mini; width: 112px; }
+  .city-zoombar { position: static; grid-area: zoom; justify-self: end; }
+  .city-zoombar button { min-width: 36px; min-height: 36px; }
+  .city-ticker-btn { min-height: 44px; }
+  .city-ticker-view { min-height: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .city-ticker-track { animation: none; }
+}
+
+/*
+ * The dock, the info sheet and the cutaway frame hold the cards of variant A, which use light Tailwind colours. Inside the B shell
+ * they are re-themed to Kiro dark surfaces with light text (R9.5). Scoped to .city, so variant A is not touched. Every text
+ * colour below is 4.5:1 or better on every background below and on the Kiro grounds (checked in theme.test.ts).
+ */
+.city [data-sheet] { color: var(--c-text); background: var(--k-surface); border-color: var(--k-accent); }
+.city [data-sheet] .bg-white, .city-dock .bg-white { background-color: var(--k-raised); }
+.city .bg-gray-50, .city .bg-gray-100, .city .bg-gray-200 { background-color: var(--k-border); }
+.city .bg-pink-50, .city .bg-violet-100, .city .bg-sky-100 { background-color: #33273f; }
+.city .border-gray-300, .city .border-pink-200, .city .border-pink-300, .city .border-violet-200, .city .border-sky-200, .city .border-orange-200, .city .border-fuchsia-200, .city .border-amber-300 { border-color: var(--k-border-strong); }
+.city .text-gray-400, .city .text-gray-500, .city .text-gray-600, .city .text-gray-700 { color: var(--k-muted); }
+.city .text-gray-800, .city .text-gray-900 { color: var(--k-text); }
+.city .text-violet-700, .city .text-violet-800, .city .text-violet-900 { color: var(--k-accent-hi); }
+.city .text-pink-700, .city .text-pink-800, .city .text-fuchsia-700 { color: #f5b5e0; }
+.city .text-sky-800, .city .text-sky-900 { color: #a5d8ff; }
+.city .text-red-600, .city .text-red-700 { color: #ffb4b4; }
+.city .text-orange-700, .city .text-amber-700 { color: #ffd08a; }
+.city [data-sheet] button:hover { color: var(--k-text); }
+
+.city-beacon { animation: city-blink 1.6s ease-in-out infinite; }
+@keyframes city-blink { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .city-beacon { animation: none; }
+}
+
+/* City content: keyboard focus and selection rings of the buildings and racks, the sign, the Kiros */
+.city-hit { cursor: pointer; outline: none; }
+.city-hit:focus-visible .city-ring, .city-hit:hover .city-ring { stroke: var(--k-focus); stroke-width: 4; }
+.city-sign .city-ring { stroke: var(--k-accent-hi); }
+.city-sign:focus-visible .city-ring { stroke: var(--k-text); stroke-width: 4; }
+.city-hit.svc-tile:focus-visible .city-ring { stroke: var(--k-focus); }
+svg[data-city-map] .svc-tile:focus-visible rect { stroke: none; }
+svg[data-city-map] .kiro:focus-visible .kiro-body { filter: drop-shadow(0 0 5px var(--k-focus)) drop-shadow(0 0 2px var(--k-text)); }
+svg[data-city-map] .bubble { font-size: 15px; }
+
+/* Tap areas and phone layout (#193) */
+.city-kiro-hit { cursor: pointer; }
+@media (max-width: 639px) {
+  /* The build menu follows the page instead of covering the map. */
+  .city-build { position: static; }
+  .city-stage { grid-template-rows: auto auto; }
+}

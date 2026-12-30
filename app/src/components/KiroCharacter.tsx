@@ -38,13 +38,13 @@ export function KiroCharacter({ name, slug, persona, state, blinking, habit, hab
         <KiroFigure persona={persona} state={state} blinking={blinking} habit={habit} habitT={habitT} selected={selected} />
       </g>
       {state === 'alert' && (
-        <text x="46" y="-62" textAnchor="middle" fontSize="26" fontWeight="700" fill="#e11d48">!</text>
+        <text x="46" y="-62" textAnchor="middle" fontSize="30" fontWeight="700" fill="#e11d48">!</text>
       )}
       {state === 'happy' && (
-        <text x="46" y="-62" textAnchor="middle" fontSize="20" fill="#f59e0b">★</text>
+        <text x="46" y="-62" textAnchor="middle" fontSize="30" fill="#f59e0b">★</text>
       )}
       {state === 'work' && (
-        <text x="46" y="-62" textAnchor="middle" fontSize="20" className="kiro-gear">⚙</text>
+        <text x="46" y="-62" textAnchor="middle" fontSize="30" className="kiro-gear">⚙</text>
       )}
     </g>
   )

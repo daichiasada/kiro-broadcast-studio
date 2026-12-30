@@ -1,0 +1,93 @@
+name: branch-cleanup
+# Keeps branches below the Amplify Gen 3 quota (10 backend branches per app, preview + production).
+# Amplify does not delete its preview branch when the Git branch is deleted, so this workflow does both.
+# This file handles schedule and workflow_dispatch only. Closing a PR is handled by branch-cleanup-pr.yml,
+# which then dispatches this workflow on main (target=amplify). / PRクローズ時の処理は branch-cleanup-pr.yml。
+# - git: sweep of old branches (no open PR, no commit for 7 days). Off until BRANCH_CLEANUP_SWEEP_ENABLED=true.
+# - amplify: delete Amplify preview branches whose Git branch no longer exists. Runs on main only (the IAM role
+#        trusts refs/heads/main), every 6 hours and on dispatch.
+# Why split: every pull_request_target run of the old single file ended in startup_failure with 0 jobs.
+# Event-specific expressions (github.event.pull_request, inputs.* under a non-dispatch event) are the suspected cause.
+# 旧ファイルのpull_request_target実行は全て startup_failure(ジョブ0)だった。イベント依存の式が原因と疑い、分割した。
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: What to clean.
+        type: choice
+        options: [all, git, amplify]
+        default: all
+      dry_run:
+        description: Only print the branches that would be deleted.
+        type: boolean
+        default: true
+      min_age_days:
+        description: Git sweep only branches with no commit for this many days.
+        default: '7'
+permissions:
+  contents: read
+concurrency:
+  group: branch-cleanup
+  cancel-in-progress: false
+env:
+  AMPLIFY_APP: kiro-broadcast-studio
+  AMPLIFY_REGION: ap-northeast-1
+  # Not a secret. Trusts only GitHub OIDC tokens for this repo on refs/heads/main; can only list and delete
+  # preview branches of this app (IAM inline policy amplify-preview-branch-cleanup).
+  AWS_ROLE_ARN: arn:aws:iam::051826704233:role/kiro-broadcast-studio-branch-cleanup
+jobs:
+  git:
+    if: >-
+      (github.event_name == 'schedule' && vars.BRANCH_CLEANUP_SWEEP_ENABLED == 'true') ||
+      (github.event_name == 'workflow_dispatch' && inputs.target != 'amplify')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # delete refs
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MODE: sweep
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+      MIN_AGE_DAYS: ${{ inputs.min_age_days || '7' }}
+    steps:
+      # Always the default branch; PR code is never checked out.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: node .github/scripts/branch-cleanup.mjs
+
+  amplify:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.target != 'git'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC to AWS
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      # aws amplifygen3 needs a recent AWS CLI v2; the runner image may lag behind.
+      - name: Update AWS CLI
+        run: |
+          curl -fsSL -o /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+          unzip -q /tmp/awscliv2.zip -d /tmp
+          sudo /tmp/aws/install --update
+          aws --version
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AMPLIFY_REGION }}
+      - run: node .github/scripts/amplify-branch-cleanup.mjs

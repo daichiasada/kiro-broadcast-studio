@@ -17,8 +17,8 @@ function watch(page: Page) {
 
 test('guest signs in without a password and the station starts', async ({ page }) => {
   const problems = watch(page)
-  await page.goto('/')
-  await expect(page.getByRole('img', { name: /Four buildings/ })).toBeVisible()
+  await page.goto('/?ui=a')
+  await expect(page.getByRole('img', { name: /^Kiro Town/ })).toBeVisible()
   await expect(page.getByRole('alert').filter({ hasText: 'Could not reach' })).toHaveCount(0)
   // The production company delivers the first program on its own, then the station puts it on air.
   await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ })).toBeVisible({ timeout: 45_000 })
@@ -26,15 +26,15 @@ test('guest signs in without a password and the station starts', async ({ page }
   // Reload: same guest, no error.
   const guest = await page.evaluate(() => localStorage.getItem('kbs.guest'))
   await page.reload()
-  await expect(page.getByRole('img', { name: /Four buildings/ })).toBeVisible()
+  await expect(page.getByRole('img', { name: /^Kiro Town/ })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('kbs.guest'))).toBe(guest)
   expect(problems).toEqual([])
 })
 
 test('the cloud shows the AWS services, and a tile explains itself', async ({ page }) => {
   const problems = watch(page)
-  await page.goto('/')
-  for (const name of ['AWS Amplify', 'PostgreSQL 17', 'Better Auth', 'Amazon Bedrock', 'AWS Health', 'Kiro']) {
+  await page.goto('/?ui=a')
+  for (const name of ['AWS Amplify', 'PostgreSQL 17', 'Better Auth', 'Amazon Bedrock', 'AWS Health', 'Kiro', 'Factory']) {
     await expect(page.locator(`.svc-tile[aria-label^="${name}"]`)).toBeVisible()
   }
   await page.locator('.svc-tile[aria-label^="Amazon Bedrock"]').click({ force: true })
@@ -44,7 +44,7 @@ test('the cloud shows the AWS services, and a tile explains itself', async ({ pa
 
 test('Master Control orders the breaking news drill, then the channel resumes', async ({ page }) => {
   const problems = watch(page)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ })).toBeVisible({ timeout: 45_000 })
   await page.getByRole('button', { name: 'Run a breaking news drill' }).click()
   await expect(page.locator('.bubble', { hasText: 'Passing it to Master Control' })).toBeVisible()
@@ -60,10 +60,13 @@ test('Master Control orders the breaking news drill, then the channel resumes', 
 
 test('Gateway Spike gets speech bubbles (Bedrock or the fixed fallback)', async ({ page }) => {
   const problems = watch(page)
-  await page.goto('/')
+  await page.goto('/?ui=a')
   await expect(page.getByRole('button', { name: 'Gateway Spike' })).toBeEnabled({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Gateway Spike' }).click()
-  await expect(page.locator('h3:has-text("Station log") ~ ul li').first()).toBeVisible({ timeout: 15_000 })
+  // The station log lives in the station sheet (R16.15).
+  await page.locator('[data-building="station"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-sheet="station"] h3:has-text("Station log") ~ ul li').first()).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('.svc-tile[aria-label^="Amazon Bedrock"]')).toHaveAttribute('aria-label', /Live replies|Offline replies/)
   expect(problems).toEqual([])
 })

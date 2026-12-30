@@ -1,5 +1,8 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { PALETTE, TEXT_PAIRS, contrastRatio } from './palette'
+import { TEXT_PAIRS, contrastRatio } from './contrast'
+import { PALETTE } from './palette'
 
 describe('contrastRatio', () => {
   it('matches the WCAG reference values', () => {
@@ -30,6 +33,12 @@ describe('palette', () => {
       const [r, g] = [1, 3].map((i) => parseInt(c.slice(i, i + 2), 16))
       expect(r - g).toBeLessThan(100)
     }
+  })
+  it('keeps the alternative focus colour in index.css equal to the palette (R16.28)', () => {
+    const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
+    const used = [...css.matchAll(/(?:stroke:|drop-shadow\([^)]*?)\s*(#[0-9a-f]{6})/gi)].map((m) => m[1].toLowerCase())
+    expect(used).toContain(PALETTE.focusAlt)
+    for (const c of used.filter((h) => h !== PALETTE.focus.toLowerCase())) expect(c).toBe(PALETTE.focusAlt)
   })
   for (const p of TEXT_PAIRS) {
     it(`${p.name} is ${p.min}:1 or more`, () => {

@@ -13,7 +13,7 @@ Repository root: `.kiro/` (steering, specs, agents, hooks, skills), `app/` (the 
   - `useChannel` what is on air: program, break, stand-by, breaking news
   - `useHealth` AWS Health polling
 - Pure logic with unit tests next to it: `cmScheduler.ts`, `programScheduler.ts`, `cmSpot.ts`, `programs.ts`, `health.ts`, `awsServices.ts`, `agencyCopy.ts`.
-- `src/components/` presentational components. `Station.tsx` is the SVG world, `KiroCharacter.tsx` is the only place with character art (swap art there).
+- `src/components/` presentational components. `Town.tsx` is the SVG world (with `TownSky.tsx`, `TownBuildings.tsx`, `RadioTower.tsx`); `src/town/` holds the pure town modules (layout, palette, signal, status); `KiroCharacter.tsx` is the only place with character art (swap art there).
 - `shared/*.json` curated content (updates, programs, events). Official sources only.
 - `server/` Hono API under `/api`: `app.mjs` (routes), `cmCopy.mjs` (CM script prompt and validation), `health.mjs` (AWS Health feed). Unit tests `*.test.mjs` next to them.
 - `migrations/` SQL with RLS. Forward only, each must be safe for the previous app version. Source of truth is `app/migrations/`; the repo-root `migrations/` is a mirror for Amplify's Git deployments (`npm run migrations:sync`).

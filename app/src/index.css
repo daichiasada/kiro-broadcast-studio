@@ -13,16 +13,26 @@
 .bubble-wrap { display: flex; align-items: flex-end; justify-content: center; height: 100%; }
 .bubble {
   background: #fff; border: 2px solid #6d28d9; border-radius: 12px; padding: 4px 8px;
-  font-size: 12px; line-height: 1.25; color: #1f2937; text-align: center;
+  font-size: 17px; line-height: 1.25; color: #1f2937; text-align: center;
 }
 @keyframes bob { 50% { transform: translateY(-4px); } }
 @keyframes hop { 50% { transform: translateY(-12px); } }
 @keyframes wiggle { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
 @keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* Radio tower rings: move outward for two cycles (5 s), then stay still. One flicker at the start of the news bulletin (R16.3 to R16.5). */
+.ring { transform-box: view-box; animation-name: ring-out; animation-timing-function: ease-out; }
+.ring-flicker { animation-name: ring-flicker; animation-timing-function: steps(1, end); }
+@keyframes ring-out { from { transform: scale(0.8); opacity: 0.2; } to { transform: scale(1.15); opacity: 1; } }
+@keyframes ring-flicker { 0% { opacity: 1; } 30% { opacity: 0; } 70% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-ring], .ring-flicker { animation: none !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   .kiro-body, .kiro-gear { animation: none !important; }
   .kiro-pos { transition: none; }
+  .town-travel { transition: none !important; }
+  [data-camera] { transition: none !important; }
 }
 
 .cm-progress { width: 0; animation-name: cmfill; animation-timing-function: linear; animation-fill-mode: forwards; }
@@ -39,3 +49,9 @@
 .svc-tile { cursor: pointer; outline: none; }
 .svc-tile:focus-visible rect { stroke: #7c3aed; stroke-width: 4; }
 .svc-tile:hover rect { filter: drop-shadow(0 1px 3px #0003); }
+
+.town-building { cursor: pointer; outline: none; }
+.town-building:focus-visible .town-building-outline { stroke: #1d4ed8; stroke-width: 6; }
+
+.town-sign { cursor: pointer; outline: none; }
+.town-sign:focus-visible rect { stroke: #1d4ed8; stroke-width: 5; }

@@ -10,6 +10,8 @@ import path from 'node:path'
  *
  *   CAPTURE_DIR=capture-out/after E2E_BASE_URL=https://... npx playwright test e2e/capture.spec.ts
  *   CAPTURE_ONLY=town,kiro-info limits the screens (an unknown id fails the run).
+ *   CAPTURE_UI=a|b picks the design variant (default a); it is sent as `?ui=`, so the shot does not depend on the random A/B split.
+ *     Production ignores the parameter while it has no A/B test. The selectors below are checked against variant A; B is untested.
  *   CAPTURE_SOFT=1 (the "before" run) turns a missing element into a warning and no picture, because
  *   production may not have the screen a PR adds. The "after" run is strict.
  */
@@ -52,9 +54,9 @@ const SCREENS: { id: string; prepare: (page: Page) => Promise<void> }[] = [
   },
 ]
 
-/** The town map: `svg[data-town]` today, the older "Four buildings" picture on production before Kiro Town. */
+/** The town map: `svg[data-town]` (design A), `svg[data-city-map]` (design B), or the older "Four buildings" picture on production before Kiro Town. */
 function townLocator(page: Page) {
-  return page.locator('svg[data-town], svg[role="img"][aria-label^="Four buildings"]').first()
+  return page.locator('svg[data-town], svg[data-city-map], svg[role="img"][aria-label^="Four buildings"]').first()
 }
 
 const dir = process.env.CAPTURE_DIR
@@ -63,6 +65,8 @@ if (dir) {
   const unknown = only.filter((id) => !SCREENS.some((s) => s.id === id))
   if (unknown.length) throw new Error(`CAPTURE_ONLY has unknown screen id(s): ${unknown.join(', ')}. Known: ${SCREENS.map((s) => s.id).join(', ')}`)
 }
+const ui = (process.env.CAPTURE_UI ?? 'a').toLowerCase()
+if (dir && ui !== 'a' && ui !== 'b') throw new Error(`CAPTURE_UI must be a or b, got: ${ui}`)
 const soft = process.env.CAPTURE_SOFT === '1'
 const screens = only.length ? SCREENS.filter((s) => only.includes(s.id)) : SCREENS
 
@@ -75,7 +79,7 @@ for (const vp of VIEWPORTS) {
       test(screen.id, async ({ page }) => {
         const outDir = path.resolve(dir ?? '.')
         const shoot = async () => {
-          await page.goto('/')
+          await page.goto(`/?ui=${ui}`)
           await expect(townLocator(page), 'the town map did not load').toBeVisible()
           // The production company delivers the first program on its own, then the station puts it on air.
           await expect(page.getByRole('button', { name: /Skip to the next (program|break)/ }), 'the station did not start').toBeVisible({ timeout: 45_000 })

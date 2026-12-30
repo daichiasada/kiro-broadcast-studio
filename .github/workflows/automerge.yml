@@ -1,0 +1,45 @@
+name: automerge
+# Post-report mode (issue #34). Rules: .kiro/steering/autonomy.md.
+# Safety: this workflow only runs scripts from the default branch. It reads PR data through the API and
+# never checks out or executes code from a PR head.
+on:
+  workflow_run:
+    workflows: [ci, e2e-preview]
+    types: [completed]
+  pull_request: # not pull_request_target: GitHub blocks that on public repos by default
+    types: [labeled, unlabeled, ready_for_review]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print what would happen; merge, label and comment on nothing
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  checks: read
+  actions: write # dispatch ci on main after an auto-merge
+  statuses: read
+concurrency:
+  group: automerge
+  cancel-in-progress: false
+jobs:
+  automerge:
+    # Fork PRs get a read-only token, so skip them (schedule and workflow_run cover them anyway).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      AUTOMERGE_DAILY_LIMIT: ${{ vars.AUTOMERGE_DAILY_LIMIT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: node .github/scripts/automerge.mjs

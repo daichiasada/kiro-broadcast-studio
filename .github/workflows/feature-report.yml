@@ -1,0 +1,49 @@
+name: feature-report
+# Posts one bilingual report on the linked Issue when a PR is merged (what was added, PR link, screenshots from
+# the PR body). Idempotent: a hidden marker per PR.
+# - pull_request closed: reports at once for merges made by a person.
+# - schedule (every 15 min): merges made by automerge use github.token and fire no event, so scan recent merges.
+# Runs from the default branch only; PR code is never checked out. PR text is read through the API, never put in
+# a shell command or expression.
+# Forward-only: PRs merged before REPORT_SINCE (default 2026-12-29T11:00:00Z) are never reported.
+# pull_request, not pull_request_target: GitHub blocks the latter on public repos by default (startup_failure).
+# 以後のマージだけ報告する(REPORT_SINCE より前は対象外)。pull_request_target は既定でブロックされる。
+on:
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print what would be posted; post nothing
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+concurrency:
+  group: feature-report
+  cancel-in-progress: false
+jobs:
+  report:
+    # Same-repo merged PRs only for the event trigger; the scan covers everything else.
+    if: github.event_name != 'pull_request' || (github.event.pull_request.merged == true && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MODE: ${{ github.event_name == 'pull_request' && 'event' || 'scan' }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      REPORT_LOOKBACK_HOURS: ${{ vars.REPORT_LOOKBACK_HOURS }}
+      REPORT_SINCE: ${{ vars.REPORT_SINCE }}
+    steps:
+      # Always the default branch; PR code is never checked out.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: node .github/scripts/feature-report.mjs

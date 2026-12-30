@@ -30,3 +30,51 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## S3 storage (server side)
+
+The Hono server can store generated CM scripts in S3 (`scripts/cm/<ids>.json`). It is off unless `S3_BUCKET_NAME` is set. Region comes from `S3_REGION`, then `AWS_REGION`, then `ap-northeast-1`. Writes are best effort and never fail an API response. No route lets a guest pick a key or upload bytes. `server/storage.mjs` also has `putScreenshot` and `presignScreenshotGet`, which are not wired to any route yet. The bucket template and owner steps are in `infra/`. The variable name that the Amplify s3 integration injects is unverified, so map it to `S3_BUCKET_NAME`.
+
+## A/B test
+
+The app has two designs. `?ui=a` or `?ui=b` (any case) forces one and remembers it in `localStorage` (`kbs.ab.variant`). Without the parameter a visitor gets a stable 50/50 assignment from a random anonymous id (`kbs.ab.id`, 16 hex characters, unrelated to the guest account). The footer has a "View: A | B" switch (`Design A`, `Design B` buttons). The choice is stored in `kbs.ab.variant`, so a reload keeps it. A is the classic page. B is a city-simulation look in Kiro purple (dark violet panels, an isometric city map with named districts, the station tower with its signboard, a label strip for the seven service racks, top indicator bar, build menu, zoom and minimap, hover cards, news ticker) loaded as a separate lazy chunk, so A visitors never download it. In B the building cutaway keeps A's light interiors, framed by dark Kiro surfaces; the On-air dock, info sheet and footer are re-themed to dark with light text by CSS scoped to B. On a phone the city keeps a legible width and starts centred on the station (the minimap shows the whole town), Kiros and racks have invisible 44 px tap areas, and the build menu sits below the map. Both designs show the same data and run the same actions.
+
+Each page load sends a few events to `POST /api/ab` (needs the guest bearer token): `exposure`, `kiro_click`, `building_open`, `panel_open`, `drill_run`, `switch_variant` and `time_bucket` (10, 30, 60, 180 seconds, visible tab only). The server writes one log line per event and keeps no table:
+
+```
+{"kbs":"ab","v":1,"t":"2025-01-01T00:00:00.000Z","anon":"0123456789abcdef","variant":"b","event":"kiro_click","detail":"producer","vw":"l"}
+```
+
+`detail` (at most 40 characters of `a-z0-9_:-`), `tbucket` and `vw` (`s`, `m`, `l` by viewport width) are optional or enum values. No IP address, user agent or email is logged by this line.
+
+Export the server logs as text, then run the report on a file or stdin:
+
+```
+node scripts/ab-report.mjs logs.txt
+cat logs.txt | node scripts/ab-report.mjs
+```
+
+It dedupes visitors by anon id and prints, per variant, visitors, exposures, the share of visitors with each action and each time bucket, and a two-proportion z-test p-value. With fewer than 100 visitors in a variant it prints a warning: treat small samples as noise, and do not test many metrics and pick the one that looks good.
+
+Sample output (synthetic data, 3 visitors per variant, so the warning appears):
+
+```
+$ node scripts/ab-report.mjs sample.ndjson
+A/B report (visitors deduped by anon id)
+unique visitors: A=3 B=3
+exposures:       A=3 B=3
+
+metric          A               B               p (z-test)
+kiro_click      1 (33.3%)       1 (33.3%)       1.0000
+drill_run       0 (0.0%)        1 (33.3%)       0.2733
+panel_open      0 (0.0%)        0 (0.0%)        n/a
+building_open   0 (0.0%)        1 (33.3%)       0.2733
+reached 10s     1 (33.3%)       1 (33.3%)       1.0000
+reached 30s     0 (0.0%)        0 (0.0%)        n/a
+reached 60s     0 (0.0%)        0 (0.0%)        n/a
+reached 180s    0 (0.0%)        0 (0.0%)        n/a
+
+WARNING: fewer than 100 visitors in a variant (A=3, B=3). Differences are not reliable.
+```
+
+Significance caveat: the p-value is a two-proportion z-test per metric with no correction for testing several metrics. Visitors are anonymous ids, so one person on two devices counts twice. Do not stop the test the first time a p-value dips under 0.05; fix the sample size beforehand (for example 100 or more visitors per variant) and look once.

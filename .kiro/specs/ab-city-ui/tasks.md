@@ -1,0 +1,63 @@
+# Tasks: A/B test and city-sim UI
+
+Slices map to GitHub child issues of #177. Each slice is one PR.
+
+- [x] 1. Spec (#178, branch `factory/178-ab-spec`)
+  - [x] 1.1 requirements.md, design.md, tasks.md (R1 to R7)
+- [x] 2. Assignment, measurement, report (#179, `factory/179-ab-measure`) (R1, R2, R4, R5)
+  - [x] 2.1 `src/ab/assign.ts` with unit tests: stable, `?ui=` override, storage failure, 50/50 (R1.1 to R1.4, R1.6)
+  - [x] 2.2 `src/ab/track.ts` with queue, bearer, drop on failure, time buckets (R4.1 to R4.3)
+  - [x] 2.3 `POST /api/ab` with validation and tests: valid, invalid, unauthenticated (R4.4, R4.5)
+  - [x] 2.4 Footer "View: A | B" switch; B stub returns the A layout; wire exposure, Kiro click, building open, drill, panel events (R1.5, R2.1, R2.2, R4.1)
+  - [x] 2.5 `scripts/ab-report.mjs` with pure functions, fixture test (R5.1 to R5.4)
+  - [x] 2.6 README "A/B test" section (R5.5)
+- [x] 3. HUD and build menu shell (#180, `factory/180-ab-hud`) (R3.1, R3.2, R3.8, R3.9, R6, R7.1)
+  - [x] 3.1 `CityShell.tsx` lazy chunk, same props and handlers as A
+  - [x] 3.2 `TopHud.tsx` indicator chips and `indicators.ts` tests (R3.1)
+  - [x] 3.3 `BuildMenu.tsx` with existing actions only (R3.2)
+  - [x] 3.4 `theme.ts`, reduced motion, phone layout (R6.1 to R6.4)
+  - [x] 3.5 Render tests; screenshots at 1440x900 and 390x844 for both variants
+- [x] 4. Zoom, minimap, tooltip, ticker (#181, `factory/181-ab-town`) (R3.3 to R3.7)
+  - [x] 4.1 Zoom and pan with clamp tests (R3.3)
+  - [x] 4.2 `Minimap.tsx` with mapping tests (R3.4)
+  - [x] 4.3 Info panel and bottom sheet (R3.5)
+  - [x] 4.4 Tooltip cards (R3.6)
+  - [x] 4.5 `NewsTicker.tsx` with item derivation tests (R3.7)
+  - [x] 4.6 Track `panel_open` and `building_open` in B (R4.1)
+- [x] 5. Polish, accessibility, bundle test, docs (#182, `factory/182-ab-polish`) (R6, R7)
+  - [x] 5.1 Update `bundle.test.ts`: entry limit kept, separate B chunk cap (R7.2, R7.3)
+  - [x] 5.2 Playwright audit: text size, contrast, tab order, focus, aria, reduced motion; fix defects (R6.1 to R6.4)
+  - [x] 5.3 `e2e/ab.spec.ts` for `?ui=a`, `?ui=b` persistence and the switch link (R1.3, R1.5)
+  - [x] 5.4 Tick this file, finish README, final screenshots under `/projects/sandbox/.work/ab-final/`
+- [x] 6. Spec and Kiro tokens (#189, `factory/189-kiro-spec-tokens`) (R8)
+  - [x] 6.1 Update requirements.md, design.md, tasks.md for owner feedback (R8, R9)
+  - [x] 6.2 `src/variantB/kiro.ts`, CSS vars in `themeVars()`, contrast tests (R8.1, R8.2)
+- [x] 7. Kiro chrome (#190, `factory/190-kiro-chrome`) (R8)
+  - [x] 7.1 Restyle HUD, build menu, minimap, ticker, panels, tooltip with Kiro tokens
+  - [x] 7.2 Screenshots at 1440x900 and 390x844
+- [x] 8. CityMap scene core (#191, `factory/191-city-map-core`) (R9.1, R9.3, R9.6)
+  - [x] 8.1 Grid and projection helpers with tests
+  - [x] 8.2 Districts layout, buildings, Kiros, hit targets, selection and tooltip wiring
+  - [x] 8.3 No-timer source test; raise B cap with measured rationale
+- [x] 9. Districts and landmarks (#192, `factory/192-city-districts`) (R9.2)
+  - [x] 9.1 Station tower landmark, ad agency, production lot
+  - [x] 9.2 Residential district with a TV in every home, cloud service data-center zone
+  - [x] 9.3 Minimap redrawn for the new city
+- [x] 10. Cutaway, polish, e2e, docs (#193, `factory/193-city-polish`) (R9.3, R9.5, R6)
+  - [x] 10.1 Cutaway framed in Kiro colours
+  - [x] 10.2 Update e2e/ab.spec.ts, accessibility audit, bundle test
+  - [x] 10.3 Tick this file, README, final screenshots
+- [ ] 11. Baseline, options and spec (#177, `factory/<child1>-b-feedback-options`) (R10 to R13)
+  - [ ] 11.1 Baseline `npm run check` green, options comment, spec update
+- [ ] 12. Cloud deck (R10)
+  - [ ] 12.1 Isometric cloud deck, racks on it, decorative beams, beacon kept
+  - [ ] 12.2 Tests and screenshots
+- [ ] 13. B room interiors (R11)
+  - [ ] 13.1 `CityCutaway` with isometric room boxes and purpose furniture
+  - [ ] 13.2 Station as three stacked rooms; focus, Escape and labels
+- [ ] 14. Kiros inside rooms (R12)
+  - [ ] 14.1 Roof-off room windows on the map, Kiros on room floors
+  - [ ] 14.2 Cutaway Kiro scale and position-in-bounds test
+- [ ] 15. Phone map width, docs, final checks (R13)
+  - [ ] 15.1 Phone map width and minimap, bundle cap rationale
+  - [ ] 15.2 Tick this file, screenshots at 1440x900 and 390x844

@@ -19,22 +19,33 @@ on:
         description: Capture even if the PR has no UI changes / UI変更がなくても撮る
         type: boolean
         default: false
-permissions:
-  contents: write # pushes to the `screenshots` branch only
-  pull-requests: write # the one marker comment
+      ui:
+        description: Design variant a or b, sent as ?ui= (default a) / デザイン(a か b、省略時は a)
+        required: false
+        default: a
+# Two jobs: `capture` runs the capture spec of the PR (untrusted code) with a read-only token;
+# `publish` holds the write token and runs no PR code, it only handles the PNGs after checking them.
+# 撮影ジョブ(PRのコードを実行、読み取り専用)と公開ジョブ(書き込み権限、PRのコードは実行しない)に分けています。
+permissions: {}
 concurrency:
   group: pr-screenshots-${{ inputs.pr }}
   cancel-in-progress: true
+env:
+  PR: ${{ inputs.pr }}
+  AFTER_URL: ${{ inputs.url }}
+  BEFORE_URL: ${{ inputs.before_url || vars.PRODUCTION_URL }}
+  FORCE: ${{ inputs.force }}
+  CAPTURE_UI: ${{ inputs.ui }}
+  GH_REPO: ${{ github.repository }}
 jobs:
-  screenshots:
+  capture:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      PR: ${{ inputs.pr }}
-      AFTER_URL: ${{ inputs.url }}
-      BEFORE_URL: ${{ inputs.before_url || vars.PRODUCTION_URL }}
-      FORCE: ${{ inputs.force }}
-      GH_REPO: ${{ github.repository }}
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      ui: ${{ steps.scope.outputs.ui }}
     steps:
       - name: Check the inputs
         run: |
@@ -44,6 +55,7 @@ jobs:
             echo "No before URL. Pass before_url or set the repository variable PRODUCTION_URL. / 修正前のURLがありません。before_url を渡すか、リポジトリ変数 PRODUCTION_URL を設定してください。"
             exit 1
           fi
+          case "$CAPTURE_UI" in a|b) ;; *) echo "ui must be a or b: $CAPTURE_UI"; exit 1;; esac
           for u in "$BEFORE_URL" "$AFTER_URL"; do
             printf '%s' "$u" | grep -Eq '^https://[A-Za-z0-9.-]+--kiro-broadcast-studio\.amplify\.app/?$' || { echo "Not a URL of this app: $u"; exit 1; }
           done
@@ -100,18 +112,59 @@ jobs:
         if: steps.scope.outputs.ui == 'true'
         working-directory: app
         run: E2E_BASE_URL="$AFTER_URL" CAPTURE_DIR="$SHOTS/after" npx playwright test e2e/capture.spec.ts --project=chromium
-      - name: Check the image sizes
+      - name: Keep the PNGs for the publish job
         if: steps.scope.outputs.ui == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-screenshots-shots
+          path: ${{ runner.temp }}/shots/**/*.png
+          if-no-files-found: error
+          retention-days: 1
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-screenshots-debug
+          path: app/e2e-results
+          if-no-files-found: ignore
+  publish:
+    needs: capture
+    if: needs.capture.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # pushes to the `screenshots` branch only
+      pull-requests: write # the one marker comment
+    steps:
+      - name: Check the inputs
         run: |
-          count="$(find "$SHOTS" -name '*.png' | wc -l)"
+          echo "SHOTS=$RUNNER_TEMP/shots" >> "$GITHUB_ENV"
+          case "$PR" in ''|*[!0-9]*) echo "pr must be digits only: $PR"; exit 1;; esac
+          for u in "$BEFORE_URL" "$AFTER_URL"; do
+            printf '%s' "$u" | grep -Eq '^https://[A-Za-z0-9.-]+--kiro-broadcast-studio\.amplify\.app/?$' || { echo "Not a URL of this app: $u"; exit 1; }
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: pr-screenshots-shots
+          path: ${{ runner.temp }}/shots
+      - name: Check the images (the capture job ran the PR's code, so trust nothing)
+        run: |
+          cd "$SHOTS"
+          bad="$(find . -mindepth 1 ! -type d ! -regex './\(before\|after\)/[0-9]+x[0-9]+-[a-z0-9-]+\.png' -print)"
+          bad="$bad$(find . -type l -print)"
+          if [ -n "$bad" ]; then echo "Unexpected files in the capture output:"; echo "$bad"; exit 1; fi
+          for f in $(find . -name '*.png'); do
+            [ "$(head -c 8 "$f" | od -An -tx1 | tr -d ' \n')" = "89504e470d0a1a0a" ] || { echo "Not a PNG: $f"; exit 1; }
+          done
+          count="$(find . -name '*.png' | wc -l)"
           if [ "$count" -eq 0 ]; then echo "No screenshots were written."; exit 1; fi
-          big="$(find "$SHOTS" -name '*.png' -size +1048576c)"
+          [ -d after ] || { echo "No after pictures."; exit 1; }
+          mkdir -p before
+          big="$(find . -name '*.png' -size +1048576c)"
           if [ -n "$big" ]; then echo "Images over 1 MB (limit per image):"; echo "$big"; exit 1; fi
-          total="$(find "$SHOTS" -name '*.png' -printf '%s\n' | awk '{s+=$1} END {print s+0}')"
+          total="$(find . -name '*.png' -printf '%s\n' | awk '{s+=$1} END {print s+0}')"
           echo "$count images, $total bytes"
           if [ "$total" -gt 20971520 ]; then echo "Total is over 20 MB: $total bytes"; exit 1; fi
       - name: Publish to the screenshots branch
-        if: steps.scope.outputs.ui == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -146,7 +199,6 @@ jobs:
             g push -q origin screenshots
           fi
       - name: Comment on the PR
-        if: steps.scope.outputs.ui == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -190,11 +242,3 @@ jobs:
           else
             gh api -X POST "repos/$GH_REPO/issues/$PR/comments" -F body=@"$body" >/dev/null
           fi
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: pr-screenshots
-          path: |
-            ${{ runner.temp }}/shots
-            app/e2e-results
-          if-no-files-found: ignore
