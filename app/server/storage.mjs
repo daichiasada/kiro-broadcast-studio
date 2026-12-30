@@ -10,13 +10,17 @@ const ID_RE = /^[a-z0-9-]+$/
 const SLUG_RE = /^[a-z0-9-]{1,40}$/
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 
-/** Builds the object key for a CM script. Only validated curated ids end up in the key. */
+/**
+ * Builds the object key for a CM script. Only validated curated ids end up in the key.
+ * Ids contain '-', so they are joined with '~', which ids can never contain. Different id sets never share a key.
+ * Objects written before this change used '-' as the separator and are left as they are.
+ */
 export function scriptKey(updateIds) {
   if (!Array.isArray(updateIds) || updateIds.length < 1 || updateIds.length > MAX_IDS) throw new Error('Invalid script ids')
   for (const id of updateIds) {
     if (typeof id !== 'string' || id.length > MAX_ID_LENGTH || !ID_RE.test(id)) throw new Error('Invalid script id')
   }
-  return `scripts/cm/${[...updateIds].sort().join('-')}.json`
+  return `scripts/cm/${[...updateIds].sort().join('~')}.json`
 }
 
 /** Builds the object key for a CI screenshot. No free text is allowed in the key. */
@@ -37,13 +41,13 @@ export function createStorage({ client, bucket, presign = getSignedUrl }) {
   if (!client || !bucket) throw new Error('client and bucket are required')
 
   return {
-    async putScript(updateIds, items) {
+    async putScript(updateIds, items, { signal } = {}) {
       const Key = scriptKey(updateIds)
       const Body = JSON.stringify(items)
       if (Buffer.byteLength(Body) > SCRIPT_MAX_BYTES) throw new Error('Script too large')
       await client.send(new PutObjectCommand({
         Bucket: bucket, Key, Body, ContentType: 'application/json', ServerSideEncryption: 'AES256',
-      }))
+      }), signal ? { abortSignal: signal } : undefined)
       return Key
     },
 

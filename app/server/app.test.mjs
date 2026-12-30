@@ -68,6 +68,20 @@ describe('POST /api/cm storage', () => {
     const storage = { putScript: async () => { throw new Error('boom') } }
     expect((await post(createApp({ verifyUser: ok, generateCm: gen, storage }))).status).toBe(200)
   })
+  it('does not wait longer than the bound for a slow storage', async () => {
+    vi.useFakeTimers()
+    try {
+      let signal
+      const storage = { putScript: (_i, _t, o) => { signal = o.signal; return new Promise(() => {}) } }
+      const pending = post(createApp({ verifyUser: ok, generateCm: gen, storage }))
+      await vi.advanceTimersByTimeAsync(2500)
+      const res = await pending
+      expect(res.status).toBe(200)
+      expect(signal.aborted).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
   it('still returns 200 without storage', async () => {
     expect((await post(createApp({ verifyUser: ok, generateCm: gen, storage: null }))).status).toBe(200)
   })
