@@ -135,12 +135,14 @@ const entity = (id: EntityId, district: DistrictId, name: string, footprint: Rec
 }
 
 const HOME_LOTS: Rect[] = [rect(10, 9, 2, 2), rect(12, 9, 2, 2), rect(14, 9, 2, 2)]
-const homeRect = (lot: Rect): Rect => rect(lot.gx + 0.3, lot.gy + 0.3, 1.4, 1.4)
-export const HOME_HEIGHT = 62
-const homeEntity = (i: number) => entity(`home${i + 1}` as EntityId, 'residential', `Home ${i + 1}`, homeRect(HOME_LOTS[i]), HOME_HEIGHT, [HOME_LOTS[i].gx + 1, HOME_LOTS[i].gy + 1.7])
+const homeRect = (lot: Rect): Rect => rect(lot.gx + 0.12, lot.gy + 0.12, 1.76, 1.76)
+/** Walls are HOME_WALL high so a Kiro fits the window of the front wall; the roof ridge is HOME_HEIGHT. */
+export const HOME_WALL = 60
+export const HOME_HEIGHT = 78
+const homeEntity = (i: number) => entity(`home${i + 1}` as EntityId, 'residential', `Home ${i + 1}`, homeRect(HOME_LOTS[i]), HOME_HEIGHT, [HOME_LOTS[i].gx + 1, HOME_LOTS[i].gy + 1.88])
 
 /** The station hall has three floors of this height; the radio tower stands behind it and rises above. */
-export const FLOOR_H = 54
+export const FLOOR_H = 60
 export const TOWER_HEIGHT = 228
 /** Radio mast above the tower, in map units. */
 export const MAST_HEIGHT = 64
@@ -149,11 +151,11 @@ export const ENTITIES: Record<EntityId, Entity> = {
   station: entity('station', 'broadcast', 'Kiro World Station', rect(5, 2, 4, 1), FLOOR_H * 3, [7, 3]),
   tower: entity('tower', 'broadcast', 'Radio tower', rect(6, 0, 2, 2), TOWER_HEIGHT, null),
   agency: entity('agency', 'agency', 'Ad agency', rect(0, 0, 3, 2), 76, [3, 1]),
-  production: entity('production', 'production', 'Production company', rect(0, 5, 3, 2), 62, [3, 6]),
+  production: entity('production', 'production', 'Production company', rect(0, 5, 3, 2), 76, [3, 6]),
   home1: homeEntity(0),
   home2: homeEntity(1),
   home3: homeEntity(2),
-  datacenter: entity('datacenter', 'cloud', 'Data center', rect(14, 1, 2, 2), 40, [15, 3]),
+  datacenter: entity('datacenter', 'cloud', 'Data center', rect(14, 1, 2, 2), 76, [15, 3]),
 }
 
 /** The top of the radio mast in map units; the tower lamp sits here. */
@@ -216,12 +218,11 @@ export const VOLUMES: Volume[] = [
   { id: 'tower-top', zone: 'broadcast', rect: rect(6.4, 0.4, 1.2, 1.2), z: 110, h: TOWER_HEIGHT - 110 },
   // Creative district: the agency and a billboard.
   { id: 'agency', zone: 'agency', rect: ENTITIES.agency.footprint, h: ENTITIES.agency.height },
-  { id: 'agency-board', zone: 'agency', rect: rect(0.4, 2.2, 1.8, 0.3), h: 30, z: 6 },
   // Production lot: the sound stage, trailers and crates.
   { id: 'production', zone: 'production', rect: ENTITIES.production.footprint, h: ENTITIES.production.height },
   { id: 'trailer-1', zone: 'production', rect: rect(0.2, 4.1, 1.3, 0.7), h: 16 },
   { id: 'trailer-2', zone: 'production', rect: rect(1.8, 4.1, 1.1, 0.7), h: 16 },
-  { id: 'crates', zone: 'production', rect: rect(0.4, 7.2, 0.8, 0.6), h: 12 },
+  { id: 'crates', zone: 'production', rect: rect(3.2, 7.2, 0.6, 0.6), h: 12 },
   // Cloud services: the data center hall (where the cables land) and two cooling stacks. The service tiles are on the deck above.
   { id: 'datacenter', zone: 'cloud', rect: ENTITIES.datacenter.footprint, h: ENTITIES.datacenter.height },
   { id: 'stack-1', zone: 'cloud', rect: rect(14.2, 0.15, 0.8, 0.8), h: 96 },
@@ -247,26 +248,7 @@ export const TREES: [number, number][] = [
   [10.6, 4.6], [11.5, 6.4], [10.7, 7.3], [12.2, 4.4], [14.8, 4.6], [15.1, 6.2], [14.6, 7.4], [11.4, 5.5], [13, 7.6], [14.6, 5.4], [10.5, 5.9], [13.4, 4.5],
 ]
 /** Street trees in the residential lots and at the agency, in tile points. */
-export const YARD_TREES: [number, number][] = [[10.2, 11.4], [13.7, 11.4], [15.7, 10.2], [3.5, 2.5]]
-
-/**
- * Where the Kiros of each room stand, as tile points on free ground (never inside a block). The first spot is the main one.
- * Every room of catalog.ts has at least one spot; the master and infrastructure room has two for its two Kiros.
- */
-export const KIRO_SPOT_TILE: Record<RoomId, [number, number][]> = {
-  cloud: [[12.5, 1.5]],
-  agency: [[3.5, 1.5]],
-  production: [[3.5, 6.5]],
-  home1: [[11, 11.5]],
-  home2: [[13, 11.5]],
-  home3: [[15, 11.5]],
-  programming: [[5.5, 1.5]],
-  gateway: [[8.5, 1.5]],
-  infra: [[5.5, 0.5], [8.5, 0.5]],
-}
-export const KIRO_SPOTS: Record<RoomId, Pt[]> = Object.fromEntries(
-  Object.entries(KIRO_SPOT_TILE).map(([room, tiles]) => [room, tiles.map(([gx, gy]) => iso(gx, gy))]),
-) as Record<RoomId, Pt[]>
+export const YARD_TREES: [number, number][] = [[10.05, 11.6], [12, 11.7], [14, 11.7], [15.95, 11.6]]
 
 /** The TV of each home: a screen on the right face of the house, in map units. Slice 4 draws it. */
 export const HOME_TV: Record<'home1' | 'home2' | 'home3', Pt> = {
@@ -295,18 +277,88 @@ export const isFree = (gx: number, gy: number) => gx >= 0 && gy >= 0 && gx < COL
 
 /**
  * The three floors of the station hall, top to bottom. Each is a glass band on the front (+gy) face of the hall, from `z`
- * up by FLOOR_H. Kiros of the floor stand inside the band at the tile x values of `slots`, most used first.
+ * up by FLOOR_H. Kiros of the floor stand inside its opening (APERTURES).
  */
-export interface Floor { room: 'programming' | 'gateway' | 'infra'; label: string; z: number; slots: number[] }
+export interface Floor { room: 'programming' | 'gateway' | 'infra'; label: string; z: number }
 export const FLOORS: Floor[] = [
-  { room: 'programming', label: '3F Programming', z: FLOOR_H * 2, slots: [7.9, 8.5, 7.3, 6.7, 6.1] },
-  { room: 'gateway', label: '2F Gateway', z: FLOOR_H, slots: [7.9, 8.5, 7.3, 6.7, 6.1] },
-  { room: 'infra', label: '1F Infra', z: 0, slots: [7.9, 8.5, 7.3, 6.7, 6.1] },
+  { room: 'programming', label: '3F Programming', z: FLOOR_H * 2 },
+  { room: 'gateway', label: '2F Gateway', z: FLOOR_H },
+  { room: 'infra', label: '1F Infra', z: 0 },
 ]
 /** The front face of the hall is the line gy = FLOOR_FACE_GY. */
 export const FLOOR_FACE_GY = ENTITIES.station.footprint.gy + ENTITIES.station.footprint.gh
-/** Where a Kiro stands in the nth slot of a floor: a map point at the floor level. */
-export const floorSpot = (room: Floor['room'], n: number): Pt => {
-  const f = FLOORS.find((x) => x.room === room)!
-  return iso(f.slots[n % f.slots.length], FLOOR_FACE_GY, f.z + 2)
+
+/**
+ * R12: every Kiro stands inside a room. The room is seen through an opening cut into the front (+gy) wall of its building,
+ * a parallelogram from tile x `gx0` to `gx1` on the wall line `gy`, between the heights `z0` and `z1`. The cloud Kiro has the
+ * opened data center hall, the station floors have their glass bands, homes have a window in the front wall.
+ */
+export interface Aperture { gy: number; gx0: number; gx1: number; z0: number; z1: number }
+const HOME_WINDOW = (i: number): Aperture => ({ gy: HOME_LOTS[i].gy + 1.88, gx0: HOME_LOTS[i].gx + 0.32, gx1: HOME_LOTS[i].gx + 1.68, z0: 1, z1: HOME_WALL - 1 })
+const floorOpening = (room: Floor['room']): Aperture => ({ gy: FLOOR_FACE_GY, gx0: ENTITIES.station.footprint.gx + 0.08, gx1: ENTITIES.station.footprint.gx + 3.92, z0: FLOORS.find((f) => f.room === room)!.z + 1, z1: FLOORS.find((f) => f.room === room)!.z + FLOOR_H - 1 })
+export const APERTURES: Record<RoomId, Aperture> = {
+  cloud: { gy: 3, gx0: 14.15, gx1: 15.85, z0: 2, z1: 62 },
+  agency: { gy: 2, gx0: 0.3, gx1: 2.7, z0: 2, z1: 62 },
+  production: { gy: 7, gx0: 0.3, gx1: 2.7, z0: 2, z1: 62 },
+  home1: HOME_WINDOW(0),
+  home2: HOME_WINDOW(1),
+  home3: HOME_WINDOW(2),
+  programming: floorOpening('programming'),
+  gateway: floorOpening('gateway'),
+  infra: floorOpening('infra'),
+}
+/** The opening as map points, top left first, clockwise. */
+export const apertureCorners = (a: Aperture): Pt[] => [iso(a.gx0, a.gy, a.z1), iso(a.gx1, a.gy, a.z1), iso(a.gx1, a.gy, a.z0), iso(a.gx0, a.gy, a.z0)]
+/** ROOM_BOUNDS: the walls of the room seen on the map, a convex polygon in map units. A Kiro and its figure box must lie inside. */
+export const ROOM_BOUNDS: Record<RoomId, Pt[]> = Object.fromEntries(Object.entries(APERTURES).map(([r, a]) => [r, apertureCorners(a)])) as Record<RoomId, Pt[]>
+
+/**
+ * Size of a Kiro on the map. A Kiro is 90 units tall and 73 wide (kiroGhost.ts); at 0.4 the figure is 36 by 29 units. The
+ * largest scale at which a Kiro fits the openings is about 0.41 (the station band, 58 units high, must hold the
+ * figure with its hop of 12 units plus the slope of the wall), so 0.4 is used (the old scale was 0.32).
+ */
+export const CITY_KIRO_SCALE = 0.4
+export const KIRO_W = 73.1
+export const KIRO_H = 90
+/** A happy or moving Kiro hops 12 units up. */
+export const KIRO_HOP = 12
+/** The box of a Kiro standing at `p` (feet centre) at `scale`, with the headroom for the hop. */
+export const kiroBox = (p: Pt, scale: number): Pt[] => [
+  { x: p.x - (KIRO_W / 2) * scale, y: p.y - (KIRO_H + KIRO_HOP) * scale },
+  { x: p.x + (KIRO_W / 2) * scale, y: p.y - (KIRO_H + KIRO_HOP) * scale },
+  { x: p.x + (KIRO_W / 2) * scale, y: p.y },
+  { x: p.x - (KIRO_W / 2) * scale, y: p.y },
+]
+/** True when `p` is inside the convex polygon (edges count as inside, within a tenth of a unit). */
+export function insidePoly(poly: Pt[], p: Pt): boolean {
+  let sign = 0
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]
+    const b = poly[(i + 1) % poly.length]
+    const cross = ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / Math.hypot(b.x - a.x, b.y - a.y)
+    if (Math.abs(cross) < 0.1) continue
+    const s = Math.sign(cross)
+    if (sign && s !== sign) return false
+    sign = s
+  }
+  return true
+}
+
+/** Slots across an opening as fractions of the free width, centre first; the master room of the station has two residents. */
+const FRACTIONS = [0.5, 0.12, 0.88, 0.31, 0.69, 0, 1]
+const PAIR = [0.28, 0.72, 0.5, 0.06, 0.94, 0.17, 0.83]
+/**
+ * Where the nth Kiro of a room stands: a feet point in the opening of the room, at CITY_KIRO_SCALE. The floor of the
+ * opening is lifted by half the figure width times the slope of the wall (0.5) so the corners of the figure box stay inside.
+ * More Kiros than slots wrap around and shift by a small step.
+ */
+export function standPoint(room: RoomId, n: number, scale = CITY_KIRO_SCALE): Pt {
+  const a = APERTURES[room]
+  const half = (KIRO_W / 2) * scale
+  const lo = a.gx0 + half / (TILE_W / 2)
+  const hi = a.gx1 - half / (TILE_W / 2)
+  const list = room === 'infra' ? PAIR : FRACTIONS
+  const round = Math.floor(n / list.length)
+  const f = Math.min(1, Math.max(0, list[n % list.length] + (round ? (round % 2 ? 0.04 : -0.04) : 0)))
+  return iso(lo + (hi - lo) * f, a.gy, a.z0 + half / 2 + 0.5)
 }

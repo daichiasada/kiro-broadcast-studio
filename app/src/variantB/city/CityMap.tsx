@@ -6,10 +6,11 @@ import { PALETTE } from '../../town/palette'
 import { signalOf, type Signal } from '../../town/signal'
 import { CITY, KIRO, type ZoneId } from '../kiro'
 import {
-  CITY_VIEW, COLS, DISTRICTS, ENTITIES, INTERSECTIONS, LANES, LEGEND, MARGIN, MAST_TOP, MIN_CITY_PX, POD_H, POND, ROADS, ROWS, SLAB, TILE_SLOTS, TREES, VOLUMES, YARD_TREES,
+  CITY_VIEW, COLS, DISTRICTS, ENTITIES, HOME_HEIGHT, HOME_WALL, INTERSECTIONS, LANES, LEGEND, MARGIN, MAST_TOP, MIN_CITY_PX, POD_H, POND, ROADS, ROWS, SLAB, TILE_SLOTS, TREES, VOLUMES, YARD_TREES,
   centre, corners, iso, type Pt, type Volume,
 } from './grid'
 import { Block, faces, pts, rel } from './draw'
+import { Opening } from './Opening'
 import { Company, Home, OnAirPlate, Pod, RackNames, Station } from './CityBuildings'
 import { Beams, CloudDeck, CloudShadow } from './CityClouds'
 import { CityKiros, CityTravellers } from './CityActors'
@@ -21,13 +22,13 @@ export const LEGEND_FONT = 15
 /** Shared shapes, drawn once and placed with <use>: a service pod of the cloud deck, a house, a tree. Positions are relative to a tile corner. */
 function Defs() {
   const pod = faces({ gx: 0, gy: 0, gw: 0.8, gh: 0.8 }, 0, POD_H)
-  const home = faces({ gx: 0.3, gy: 0.3, gw: 1.4, gh: 1.4 }, 0, 34)
-  const roofTop = rel(iso(1, 1, 62))
+  const home = faces({ gx: 0.12, gy: 0.12, gw: 1.76, gh: 1.76 }, 0, HOME_WALL)
+  const roofTop = rel(iso(1, 1, HOME_HEIGHT))
   const rr = CITY.zone.residential
   const cl = CITY.zone.cloud
   const shift = (a: Pt[]) => pts(a.map(rel))
-  const ridge = [rel(iso(2 - 0.3, 0.3, 34)), rel(iso(2 - 0.3, 1.7, 34)), roofTop]
-  const ridgeL = [rel(iso(0.3, 1.7, 34)), rel(iso(1.7, 1.7, 34)), roofTop]
+  const ridge = [rel(iso(1.88, 0.12, HOME_WALL)), rel(iso(1.88, 1.88, HOME_WALL)), roofTop]
+  const ridgeL = [rel(iso(0.12, 1.88, HOME_WALL)), rel(iso(1.88, 1.88, HOME_WALL)), roofTop]
   return (
     <defs>
       <pattern id="city-win-r" width="12" height="14" patternUnits="userSpaceOnUse" patternTransform="skewY(26.565)">
@@ -47,7 +48,7 @@ function Defs() {
         <polygon points={shift(home.right)} fill={rr.right} />
         <polygon points={pts(ridgeL)} fill={rr.top} />
         <polygon points={pts(ridge)} fill={rr.right} />
-        <polygon points={pts([rel(iso(0.3, 0.3, 34)), rel(iso(1.7, 0.3, 34)), roofTop])} fill={rr.left} stroke="none" opacity="0.6" />
+        <polygon points={pts([rel(iso(0.12, 0.12, HOME_WALL)), rel(iso(1.88, 0.12, HOME_WALL)), roofTop])} fill={rr.left} stroke="none" opacity="0.6" />
       </g>
       <g id="city-tree">
         <rect x="-2" y="-10" width="4" height="12" fill={CITY.zone.park.left} />
@@ -64,7 +65,7 @@ const PODS_BACK_TO_FRONT = TILE_SLOTS.map((_, i) => i).sort((a, b) => TILE_SLOTS
 type MapProps = Omit<ComponentProps<typeof Town>, 'openBuilding'> & { openBuilding?: ComponentProps<typeof Town>['openBuilding'] }
 
 const centreOf = (v: Volume) => { const c = centre(v.rect); return c.gx + c.gy + ((v.z ?? 0) > 0 ? 0.01 : 0) }
-const HANDLED = new Set(['station', 'tower-base', 'tower-top', 'agency', 'production', 'home1', 'home2', 'home3'])
+const HANDLED = new Set(['datacenter', 'station', 'tower-base', 'tower-top', 'agency', 'production', 'home1', 'home2', 'home3'])
 
 interface Item { depth: number; key: string; node: ReactNode }
 
@@ -74,6 +75,7 @@ function scene(p: MapProps): Item[] {
   const pick = { selected: p.selected, onSelect: p.onSelect }
   const items: Item[] = VOLUMES.filter((v) => !HANDLED.has(v.id)).map((v) => ({ depth: centreOf(v), key: v.id, node: <Block v={v} /> }))
   items.push({ depth: 9.5, key: 'station', node: <Station open={open === 'station'} shelf={Math.min(p.shelf, 5)} programShelf={Math.min(p.programShelf, 6)} {...pick} /> })
+  items.push({ depth: centreOf(VOLUMES.find((v) => v.id === 'datacenter')!), key: 'datacenter', node: <><Block v={VOLUMES.find((v) => v.id === 'datacenter')!} /><Opening room="cloud" /></> })
   for (const id of ['agency', 'production'] as const) items.push({ depth: centreOf(VOLUMES.find((v) => v.id === id)!), key: id, node: <Company id={id} open={open === id} {...pick} /> })
   for (const id of ['home1', 'home2', 'home3'] as const) { const c = centre(ENTITIES[id].footprint); items.push({ depth: c.gx + c.gy, key: id, node: <Home id={id} tv={p.tv} /> }) }
   const tree = ([gx, gy]: [number, number], i: number, tag: string): Item => {

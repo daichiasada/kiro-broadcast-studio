@@ -18,7 +18,9 @@ const LIMIT_BYTES = 21_500
 // about 1.5 kB. The owner said limits may be raised (「上限を上げてもYOI」). The entry limit for variant A is unchanged.
 // Raised to 22,200 in #177 (B room cutaway, R11: room boxes, furniture, floor spots): the cloud deck left 16.54 kB, the cutaway
 // measured 21,927 bytes gzip, so the cap is the measured size plus about 270 bytes. The entry limit for variant A is unchanged.
-const B_CHUNK_LIMIT_BYTES = 22_200
+// Raised to 22,600 in #177 (Kiros inside their rooms, R12: openings in the map buildings, larger Kiros): measured 22,315 bytes gzip,
+// so the cap is the measured size plus about 285 bytes. The entry limit for variant A is unchanged.
+const B_CHUNK_LIMIT_BYTES = 22_600
 const B_CHUNK_SOURCE = 'src/variantB/CityShell.tsx'
 
 // Dependency lists at the end of R16 (review-notes section 2: no change since 0177e87^).

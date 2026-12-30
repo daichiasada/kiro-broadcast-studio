@@ -102,7 +102,7 @@ export function CityCutaway(p: CutawayProps) {
           const habit = p.habit?.slug === k.slug ? p.habit : null
           return (
             <g key={k.slug} className="kiro-pos" style={{ transform: `translate(${pt.x}px, ${pt.y}px)` }}>
-              <circle data-kiro-hit={k.slug} cx={0} cy={-12} r={HIT_R} fill="transparent" className="city-kiro-hit" onClick={() => p.onSelect(k.slug)} />
+              <circle data-kiro-hit={k.slug} cx={0} cy={-(90 * ROOM_KIRO_SCALE) / 2} r={HIT_R} fill="transparent" className="city-kiro-hit" onClick={() => p.onSelect(k.slug)} />
               <g transform={`scale(${ROOM_KIRO_SCALE})`}>
                 <KiroCharacter name={k.name} slug={k.slug} persona={k.persona} state={p.station[k.slug].state} blinking={!!p.blinking[k.slug]} habit={habit?.id} habitT={habit?.t} selected={p.selected === k.slug} onClick={() => p.onSelect(k.slug)} />
               </g>
