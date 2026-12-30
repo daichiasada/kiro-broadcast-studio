@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { backend } from './backend'
 import { isHomeAlert, type HealthEvent } from './health'
+import { cleanTitle } from './activity'
+import { record } from './useActivity'
 
 const POLL_MS = 60_000
 
@@ -12,6 +14,7 @@ export function useHealth(enabled: boolean, onHomeAlert: (e: HealthEvent) => voi
   const [events, setEvents] = useState<HealthEvent[]>([])
   const [checkedAt, setCheckedAt] = useState(0)
   const seen = useRef(new Set<string>())
+  const offline = useRef(false)
   const cb = useRef(onHomeAlert)
   cb.current = onHomeAlert
 
@@ -26,14 +29,18 @@ export function useHealth(enabled: boolean, onHomeAlert: (e: HealthEvent) => voi
       const list: HealthEvent[] = Array.isArray(json.events) ? json.events : []
       setEvents(list)
       setStatus('ok')
+      offline.current = false
       setCheckedAt(Date.now())
       for (const e of list) {
         if (isHomeAlert(e) && !seen.current.has(e.id)) {
           seen.current.add(e.id)
+          record('gateway', 'decision', `AWS Health alert for the home Region: ${cleanTitle(e.headline)}`, { ref: e.id })
           cb.current(e)
         }
       }
     } catch {
+      if (!offline.current) record('gateway', 'error', 'AWS Health could not be read. Retrying every minute.')
+      offline.current = true
       setStatus('offline')
     }
   }, [])

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { backend, fire } from './backend'
 import { HOME_REGION, buildBulletin, type HealthEvent, type NewsScene } from './health'
 import { formatTime, type Program } from './programs'
+import { record } from './useActivity'
 
 const VIDEO_GRACE_MS = 20000 // if a video never reports that it ended, move on this long after its real length
 
@@ -97,6 +98,7 @@ export function useChannel(
 
     sayRef.current('producer', `I picked "${program.title}" for this slot.`)
     later(5000, () => sayRef.current('producer', null))
+    record('master_control', 'decision', `On air now: "${program.title}".`, { ref: program.id })
     sayRef.current('master_control', `On air now: "${program.title}"`)
     later(5000, () => sayRef.current('master_control', null))
 

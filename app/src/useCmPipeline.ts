@@ -7,6 +7,8 @@ import type { RunOptions } from './useEvents'
 import type { EventType } from './events'
 import type { KiroState } from './catalog'
 import type { KiroRuntime } from './state/kiroMachine'
+import type { Trace } from './activity'
+import { record, recordCall } from './useActivity'
 
 /** Demo-time steps of the agency agent. */
 export const GATHER_MS = 3000
@@ -116,6 +118,7 @@ export function useCmPipeline(
   const sendReport = (cm: LibCm, playNo: number) => {
     const title = cmTitle(cm.items)
     const final = playNo >= MAX_PLAYS
+    record('producer', 'decision', `Sent the airing report of "${title}" to the ad agency (${playNo} of ${MAX_PLAYS}).`)
     say('producer', 'Reporting the broadcast to the ad agency.')
     setReportFlying(true)
     later(REPORT_MS, () => {
@@ -149,6 +152,8 @@ export function useCmPipeline(
       const scenes = buildScenes(cm.seconds, cm.items)
       setSpot({ id: Date.now(), cmId: cm.id, playNo, seconds: cm.seconds, scenes, index: 0, playing: true, items: cm.items })
 
+      record('producer', 'decision', `Picked "${cmTitle(cm.items)}" for the break: play ${playNo} of ${MAX_PLAYS}, the least aired first.`)
+      record('master_control', 'decision', 'Rolling the CM now.')
       say('producer', `Break time: "${cmTitle(cm.items)}" (play ${playNo} of ${MAX_PLAYS}).`)
       later(5000, () => say('producer', null))
       setKiro('master_control', { state: 'work' })
@@ -197,6 +202,7 @@ export function useCmPipeline(
     const cmId = lastAiredRef.current
     if (cmId !== null) setLib(libRef.current.map((c) => (c.id === cmId ? { ...c, plays: Math.max(0, c.plays - 1) } : c)))
     lastAiredRef.current = null
+    record('master_control', 'decision', 'Cut the CM off for the emergency. It does not count as aired.')
     setKiroIf('cm_creator', 'happy', { state: 'idle' })
     for (const v of VIEWERS) setKiroIf(v, 'happy', { state: 'idle' })
     setKiroIf('master_control', 'work', { state: 'idle' })
@@ -216,6 +222,7 @@ export function useCmPipeline(
       say('cm_creator', `The station still has ${waiting} CMs waiting. Skipping this round.`)
       later(5000, () => say('cm_creator', null))
       setLastRun({ at: Date.now(), result: 'skipped' })
+      record('cm_creator', 'decision', `Skipped this round: the station still has ${waiting} CMs waiting.`)
       return 'stocked'
     }
     jobRef.current = true
@@ -223,6 +230,7 @@ export function useCmPipeline(
     const picked = pickUpdates(3, cursor)
     localStorage.setItem(CURSOR_KEY, String(cursor + 3))
 
+    record('cm_creator', 'decision', `Gathered ${picked.length} updates.`, { text: picked.map((u) => u.id).join(', ') })
     setJob({ phase: 'gathering', items: picked })
     setKiro('cm_creator', { state: 'work' })
     say('cm_creator', 'Checking the latest AWS and Kiro news...')
@@ -230,9 +238,14 @@ export function useCmPipeline(
     later(GATHER_MS, () => {
       setJob({ phase: 'writing', items: picked })
       say('cm_creator', 'Writing the script for the 15s and 30s versions...')
-      void fetchCopy(picked.map((u) => u.id)).then((copy) => {
+      let trace: Trace | undefined
+      void fetchCopy(picked.map((u) => u.id), (t) => { trace = t }).then((copy) => {
         const { items, used } = applyCopy(picked, copy)
         const source = used ? ('bedrock' as const) : ('fixed' as const)
+        const ref = picked.map((u) => u.id).join(',')
+        recordCall(['cm_creator'], { trace, ok: copy !== null, ref, label: 'Script request' })
+        record('cm_creator', 'decision', used ? 'Script accepted: it fits the length limits.' : 'Script not used: the prepared copy is kept.', { source: used ? 'bedrock' : 'fixed', ref })
+        if (used) for (const u of items) record('cm_creator', 'conversation', `${u.headline}: ${u.blurb}`, { text: `${u.headline}: ${u.blurb}`, source: 'bedrock', ref })
         onSource(used ? 'bedrock' : 'fallback')
         setJob({ phase: 'producing', items, copy: source })
         say('cm_creator', used ? 'Script written. Cutting the 15s and 30s versions...' : 'Using the prepared copy. Cutting the 15s and 30s versions...')
@@ -247,6 +260,8 @@ export function useCmPipeline(
           later(DELIVER_MS, () => {
             setJob(null)
             jobRef.current = false
+            record('cm_creator', 'decision', 'Delivered the 15s and 30s versions to the station.', { ref })
+            record('gateway', 'decision', 'Received two CM files from the ad agency.', { ref })
             say('cm_creator', null)
             say('gateway', null)
             setKiro('gateway', { state: 'idle' })

@@ -1,5 +1,6 @@
 import { backend } from './backend'
 import type { Update } from './cmSpot'
+import type { Trace } from './activity'
 
 export const HEADLINE_MAX = 40
 export const LINE_MAX = 130
@@ -22,7 +23,7 @@ export function applyCopy(items: Update[], copy: CopyItem[] | null): { items: Up
 }
 
 /** Asks the server (Amazon Bedrock) to write the script. Returns null on any failure: the curated text is used then. */
-export async function fetchCopy(ids: string[]): Promise<CopyItem[] | null> {
+export async function fetchCopy(ids: string[], onTrace?: (t: Trace) => void): Promise<CopyItem[] | null> {
   try {
     const { data } = await backend().auth.getSession()
     const token = data?.session?.access_token
@@ -33,10 +34,12 @@ export async function fetchCopy(ids: string[]): Promise<CopyItem[] | null> {
       body: JSON.stringify({ updateIds: ids }),
       signal: AbortSignal.timeout(8000),
     })
+    const json = await res.json().catch(() => null)
+    if (json?.trace) onTrace?.(json.trace)
     if (!res.ok) return null
-    const json = await res.json()
-    return Array.isArray(json.items) ? json.items : null
-  } catch {
+    return Array.isArray(json?.items) ? json.items : null
+  } catch (e) {
+    onTrace?.({ error: e instanceof Error ? e.name : 'Error' })
     return null
   }
 }

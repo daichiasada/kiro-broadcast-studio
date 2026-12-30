@@ -5,6 +5,8 @@ import { useReducedMotion } from './useReducedMotion'
 import { resetGuest } from './guest'
 import { InfoSheet } from './components/InfoSheet'
 import { OnAir } from './components/OnAir'
+import { ActivityPanel } from './components/ActivityPanel'
+import { record } from './useActivity'
 import { OnAirDock, focusOnAir } from './components/OnAirDock'
 import { StatusStrip } from './components/StatusStrip'
 import { statusLines } from './town/status'
@@ -65,6 +67,8 @@ export default function App() {
     say('viewer1', "What's happening?!")
     say('viewer3', 'Breaking news!')
     say('engineer', 'I am watching the cloud. Stay calm.')
+    record('engineer', 'conversation', 'I am watching the cloud. Stay calm.', { text: 'I am watching the cloud. Stay calm.', source: 'fixed' })
+    record('master_control', 'decision', 'The cut is done: the emergency feed is on air.')
     window.setTimeout(() => {
       for (const k of ['gateway', 'producer', 'master_control', 'ops', 'viewer1', 'viewer3', 'engineer']) say(k, null)
     }, 8000)
@@ -72,15 +76,19 @@ export default function App() {
   const alertNews = (_e: HealthEvent) => {
     setKiro('gateway', { state: 'alert' })
     prod.say('gateway', 'Alert from AWS Health received! Passing it to Master Control.')
+    record('gateway', 'conversation', 'Alert from AWS Health received! Passing it to Master Control.', { text: 'Alert from AWS Health received! Passing it to Master Control.', source: 'fixed' })
   }
   const orderNews = (_e: HealthEvent) => {
     setKiro('master_control', { state: 'alert' })
     prod.say('master_control', 'EMERGENCY! Cut to the news flash now!')
+    record('master_control', 'decision', 'Ordered the emergency news flash.')
+    record('master_control', 'conversation', 'EMERGENCY! Cut to the news flash now!', { text: 'EMERGENCY! Cut to the news flash now!', source: 'fixed' })
   }
   const endNews = (_e: HealthEvent) => {
     for (const k of ['gateway', 'producer', 'ops', 'program_creator', 'viewer1', 'viewer2', 'viewer3']) setKiroIf(k, 'alert', { state: 'idle' })
     setKiroIf('master_control', 'work', { state: 'idle' })
     prod.say('master_control', 'All clear. Handing the channel back to Programming.')
+    record('master_control', 'decision', 'All clear. Handed the channel back to Programming.')
     setAllClear(true)
     window.setTimeout(() => {
       prod.say('master_control', null)
@@ -260,6 +268,7 @@ export default function App() {
         </div>
         <OnAirDock>
           <OnAir {...onAirProps} />
+          <ActivityPanel />
         </OnAirDock>
       </div>
       <InfoSheet {...sheetProps} />

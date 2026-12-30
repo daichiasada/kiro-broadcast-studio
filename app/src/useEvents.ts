@@ -3,6 +3,8 @@ import { backend, fire } from './backend'
 import { KIROS, type KiroState } from './catalog'
 import { EVENTS, type EventType, type Line } from './events'
 import type { KiroRuntime } from './state/kiroMachine'
+import { agentBySlug, type Trace } from './activity'
+import { record, recordCall } from './useActivity'
 
 const API_TIMEOUT_MS = 8000
 const HOLD_MS = 7000
@@ -14,7 +16,8 @@ export interface RunOptions {
   payload?: Record<string, unknown>
 }
 
-async function fetchLines(type: EventType, updateId?: string): Promise<{ lines: Line[]; source: 'bedrock' | 'fallback' }> {
+async function fetchLines(type: EventType, updateId?: string): Promise<{ lines: Line[]; source: 'bedrock' | 'fallback'; trace?: Trace }> {
+  let trace: Trace | undefined
   try {
     const { data } = await backend().auth.getSession()
     const token = data?.session?.access_token
@@ -25,12 +28,13 @@ async function fetchLines(type: EventType, updateId?: string): Promise<{ lines: 
       body: JSON.stringify({ type, ...(updateId ? { updateId } : {}) }),
       signal: AbortSignal.timeout(API_TIMEOUT_MS),
     })
+    const json = await res.json().catch(() => null)
+    trace = json?.trace
     if (!res.ok) throw new Error(`api ${res.status}`)
-    const json = await res.json()
-    if (!Array.isArray(json.lines)) throw new Error('bad body')
-    return { lines: json.lines, source: 'bedrock' }
-  } catch {
-    return { lines: EVENTS[type].fallback, source: 'fallback' }
+    if (!Array.isArray(json?.lines)) throw new Error('bad body')
+    return { lines: json.lines, source: 'bedrock', trace }
+  } catch (e) {
+    return { lines: EVENTS[type].fallback, source: 'fallback', trace: trace ?? { error: e instanceof Error ? e.name : 'Error' } }
   }
 }
 
@@ -67,11 +71,16 @@ export function useEvents(
         )
       }
 
+      for (const s of ev.steps) record(s.slug, 'decision', `Started "${ev.label}": now ${s.state}.`, { ref: type })
       const ins = await backend().from('events').insert({ type, payload: opts?.payload ?? {} }).select('id').single()
       const eventId = (ins.data as { id: number } | null)?.id
 
-      const { lines, source } = await fetchLines(type, opts?.updateId)
+      const { lines, source, trace } = await fetchLines(type, opts?.updateId)
       onSource(source)
+      const speakers = [...new Set(ev.fallback.map((l) => l.kiro_slug))].filter((s) => agentBySlug(s)?.llm)
+      recordCall(speakers, { trace, ok: source === 'bedrock', ref: type, label: ev.label })
+      for (const p of ev.extras) record(p.slug, 'conversation', p.message, { text: p.message, source: 'fixed', ref: type })
+      for (const l of lines) record(l.kiro_slug, 'conversation', l.message, { text: l.message, source, ref: type })
       setBubbles({
         ...Object.fromEntries(ev.extras.map((p) => [p.slug, p.message])),
         ...Object.fromEntries(lines.map((l) => [l.kiro_slug, l.message])),
