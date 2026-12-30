@@ -61,7 +61,9 @@ const defaultSleep = (ms) => new Promise((r) => setTimeout(r, ms))
  */
 export async function translateChunks({ model, work, chunks, glossary = [], batchSize = 8, maxRetries = 3, baseDelayMs = 1000, sleep = defaultSleep }) {
   if (!work?.pinned || !isPinnedWork(work.workId)) throw new Error('Only text of a pinned Aozora work may be sent to a model')
-  const gloss = glossary.filter((g) => g.nameJa && g.name).map((g) => `${g.nameJa} = ${g.name}`).join('\n')
+  // Names come from model output: keep only one short printable line each, so they cannot add lines or instructions to the system prompt.
+  const oneLine = (v) => String(v).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)
+  const gloss = glossary.filter((g) => g.nameJa && g.name).map((g) => `${oneLine(g.nameJa)} = ${oneLine(g.name)}`).join('\n')
   const system = gloss ? `${TRANSLATE_SYSTEM_PROMPT}\nUse these names consistently:\n${gloss}` : TRANSLATE_SYSTEM_PROMPT
   const result = []
   for (let i = 0; i < chunks.length; i += batchSize) {

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { assertHandlerResult, parseEvent, ERROR_CODES, RESERVE_MS, TRANSLATE_SLICE } from '../handler.mjs'
+import { assertHandlerResult, parseEvent, ERROR_CODES, RESERVE_MS, RENDER_DEADLINE_MARGIN_MS, TRANSLATE_SLICE } from '../handler.mjs'
 import { fakeModel, fakePolly, makeEnv, JOB_ID, WORK } from './harness.mjs'
 import { isKeyOfWork, manifestKey, partKey, workFileKey, speechMetaKey, translationSliceKey, jobKey } from '../src/keys.mjs'
 import { validateManifest } from '../src/manifest.mjs'
@@ -246,4 +246,26 @@ test('translation slices and speech files use only valid keys', () => {
   assert.ok(isKeyOfWork(speechMetaKey(WORK, 12), WORK))
   assert.throws(() => speechMetaKey(WORK, -1))
   assert.throws(() => translationSliceKey('../1', 0))
+})
+
+test('a render that outlasts the time left is failed and recorded before the platform timeout', async () => {
+  const { s3, run } = makeEnv({ renderPart: () => new Promise(() => {}) }) // never settles, like a render that would hit the Lambda timeout
+  const inRender = () => { try { return s3.json(jobKey(WORK)).stage === 'render' } catch { return false } }
+  const ctx = { getRemainingTimeInMillis: () => (inRender() ? RENDER_DEADLINE_MARGIN_MS + 20 : 1_800_000) }
+  const rs = await run(ev(), { context: ctx })
+  assert.equal(last(rs).errorCode, 'render_failed')
+  const job = s3.json(jobKey(WORK))
+  assert.equal(job.state, 'failed')
+  assert.match(job.error, /^render_failed: /)
+  assert.ok(!s3.objects.has(manifestKey(WORK)))
+})
+
+test('a failed database index write is logged and shown as a job warning', async () => {
+  const logs = []
+  const { s3, deps, run } = makeEnv({ log: (l) => logs.push(l) })
+  deps.store.index = async () => false
+  const rs = await run(ev())
+  assert.equal(last(rs).status, 'succeeded')
+  assert.ok(s3.json(jobKey(WORK)).warnings.includes('db_index_failed:publishWork'))
+  assert.ok(logs.some((l) => l.errorCode === 'db_index_failed' && l.method === 'publishWork'))
 })

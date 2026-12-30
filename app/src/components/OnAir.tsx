@@ -61,7 +61,7 @@ function FolktaleScreen({ program, onEnded }: { program: Program; onEnded: () =>
   }
   return (
     <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
-      <video key={program.id} className="h-full w-full" src={media.videoUrl} autoPlay muted playsInline controls onEnded={onEnded} onError={onEnded} aria-label={program.title}>
+      <video key={program.id} crossOrigin="anonymous" className="h-full w-full" src={media.videoUrl} autoPlay muted playsInline controls onEnded={onEnded} onError={onEnded} aria-label={program.title}>
         <track kind="captions" srcLang="en" label="English" src={media.captionsUrl} default />
       </video>
     </div>

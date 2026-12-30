@@ -19,6 +19,8 @@ export const ERROR_CODES = [
 export const STATUSES = ['running', 'succeeded', 'failed']
 export const MAX_HOPS = 400
 export const TRANSLATE_SLICE = 40 // chunks per slice (5 batches of 8)
+/** Lambda's function timeout is 1,800 s (infra/folktale-generator.yml), so render keeps 1,500 s and still leaves 300 s of room. */
+export const RENDER_DEADLINE_MARGIN_MS = 30_000 // a render still running this close to the platform timeout is failed and recorded
 /** Milliseconds that must remain before a unit of work starts, per stage. A new invocation continues when less is left. */
 export const RESERVE_MS = { fetch: 60_000, chunk: 30_000, metadata: 120_000, translate: 240_000, speech: 120_000, parts: 180_000, render: 1_500_000, manifest: 60_000 }
 
@@ -81,6 +83,13 @@ export function createHandler(deps) {
   }
 
   // ---- stages -----------------------------------------------------------------------------------------------------------
+  /** Rejects when work does not settle within ms (ignored when ms is not a finite number). The work itself cannot be cancelled. */
+  const withDeadline = (work, ms, message) => {
+    if (!Number.isFinite(ms)) return work
+    let timer
+    const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), Math.max(ms, 0)) })
+    return Promise.race([work, limit]).finally(() => clearTimeout(timer))
+  }
   const must = async (key, code = 'manifest_gate_failed') => {
     const v = await reader.getJson(key)
     if (v === null) throw new StageError(code, `Missing ${key.split('/').slice(3).join('/')}`)
@@ -89,7 +98,7 @@ export function createHandler(deps) {
   const loadWork = async (workId) => ({ ...(await must(workFileKey(workId, 'source'))), pinned: isPinnedWork(workId) })
 
   const stages = {
-    async fetch({ workId }) {
+    async fetch({ workId, index }) {
       if (await reader.exists(workFileKey(workId, 'source'))) return { done: true }
       let work
       try {
@@ -98,7 +107,7 @@ export function createHandler(deps) {
         throw new StageError(e instanceof LicenseError ? 'license' : 'fetch_failed', e.message)
       }
       await writer.put(workFileKey(workId, 'source'), json(work))
-      await store.index('saveWork', work)
+      await index('saveWork', work)
       return { done: true }
     },
 
@@ -111,7 +120,7 @@ export function createHandler(deps) {
       return { done: true }
     },
 
-    async metadata({ workId }) {
+    async metadata({ workId, index }) {
       if (await reader.exists(workFileKey(workId, 'metadata'))) return { done: true }
       const work = await loadWork(workId)
       let metadata
@@ -120,11 +129,11 @@ export function createHandler(deps) {
       const art = []
       for (const c of characters) art.push(await writer.put(artKey(workId, c.slug, 'svg'), c.svg))
       await writer.put(workFileKey(workId, 'metadata'), json({ genre: metadata.genre, summary: metadata.summary, characters, artKeys: art }))
-      await store.index('saveWork', { ...work, titleEn: ALLOWED_WORKS[workId].titleEn, genre: metadata.genre, summary: metadata.summary })
+      await index('saveWork', { ...work, titleEn: ALLOWED_WORKS[workId].titleEn, genre: metadata.genre, summary: metadata.summary })
       return { done: true }
     },
 
-    async translate({ workId, shouldYield }) {
+    async translate({ workId, shouldYield, index }) {
       if (await reader.exists(workFileKey(workId, 'translation'))) return { done: true }
       const work = await loadWork(workId)
       const { chunks } = await must(workFileKey(workId, 'chunks'), 'internal')
@@ -147,7 +156,7 @@ export function createHandler(deps) {
       for (let n = 0; n < slices; n++) items.push(...(await must(translationSliceKey(workId, n), 'internal')).items)
       try { assertTranslationCoverage(chunks, items) } catch (e) { throw new StageError('coverage_failed', e.message) }
       await writer.put(workFileKey(workId, 'translation'), json({ items }))
-      await store.index('saveChunks', workId, items)
+      await index('saveChunks', workId, items)
       return { done: true }
     },
 
@@ -206,7 +215,7 @@ export function createHandler(deps) {
       return { done: true }
     },
 
-    async render({ workId, saveProgress, shouldYield }) {
+    async render({ workId, saveProgress, shouldYield, remaining }) {
       const { parts } = await must(workFileKey(workId, 'parts'), 'internal')
       const { characters } = await must(workFileKey(workId, 'metadata'), 'internal')
       const work = await loadWork(workId)
@@ -220,7 +229,8 @@ export function createHandler(deps) {
         if (!audio) throw new StageError('internal', `Missing audio for part ${p.n}`)
         let res
         try {
-          res = await renderPart({ workId, part: p, characters, audio, title: ALLOWED_WORKS[workId].titleEn, credits })
+          const work = renderPart({ workId, part: p, characters, audio, title: ALLOWED_WORKS[workId].titleEn, credits })
+          res = await withDeadline(work, remaining() - RENDER_DEADLINE_MARGIN_MS, `Render of part ${p.n} ran past the time left in this invocation`)
           if (!res?.video?.length) throw new Error('Renderer returned no video')
         } catch (e) {
           throw new StageError('render_failed', e.message)
@@ -236,7 +246,7 @@ export function createHandler(deps) {
     },
 
     /** The full-coverage gate. Nothing is written until every check passes. */
-    async manifest({ workId }) {
+    async manifest({ workId, index }) {
       const gate = (fn) => { try { return fn() } catch (e) { throw new StageError('manifest_gate_failed', e.message) } }
       const work = await loadWork(workId)
       const { chunks } = await must(workFileKey(workId, 'chunks'))
@@ -255,7 +265,7 @@ export function createHandler(deps) {
       }))
       const result = gate(() => buildHandlerResult({ manifest, characterKeys: metadata.artKeys }))
       await writer.put(manifestKey(workId), json(manifest))
-      await store.index('publishWork', workId)
+      await index('publishWork', workId)
       return { done: true, result }
     },
   }
@@ -299,7 +309,14 @@ export function createHandler(deps) {
 
       const saveProgress = async (done, total) => { job = makeJob({ ...job, partDone: done, partTotal: total }); job = (await store.saveJob(job)) ?? job }
       const shouldYield = () => remaining() < RESERVE_MS[stage]
-      const outcome = await stages[stage]({ workId, jobId, job, saveProgress, shouldYield })
+      // Index writes are best effort, but a failed one is logged and shown as a job warning (the S3 files stay the source of truth).
+      const index = async (method, ...args) => {
+        if (await store.index(method, ...args)) return true
+        log({ jobId, workId, stage, errorCode: 'db_index_failed', method })
+        job = makeJob({ ...job, warnings: [...(job.warnings ?? []), `db_index_failed:${method}`] })
+        return false
+      }
+      const outcome = await stages[stage]({ workId, jobId, job, saveProgress, shouldYield, remaining, index })
 
       if (!outcome.done) {
         await selfInvoke({ workId, jobId, stage, hop: ev.hop + 1 })

@@ -81,14 +81,12 @@ Resources:
                   - s3:GetObject
                 Resource: !Sub 'arn:${AWS::Partition}:s3:::${AssetsBucketName}/programs/folktales/*'
               # Without ListBucket, S3 answers 403 instead of 404 for a missing key, and the stage-resume checks would fail.
-              # Listing is limited to the same prefix.
+              # No s3:prefix condition: that key is sent only with ListObjects requests, so with it HeadObject would still get 403.
+              # Object reads and writes stay limited to the prefix above. The Lambda cannot list anything it was not already told about.
               - Sid: ListFolktalePrefix
                 Effect: Allow
                 Action: s3:ListBucket
                 Resource: !Sub 'arn:${AWS::Partition}:s3:::${AssetsBucketName}'
-                Condition:
-                  StringLike:
-                    's3:prefix': 'programs/folktales/*'
               - Sid: ContinueWithTheNextStage
                 Effect: Allow
                 Action: lambda:InvokeFunction

@@ -39,7 +39,7 @@ CMスクリプト(`scripts/cm/`)、将来のCIスクリーンショット(`scree
 
 ### 童話プログラム(`programs/folktales/`)と生成Lambda
 - 青空文庫の童話から生成した番組(動画・音声・字幕・マニフェスト)は `programs/folktales/<作品ID>/` にだけ保存します。`AppAccessPolicy` には、このプレフィックスの `GetObject`(署名付きURLの発行用)だけを追加しました。書き込みは下記のLambdaだけが行います。
-- 生成Lambdaは `infra/folktale-generator.yml` です(コンテナイメージ、タイムアウト1800秒、メモリ10,240 MB、一時領域10,240 MB、非同期呼び出しの再試行0)。ロールの権限は、Nova用の `bedrock:InvokeModel`、`polly:SynthesizeSpeech`、`programs/folktales/*` への `s3:PutObject`/`s3:GetObject`、同プレフィックスに限定した `s3:ListBucket`(無いキーを404で判定するため)、自分自身への `lambda:InvokeFunction`(次の段階の呼び出し)、ログだけです。DynamoDBは使いません。
+- 生成Lambdaは `infra/folktale-generator.yml` です(コンテナイメージ、タイムアウト1800秒、メモリ10,240 MB、一時領域10,240 MB、非同期呼び出しの再試行0)。ロールの権限は、Nova用の `bedrock:InvokeModel`、`polly:SynthesizeSpeech`、`programs/folktales/*` への `s3:PutObject`/`s3:GetObject`、バケットへの `s3:ListBucket`(無いキーを404で判定するため。`s3:prefix` 条件はHeadObjectに効かないので付けません)、自分自身への `lambda:InvokeFunction`(次の段階の呼び出し)、ログだけです。DynamoDBは使いません。
 - **オーナーの作業(新しいAWSリソースなので承認が必要です。エージェントは適用しません):**
   1. ECRリポジトリを用意し、リポジトリのルートで `docker build -f generator/Dockerfile --build-arg FFMPEG_SHA256=<ハッシュ> -t folktale-generator .` を実行してイメージをプッシュします。このイメージはクラウド作業環境ではビルドしていません(Dockerがないため)。
   2. `aws cloudformation deploy --stack-name kiro-broadcast-studio-folktale --template-file infra/folktale-generator.yml --region ap-northeast-1 --capabilities CAPABILITY_IAM --parameter-overrides AssetsBucketName=<バケット名> ImageUri=<イメージURI>`
@@ -64,6 +64,7 @@ A private S3 bucket for CM scripts (`scripts/cm/`), future CI screenshots (`scre
      --capabilities CAPABILITY_IAM
    ```
    `--capabilities CAPABILITY_IAM` is needed because the template contains an IAM managed policy (it is unnamed, so `CAPABILITY_NAMED_IAM` is not needed).
+   To let browsers load folktale captions from presigned URLs, add `--parameter-overrides AppOrigins=https://<app-origin>` (comma separated for several origins). Without it the bucket has no CORS rule and captions will not load.
 2. Read the stack outputs `BucketName` and `AppAccessPolicyArn`.
 3. Attach the policy in `AppAccessPolicyArn` to the Amplify app compute role.
 4. Add the Amplify s3 integration to the app/environment and point it at this bucket. The exact CLI subcommand is **UNVERIFIED** because `integration-aws.md` is not available. Use the console, or run `aws amplifygen3 help`.
@@ -87,7 +88,7 @@ A 6 MB request cap applies to requests through the app. Large files (future audi
 
 ### Folktale programs (`programs/folktales/`) and the generator Lambda
 - Programs generated from Aozora Bunko folktales (video, audio, captions, manifest) are stored only under `programs/folktales/<work-id>/`. `AppAccessPolicy` gains `GetObject` on that prefix only, so the app can sign GET URLs. Only the Lambda below writes there.
-- The generator Lambda is `infra/folktale-generator.yml` (container image, timeout 1,800 s, memory 10,240 MB, ephemeral storage 10,240 MB, no retries for asynchronous invokes). Its role allows: `bedrock:InvokeModel` for the Nova model, `polly:SynthesizeSpeech`, `s3:PutObject` and `s3:GetObject` on `programs/folktales/*`, `s3:ListBucket` limited to the same prefix (so a missing key answers 404 instead of 403), `lambda:InvokeFunction` on itself (to start the next stage), and logs. No DynamoDB.
+- The generator Lambda is `infra/folktale-generator.yml` (container image, timeout 1,800 s, memory 10,240 MB, ephemeral storage 10,240 MB, no retries for asynchronous invokes). Its role allows: `bedrock:InvokeModel` for the Nova model, `polly:SynthesizeSpeech`, `s3:PutObject` and `s3:GetObject` on `programs/folktales/*`, `s3:ListBucket` on the bucket (so a missing key answers 404 instead of 403; no `s3:prefix` condition, because S3 sends that key only with list requests and HeadObject would get 403), `lambda:InvokeFunction` on itself (to start the next stage), and logs. No DynamoDB.
 - **Owner steps (new AWS resources, so approval is needed; agents do not apply them):**
   1. Create an ECR repository, run `docker build -f generator/Dockerfile --build-arg FFMPEG_SHA256=<hash> -t folktale-generator .` from the repository root and push the image. The image has NOT been built in the cloud workspace (no Docker there).
   2. `aws cloudformation deploy --stack-name kiro-broadcast-studio-folktale --template-file infra/folktale-generator.yml --region ap-northeast-1 --capabilities CAPABILITY_IAM --parameter-overrides AssetsBucketName=<bucket-name> ImageUri=<image-uri>`

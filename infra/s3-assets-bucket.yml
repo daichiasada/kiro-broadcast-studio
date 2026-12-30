@@ -1,6 +1,15 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: Private S3 bucket for Kiro Broadcast Studio (CM scripts, CI screenshots and generated folktale programs). Deploy in ap-northeast-1.
 
+Parameters:
+  AppOrigins:
+    Type: CommaDelimitedList
+    Default: ''
+    Description: Origins of the web app (for example https://main.d1234.amplifyapp.com), comma separated. Needed so browsers load folktale captions from presigned URLs. Empty adds no CORS rule.
+
+Conditions:
+  HasAppOrigins: !Not [!Equals [!Join ['', !Ref AppOrigins], '']]
+
 Resources:
   AssetsBucket:
     Type: AWS::S3::Bucket
@@ -21,6 +30,16 @@ Resources:
       OwnershipControls:
         Rules:
           - ObjectOwnership: BucketOwnerEnforced
+      # Folktale captions (<track>) load cross-origin from presigned GET URLs. Read-only methods, no credentials.
+      CorsConfiguration: !If
+        - HasAppOrigins
+        - CorsRules:
+            - AllowedOrigins: !Ref AppOrigins
+              AllowedMethods: [GET, HEAD]
+              AllowedHeaders: ['Range']
+              ExposedHeaders: [Content-Length, Content-Range, Accept-Ranges]
+              MaxAge: 3600
+        - !Ref AWS::NoValue
       LifecycleConfiguration:
         Rules:
           - Id: abort-incomplete-multipart

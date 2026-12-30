@@ -10,7 +10,7 @@ export const WORK_ID_RE = /^[0-9]{1,8}$/
 /** Pinned works. Keep in step with ALLOWED_WORKS in generator/src/aozora.mjs (a test compares them). */
 export const ALLOWED_WORK_IDS = Object.freeze(['628'])
 export const MEDIA_TYPES = Object.freeze({ video: 'videoKey', audio: 'audioKey', captions: 'captionsKey' })
-export const PRESIGN_TTL_SECONDS = 900
+export const PRESIGN_TTL_SECONDS = 3600 // longer than the longest part (960 s), so seeking or re-buffering late in a part still works
 export const MAX_PART_SECONDS = 900
 export const PART_SECONDS_TOLERANCE = 60
 /** A queued or running job younger than this is reported, not started again. */
