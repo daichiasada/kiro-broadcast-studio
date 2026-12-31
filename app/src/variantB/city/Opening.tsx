@@ -1,7 +1,6 @@
-import type { RoomId } from '../../catalog'
 import { ROOM } from '../kiro'
 import { frontPlate, pts } from './draw'
-import { APERTURES, iso } from './grid'
+import { APERTURES, iso, type ApertureRoomId } from './grid'
 import { ROOM_DEFS } from './rooms'
 
 /** Height of the floor strip of an opening, in map units. The Kiros stand on it (grid.ts standPoint lifts them by about 8). */
@@ -11,9 +10,9 @@ const FLOOR_STRIP = 14
  * The room behind a cut in the front wall of a building (R12): a lit back wall, the floor with its edge line, a shadow under
  * the lintel and a shadow on the left jamb. The Kiros are drawn later, on top, standing on the floor strip.
  */
-export function Opening({ room }: { room: RoomId }) {
+export function Opening({ room }: { room: ApertureRoomId }) {
   const a = APERTURES[room]
-  const t = ROOM.theme[room === 'cloud' ? 'cloud' : ROOM_DEFS[room].theme]
+  const t = ROOM.theme[ROOM_DEFS[room].theme]
   const plate = (gx0: number, gx1: number, z0: number, z1: number) => pts(frontPlate(gx0, gx1, a.gy, z0, z1))
   const edge0 = iso(a.gx0, a.gy, a.z0 + FLOOR_STRIP)
   const edge1 = iso(a.gx1, a.gy, a.z0 + FLOOR_STRIP)

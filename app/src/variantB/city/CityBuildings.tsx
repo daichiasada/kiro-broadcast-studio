@@ -131,20 +131,31 @@ function StationSign() {
   )
 }
 
-/** A house with its TV on the right wall. The screen glow and the state word follow `tv`. */
-export function Home({ id, tv }: { id: 'home1' | 'home2' | 'home3'; tv: TvState }) {
+export type HomeId = 'home1' | 'home2' | 'home3'
+const HOME_NAME: Record<HomeId, string> = { home1: 'Home 1', home2: 'Home 2', home3: 'Home 3' }
+/** Handlers that open the home cutaway. B keeps this state itself (CityShell), so A is not touched. / 家の断面を開く。状態はBのCityShellが持つ(Aは変更しない)。 */
+export interface HomeOpen { openHome: HomeId | null; onOpenHome: (id: HomeId) => void }
+
+/**
+ * A house with its TV on the right wall. The screen glow and the state word follow `tv`. It is one button (role, label,
+ * focus ring) that opens the living room cutaway, like the station, agency and production company.
+ * 家。TVの光と状態語はtvに従う。ボタンとして断面(リビング)を開く。
+ */
+export function Home({ id, tv, openHome, onOpenHome }: { id: HomeId; tv: TvState } & HomeOpen) {
   const e = ENTITIES[id]
   const p = at(Math.floor(e.footprint.gx), Math.floor(e.footprint.gy))
   const gx = e.footprint.gx + e.footprint.gw
   const gy = e.footprint.gy + e.footprint.gh / 2
+  const open = () => onOpenHome(id)
   return (
-    <g data-house={id} aria-hidden="true">
+    <g data-house={id} data-building={id} role="button" tabIndex={0} aria-label={`${HOME_NAME[id]}, open the living room`} aria-expanded={openHome === id} className="city-hit" onClick={open} onKeyDown={press(open)}>
       <use data-block={id} href="#city-home" x={ORIGIN.x + p.x} y={ORIGIN.y + p.y} />
       <Opening room={id} />
       <g data-tv={id} data-tv-state={tv}>
         <polygon points={pts(sidePlate(gx, gy - 0.5, gy + 0.5, 10, 36))} fill={KIRO.page} stroke={KIRO.tint} strokeWidth={1.5} />
         <polygon points={pts(sidePlate(gx, gy - 0.4, gy + 0.4, 13, 33))} fill={PALETTE.tvGlow[tv]} />
       </g>
+      <polygon className="city-ring" points={pts(silhouette(e.footprint, e.height))} fill="none" stroke={openHome === id ? KIRO.focus : 'none'} strokeWidth={4} strokeLinejoin="round" />
     </g>
   )
 }
@@ -154,7 +165,7 @@ export function Home({ id, tv }: { id: 'home1' | 'home2' | 'home3'; tv: TvState 
  * opening. They are drawn after the scene (trees and houses never cover them). Each house is 32 map units lower than the
  * one before, so the chips, 22 high, never touch.
  */
-export function HomeChips({ tv }: { tv: TvState }) {
+export function HomeChips({ tv, onOpenHome }: { tv: TvState; onOpenHome?: (id: HomeId) => void }) {
   const word = `TV ${TV_TEXT[tv]}`
   const w = Math.round(word.length * 8.6 + 34)
   return (
@@ -164,7 +175,7 @@ export function HomeChips({ tv }: { tv: TvState }) {
         const f = iso(e.footprint.gx + e.footprint.gw / 2, e.footprint.gy + e.footprint.gh + 0.3)
         const cy = f.y + 6
         return (
-          <g key={id} data-tv-chip={id}>
+          <g key={id} data-tv-chip={id} onClick={onOpenHome ? () => onOpenHome(id) : undefined} className={onOpenHome ? 'city-hit' : undefined}>
             <rect x={f.x - w / 2} y={cy} width={w} height={22} rx={6} fill={KIRO.surface} stroke={KIRO.accentHi} strokeWidth={1.5} />
             <rect x={f.x - w / 2 + 6} y={cy + 5} width={12} height={12} rx={2} fill={PALETTE.tvGlow[tv]} stroke={KIRO.tint} strokeWidth={1} />
             <text x={f.x + 9} y={cy + 16} textAnchor="middle" fontSize={14} fontWeight={700} fill={KIRO.text}>{word}</text>

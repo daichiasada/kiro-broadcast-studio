@@ -10,8 +10,7 @@ import {
   centre, corners, iso, type Pt, type Volume,
 } from './grid'
 import { Block, faces, pts, rel } from './draw'
-import { Opening } from './Opening'
-import { Company, Home, HomeChips, OnAirPlate, Pod, RackNames, Station } from './CityBuildings'
+import { Company, Home, HomeChips, type HomeId, type HomeOpen, OnAirPlate, Pod, RackNames, Station } from './CityBuildings'
 import { BeamEnds, Beams, CloudDeck, CloudShadow } from './CityClouds'
 import { CityKiros, CityTravellers } from './CityActors'
 
@@ -62,9 +61,10 @@ function Defs() {
 /** Slot indices in drawing order: far pods first, so near ones cover them. */
 const PODS_BACK_TO_FRONT = TILE_SLOTS.map((_, i) => i).sort((a, b) => TILE_SLOTS[a].footprint.gx + TILE_SLOTS[a].footprint.gy - TILE_SLOTS[b].footprint.gx - TILE_SLOTS[b].footprint.gy)
 
-type MapProps = Omit<ComponentProps<typeof Town>, 'openBuilding'> & { openBuilding?: ComponentProps<typeof Town>['openBuilding'] }
+type MapProps = Omit<ComponentProps<typeof Town>, 'openBuilding'> & { openBuilding?: ComponentProps<typeof Town>['openBuilding'] } & Partial<HomeOpen>
 
 export const centreOf = (v: Volume) => { const c = centre(v.rect); return c.gx + c.gy + ((v.z ?? 0) > 0 ? 0.01 : 0) }
+const NOOP = (_id: HomeId) => {}
 const HANDLED = new Set(['datacenter', 'station', 'tower-base', 'tower-top', 'agency', 'production', 'home1', 'home2', 'home3'])
 
 /** Draw depth of the station hall; the beams sit just behind it. Exported so the tests can check what is drawn over each opening. */
@@ -78,9 +78,9 @@ function scene(p: MapProps): Item[] {
   const pick = { selected: p.selected, onSelect: p.onSelect }
   const items: Item[] = VOLUMES.filter((v) => !HANDLED.has(v.id)).map((v) => ({ depth: centreOf(v), key: v.id, node: <Block v={v} /> }))
   items.push({ depth: STATION_DEPTH, key: 'station', node: <Station open={open === 'station'} shelf={Math.min(p.shelf, 5)} programShelf={Math.min(p.programShelf, 6)} {...pick} /> })
-  items.push({ depth: centreOf(VOLUMES.find((v) => v.id === 'datacenter')!), key: 'datacenter', node: <><Block v={VOLUMES.find((v) => v.id === 'datacenter')!} /><Opening room="cloud" /></> })
+  items.push({ depth: centreOf(VOLUMES.find((v) => v.id === 'datacenter')!), key: 'datacenter', node: <Block v={VOLUMES.find((v) => v.id === 'datacenter')!} /> })
   for (const id of ['agency', 'production'] as const) items.push({ depth: centreOf(VOLUMES.find((v) => v.id === id)!), key: id, node: <Company id={id} open={open === id} {...pick} /> })
-  for (const id of ['home1', 'home2', 'home3'] as const) { const c = centre(ENTITIES[id].footprint); items.push({ depth: c.gx + c.gy, key: id, node: <Home id={id} tv={p.tv} /> }) }
+  for (const id of ['home1', 'home2', 'home3'] as const) { const c = centre(ENTITIES[id].footprint); items.push({ depth: c.gx + c.gy, key: id, node: <Home id={id} tv={p.tv} openHome={p.openHome ?? null} onOpenHome={p.onOpenHome ?? NOOP} /> }) }
   const tree = ([gx, gy]: [number, number], i: number, tag: string): Item => {
     const q = iso(gx, gy)
     return { depth: gx + gy, key: `${tag}${i}`, node: <use href="#city-tree" x={q.x} y={q.y} /> }
@@ -214,7 +214,7 @@ export function CityMap(p: MapProps) {
       <CloudShadow />
       {items.map((i) => <g key={i.key}>{i.node}</g>)}
       <BeamEnds />
-      <HomeChips tv={p.tv} />
+      <HomeChips tv={p.tv} onOpenHome={p.onOpenHome} />
       <CloudDeck>{PODS_BACK_TO_FRONT.map((i) => <Pod key={i} index={i} tile={p.tiles[i]} {...{ selected: p.selected, onSelect: p.onSelect }} />)}</CloudDeck>
       <Mast signal={signalOf(p.block)} />
       <RackNames tiles={p.tiles} />

@@ -106,3 +106,15 @@ Owner feedback on the B city map: 「新しいマップは非常にいいです�
 概要: スマホでは地図の最小幅を見直し、文字の可読性を保ったまま雲の領域も見えるようにする。
 - R13.1 On a phone (under 640 px) the map SHALL keep text at 11 CSS px or more (R6.1) and SHALL let the user reach the cloud deck and every room by pan and zoom.
 - R13.2 WHEN the map opens on a phone THEN the minimap SHALL show the viewport frame, including the cloud deck.
+
+## Spec change: owner approved by feedback quoted above (#177)
+オーナーの声: 「家のなかにズームアップできない」「クラウドメンテナスKiroもクラウド上にいてほしい」(clicking a home does nothing; the cloud Kiro should be on the cloud).
+
+## R14 Homes open their living room, cloud Kiro on the cloud
+概要: 家もクリック・キーボード・タップで開き、リビングの断面(ソファ、TV、住人のKiro)を見せる。クラウドのKiroは雲の上に立つ。
+- R14.1 Each of the three homes on the map SHALL be one button (`role="button"`, `aria-label` "Home N, open the living room", `aria-expanded`, focus ring, at least 44 px at the smallest map width) that opens the B living room cutaway, like the station, ad agency and production company.
+- R14.2 The home cutaway SHALL show the sofa, a TV with the same state word and glow as A and the map chip, and the resident viewer Kiro, all inside the room box. A unit test and an e2e test SHALL check that the TV and the Kiro are inside the room bounds for each home.
+- R14.3 The open state of a home SHALL live in B (`CityShell`). A's `App`, `Town*`, `town/*` and A's rendered output SHALL NOT change (R9.7).
+- R14.4 Back to town and Escape SHALL close the cutaway and return focus to the home; the map scroll position SHALL be restored; a home cutaway SHALL be centred in the pane (this is B's version of zooming into a building).
+- R14.5 The cloud Kiro SHALL stand on the cloud deck, drawn after the deck and the pods, inside the deck bounds (`ROOM_BOUNDS.cloud`). The data center SHALL no longer have a room opening for it.
+

@@ -300,8 +300,8 @@ export const FLOOR_FACE_GY = ENTITIES.station.footprint.gy + ENTITIES.station.fo
 export interface Aperture { gy: number; gx0: number; gx1: number; z0: number; z1: number }
 const HOME_WINDOW = (i: number): Aperture => ({ gy: HOME_LOTS[i].gy + 1.88, gx0: HOME_LOTS[i].gx + 0.32, gx1: HOME_LOTS[i].gx + 1.68, z0: 1, z1: HOME_WALL - 1 })
 const floorOpening = (room: Floor['room']): Aperture => ({ gy: FLOOR_FACE_GY, gx0: ENTITIES.station.footprint.gx + FLOOR_BADGE_W, gx1: ENTITIES.station.footprint.gx + 3.92, z0: FLOORS.find((f) => f.room === room)!.z + 1, z1: FLOORS.find((f) => f.room === room)!.z + FLOOR_H - 1 })
-export const APERTURES: Record<RoomId, Aperture> = {
-  cloud: { gy: 3, gx0: 14.15, gx1: 15.85, z0: 2, z1: 62 },
+export type ApertureRoomId = Exclude<RoomId, 'cloud'>
+export const APERTURES: Record<ApertureRoomId, Aperture> = {
   agency: { gy: 2, gx0: 0.3, gx1: 2.7, z0: 2, z1: 62 },
   production: { gy: 7, gx0: 0.3, gx1: 2.7, z0: 2, z1: 62 },
   home1: HOME_WINDOW(0),
@@ -313,8 +313,26 @@ export const APERTURES: Record<RoomId, Aperture> = {
 }
 /** The opening as map points, top left first, clockwise. */
 export const apertureCorners = (a: Aperture): Pt[] => [iso(a.gx0, a.gy, a.z1), iso(a.gx1, a.gy, a.z1), iso(a.gx1, a.gy, a.z0), iso(a.gx0, a.gy, a.z0)]
-/** ROOM_BOUNDS: the walls of the room seen on the map, a convex polygon in map units. A Kiro and its figure box must lie inside. */
-export const ROOM_BOUNDS: Record<RoomId, Pt[]> = Object.fromEntries(Object.entries(APERTURES).map(([r, a]) => [r, apertureCorners(a)])) as Record<RoomId, Pt[]>
+/**
+ * The cloud Kiro stands on the cloud deck, not in a building (owner: "クラウドメンテナンスKiroもクラウド上にいてほしい"). Its spots are
+ * free deck tiles beside the pods, in tile units; more Kiros than spots wrap around and shift a little.
+ * クラウドのKiroは雲(デッキ)の上に立つ。ポッドの横の空き位置。
+ */
+export const DECK_SPOTS: [number, number][] = [[10.55, 2.2], [10.55, 1.5], [15.2, 2.3], [11.2, 2.4], [15.1, 1.7]]
+/** Headroom above the deck for a standing Kiro with its hop and a margin, in map units. */
+const DECK_HEADROOM = 70
+/** The deck top plus the headroom over it as one convex hexagon: where a Kiro of the cloud may stand and be drawn. */
+const deckBounds = (): Pt[] => {
+  const { rect: r, z } = CLOUD_DECK
+  const [a, b, c, d] = [iso(r.gx, r.gy, z), iso(r.gx + r.gw, r.gy, z), iso(r.gx + r.gw, r.gy + r.gh, z), iso(r.gx, r.gy + r.gh, z)]
+  const up = (q: Pt): Pt => ({ x: q.x, y: q.y - DECK_HEADROOM })
+  return [d, up(d), up(a), up(b), b, c]
+}
+/** ROOM_BOUNDS: the walls of the room seen on the map, a convex polygon in map units (the cloud: the deck top with headroom). A Kiro and its figure box must lie inside. */
+export const ROOM_BOUNDS: Record<RoomId, Pt[]> = {
+  ...(Object.fromEntries(Object.entries(APERTURES).map(([r, a]) => [r, apertureCorners(a)])) as Record<ApertureRoomId, Pt[]>),
+  cloud: deckBounds(),
+}
 
 /**
  * Size of a Kiro on the map. A Kiro is 90 units tall and 73 wide (kiroGhost.ts); at 0.4 the figure is 36 by 29 units. The
@@ -357,6 +375,11 @@ const PAIR = [0.28, 0.72, 0.5, 0.06, 0.94, 0.17, 0.83]
  * More Kiros than slots wrap around and shift by a small step.
  */
 export function standPoint(room: RoomId, n: number, scale = CITY_KIRO_SCALE): Pt {
+  if (room === 'cloud') {
+    const [gx, gy] = DECK_SPOTS[n % DECK_SPOTS.length]
+    const round = Math.floor(n / DECK_SPOTS.length)
+    return iso(Math.min(CLOUD_DECK.rect.gx + CLOUD_DECK.rect.gw - 0.7, gx + (round ? 0.3 : 0)), gy, CLOUD_DECK.z)
+  }
   const a = APERTURES[room]
   const half = (KIRO_W / 2) * scale
   const lo = a.gx0 + half / (TILE_W / 2)
