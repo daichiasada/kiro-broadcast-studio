@@ -82,3 +82,25 @@ describe('Kiros stand inside their rooms in the cutaway (R12)', () => {
     }
   }
 })
+
+describe('each home cutaway shows its TV and its Kiro inside the room (owner: homes must open)', () => {
+  for (const id of ['home1', 'home2', 'home3'] as const) {
+    it(`${id}: the TV stands inside the room box and the resident Kiro stands on its floor`, () => {
+      const [r] = cutawayPlan(id).rooms
+      const tv = r.def.pieces.find((q) => q.kind === 'tv')
+      expect(tv, `${id} has a TV`).toBeTruthy()
+      const hull = roomHull(r)
+      const at = (gx: number, gy: number, z: number): Pt => { const q = roomPoint(gx, gy, z); return { x: r.ox + q.x, y: r.oy + q.y } }
+      const top = tv!.z ?? 0
+      for (const [gx, gy] of [[tv!.gx, tv!.gy], [tv!.gx + tv!.gw, tv!.gy], [tv!.gx + tv!.gw, tv!.gy + tv!.gd], [tv!.gx, tv!.gy + tv!.gd]]) {
+        for (const z of [top, top + (tv!.h ?? 54)]) expect(insidePoly(hull, at(gx, gy, z)), `${id} TV corner ${gx},${gy},${z}`).toBe(true)
+      }
+      const kiro = KIROS.find((k) => k.homeRoom === id)!
+      const st = initialStation()
+      expect(st[kiro.slug].room, 'the viewer Kiro starts at home').toBe(id)
+      const p = cutawayKiroPoint(r, 0)
+      expect(insidePoly(floorDiamond(r), p)).toBe(true)
+      for (const c of kiroBox(p, ROOM_KIRO_SCALE)) expect(insidePoly(hull, c)).toBe(true)
+    })
+  }
+})

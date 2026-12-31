@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ROOMS } from '../../catalog'
 import {
-  CITY_VIEW, CLOUD_DECK, COLS, DELIVERY_TILE, DISTRICTS, ENTITIES, HOME_TV, INTERSECTIONS, APERTURES, HOME_WALL, ROOM_BOUNDS, LANES, MIN_CITY_PX, POND, ROADS, ROWS,
+  CITY_VIEW, CLOUD_DECK, COLS, DELIVERY_TILE, DISTRICTS, ENTITIES, HOME_TV, INTERSECTIONS, APERTURES, DECK_SPOTS, HOME_WALL, standPoint, ROOM_BOUNDS, LANES, MIN_CITY_PX, POND, ROADS, ROWS,
   TILE_SLOTS, TILE_SLOT_COUNT, TREES, VOLUMES, isRoad, iso, overlaps, type Rect,
 } from './grid'
 
@@ -93,14 +93,29 @@ describe('districts and blocks (R9.2)', () => {
 })
 
 describe('Kiro openings (R12)', () => {
-  it('gives every room of the catalog an opening in the front wall of its building', () => {
-    for (const r of ROOMS) {
-      const a = APERTURES[r.id]
+  it('gives every room of the catalog but the cloud an opening in the front wall of its building', () => {
+    for (const r of ROOMS.filter((x) => x.id !== 'cloud')) {
+      const a = APERTURES[r.id as keyof typeof APERTURES]
       expect(a, r.id).toBeTruthy()
       expect(a.gx1 - a.gx0, r.id).toBeGreaterThan(1)
       expect(ROOM_BOUNDS[r.id], r.id).toHaveLength(4)
       for (const q of ROOM_BOUNDS[r.id]) expect(onMap(q), r.id).toBe(true)
     }
+  })
+  it('puts the cloud Kiro on the cloud deck: every spot is on the deck top, clear of the pods, and the bounds start at deck height', () => {
+    const d = CLOUD_DECK.rect
+    for (const [gx, gy] of DECK_SPOTS) {
+      expect(gx, 'spot x on deck').toBeGreaterThan(d.gx)
+      expect(gx).toBeLessThan(d.gx + d.gw)
+      expect(gy).toBeGreaterThan(d.gy)
+      expect(gy).toBeLessThan(d.gy + d.gh)
+    }
+    const spot = standPoint('cloud', 0)
+    const floor = iso(DECK_SPOTS[0][0], DECK_SPOTS[0][1], CLOUD_DECK.z)
+    expect(spot).toEqual(floor)
+    expect(ROOM_BOUNDS.cloud.length).toBeGreaterThanOrEqual(4)
+    // The first spot is not over any pod footprint.
+    for (const t of TILE_SLOTS) expect(overlaps(t.footprint, { gx: DECK_SPOTS[0][0] - 0.3, gy: DECK_SPOTS[0][1] - 0.2, gw: 0.6, gh: 0.4 })).toBe(false)
   })
   it('keeps each home window in the front wall of its own home', () => {
     for (const id of ['home1', 'home2', 'home3'] as const) {

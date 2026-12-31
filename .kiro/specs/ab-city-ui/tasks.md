@@ -61,3 +61,6 @@ Slices map to GitHub child issues of #177. Each slice is one PR.
 - [x] 15. Phone map width, docs, final checks (R13)
   - [x] 15.1 Phone map width and minimap, bundle cap rationale
   - [x] 15.2 Tick this file, screenshots at 1440x900 and 390x844
+- [x] 16. Homes open, cloud Kiro on the deck (R14)
+  - [x] 16.1 Home button, B-local open state, cutaway for homes, Escape and focus return
+  - [x] 16.2 Cloud Kiro on the deck, unit and e2e tests, bundle cap rationale

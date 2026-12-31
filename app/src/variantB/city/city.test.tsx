@@ -9,7 +9,7 @@ import type { Tile } from '../../awsServices'
 import { KIRO, CITY } from '../kiro'
 import { PALETTE } from '../../town/palette'
 import { contrastRatio } from '../../town/contrast'
-import { GLYPH_INK } from './CityBuildings'
+import { GLYPH_INK, Home } from './CityBuildings'
 import { CityMap, LABEL_FONT, LEGEND_FONT } from './CityMap'
 import { HIT_R, kiroPoint } from './CityActors'
 import { BEAMS, CITY_VIEW, CLOUD_DECK, DISTRICTS, ENTITIES, LEGEND, MIN_CITY_PX, TILE_SLOTS, TILE_SLOT_COUNT, VOLUMES, iso } from './grid'
@@ -269,5 +269,60 @@ describe('Cloud deck (R10, #177)', () => {
     const r = [...html.matchAll(/data-tile="[^"]+"[^]*?<circle cx="[\d.]+" cy="[\d.]+" r="([\d.]+)"/g)].map((m) => +m[1])
     expect(r).toHaveLength(tiles.length)
     for (const v of r) expect(2 * v * (MIN_CITY_PX / CITY_VIEW.w)).toBeGreaterThanOrEqual(44)
+  })
+})
+
+describe('homes open their living room (owner: homes could not be opened)', () => {
+  const IDS = ['home1', 'home2', 'home3'] as const
+  it('draws each home as one focusable button with a label, aria-expanded and a focus ring', () => {
+    const html = render({ openHome: 'home2', onOpenHome: vi.fn() })
+    for (const id of IDS) {
+      const g = html.slice(html.indexOf(`data-house="${id}"`) - 5, html.indexOf(`data-house="${id}"`) + 400)
+      expect(g, id).toContain('role="button"')
+      expect(g).toContain('tabindex="0"')
+      expect(g).toContain(`data-building="${id}"`)
+      expect(g).toContain(`aria-label="Home ${id.slice(4)}, open the living room"`)
+      expect(g).toContain(`aria-expanded="${id === 'home2'}"`)
+    }
+    expect(html).toContain(`stroke="${KIRO.focus}"`)
+  })
+  it('opens the home with a click, Enter and Space, and ignores other keys', () => {
+    for (const id of IDS) {
+      const onOpenHome = vi.fn()
+      const el = Home({ id, tv: 'show', openHome: null, onOpenHome }) as ReactElement<{ onClick: () => void; onKeyDown: (e: unknown) => void }>
+      el.props.onClick()
+      const prevent = vi.fn()
+      el.props.onKeyDown({ key: 'Enter', preventDefault: prevent })
+      el.props.onKeyDown({ key: ' ', preventDefault: prevent })
+      el.props.onKeyDown({ key: 'a', preventDefault: prevent })
+      expect(onOpenHome).toHaveBeenCalledTimes(3)
+      expect(onOpenHome).toHaveBeenCalledWith(id)
+      expect(prevent).toHaveBeenCalledTimes(2)
+    }
+  })
+  it('is at least 44 CSS px wide and tall at the smallest map width', () => {
+    const scale = MIN_CITY_PX / CITY_VIEW.w
+    for (const id of IDS) {
+      const f = ENTITIES[id].footprint
+      const w = (f.gw + f.gh) * 32 * scale
+      expect(w, id).toBeGreaterThanOrEqual(44)
+    }
+  })
+  it('keeps the TV chip and the TV of each home on the map next to the button', () => {
+    const html = render({ tv: 'cm', onOpenHome: vi.fn() })
+    for (const id of IDS) {
+      expect(html).toContain(`data-tv="${id}" data-tv-state="cm"`)
+      expect(html).toContain(`data-tv-chip="${id}"`)
+    }
+  })
+  it('puts the cloud Kiro on the deck, drawn after the deck so it stands on top of it', () => {
+    const html = render()
+    const k = KIROS.find((x) => x.homeRoom === 'cloud')!
+    expect(html.indexOf('data-cloud-deck')).toBeGreaterThan(-1)
+    expect(html.indexOf(`data-kiro="${k.slug}"`)).toBeGreaterThan(html.indexOf('data-cloud-deck'))
+    const p = kiroPoint(k.slug, initialStation())
+    expect(p.y).toBeLessThan(iso(CLOUD_DECK.rect.gx + CLOUD_DECK.rect.gw, CLOUD_DECK.rect.gy + CLOUD_DECK.rect.gh, CLOUD_DECK.z).y)
+    const deckTop = iso(CLOUD_DECK.rect.gx, CLOUD_DECK.rect.gy, CLOUD_DECK.z).y
+    expect(p.y).toBeGreaterThan(deckTop)
   })
 })

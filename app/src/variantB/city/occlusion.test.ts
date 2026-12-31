@@ -8,8 +8,9 @@ import { APERTURES, CLOUD_DECK, POD_H, ROOM_BOUNDS, TREES, VOLUMES, YARD_TREES, 
  * against the opening polygons of ROOM_BOUNDS. The cloud deck, its pods and the trees are drawn after the scene.
  */
 type RoomId = keyof typeof APERTURES
+// The cloud Kiro stands on the deck itself (drawn last), so the cloud has no opening to keep clear.
 const OWNER: Record<RoomId, string> = {
-  cloud: 'datacenter', agency: 'agency', production: 'production', home1: 'home1', home2: 'home2', home3: 'home3', programming: 'station', gateway: 'station', infra: 'station',
+  agency: 'agency', production: 'production', home1: 'home1', home2: 'home2', home3: 'home3', programming: 'station', gateway: 'station', infra: 'station',
 }
 /** The tower is drawn inside the station item. */
 const depthOfVolume = (v: Volume): number => (v.id === 'station' || v.id.startsWith('tower') ? STATION_DEPTH : centreOf(v))

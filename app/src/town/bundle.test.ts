@@ -20,7 +20,9 @@ const LIMIT_BYTES = 21_500
 // measured 21,927 bytes gzip, so the cap is the measured size plus about 270 bytes. The entry limit for variant A is unchanged.
 // Raised to 22,600 in #177 (Kiros inside their rooms, R12: openings in the map buildings, larger Kiros): measured 22,315 bytes gzip,
 // so the cap is the measured size plus about 285 bytes. The entry limit for variant A is unchanged.
-const B_CHUNK_LIMIT_BYTES = 22_600
+// Raised to 23,150 in #177 (homes open their living room, cloud Kiro on the deck): measured 22,864 bytes gzip, so the cap is the
+// measured size plus about 285 bytes. The entry limit for variant A is unchanged (A's code is not touched).
+const B_CHUNK_LIMIT_BYTES = 23_150
 const B_CHUNK_SOURCE = 'src/variantB/CityShell.tsx'
 
 // Dependency lists at the end of R16 (review-notes section 2: no change since 0177e87^).

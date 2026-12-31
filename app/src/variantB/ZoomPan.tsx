@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject, type UIEvent } from 'react'
-import { MIN_TOWN_PX, type Box, type TownBuildingId } from '../town/layout'
+import { MIN_TOWN_PX, type Box } from '../town/layout'
+import type { CutawayId } from './city/rooms'
 import { CITY_VIEW, ENTITIES } from './city/grid'
 import type { StationState } from '../state/kiroMachine'
 import { useReducedMotion } from '../useReducedMotion'
@@ -10,7 +11,7 @@ import { anchorScroll, clampZoom, pinchZoom, recentre, stepZoom, viewRect, wheel
 interface Props {
   panRef: RefObject<HTMLDivElement | null>
   onPanScroll: (e: UIEvent<HTMLDivElement>) => void
-  openBuilding: TownBuildingId | null
+  openBuilding: CutawayId | null
   station: StationState
   children: ReactNode
 }
