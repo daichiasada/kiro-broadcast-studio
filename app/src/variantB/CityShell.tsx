@@ -24,6 +24,8 @@ export default function CityShell(p: CityProps) {
   // 開いている家。Bだけが持ち、AのAppは知らない(Aは変更しない)。
   const [openHome, setOpenHome] = useState<HomeId | null>(null)
   const open: CutawayId | null = p.openBuilding ?? openHome
+  // A building opened by A takes over: forget the home so Back and Escape close the building, not a hidden home.
+  useEffect(() => { if (p.openBuilding) setOpenHome(null) }, [p.openBuilding])
   const worldRef = useRef<HTMLElement>(null)
   const prevOpen = useRef<CutawayId | null>(open)
   const mapScroll = useRef(0)
